@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
-import { School, LogIn, Mail, Shield, FileText, ArrowRight, X } from "lucide-react";
+import { LogIn, Phone, ArrowRight, ShieldCheck } from "lucide-react";
 import ScoreGradeLogo from "./ScoreGradeLogo";
 
 interface FooterProps {
@@ -11,25 +11,6 @@ interface FooterProps {
 }
 
 export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
-  const [legalModalContent, setLegalModalContent] = useState<{
-    title: string;
-    body: string;
-  } | null>(null);
-
-  const openLegalModal = (type: "privacy" | "terms") => {
-    if (type === "privacy") {
-      setLegalModalContent({
-        title: "ScoreGrade Privacy Policy",
-        body: "ScoreGrade prioritizes the privacy and security of student data. Personal information collected through school partnerships and inquiry forms (including student names, grade level, and affiliated school contact details) is strictly utilized for batch scheduling, portal credential issuance, and academic progress reporting. Student data is never sold or shared with unapproved third parties.",
-      });
-    } else {
-      setLegalModalContent({
-        title: "Terms and Conditions",
-        body: "ScoreGrade programs and test series are administered in collaboration with affiliated partner schools. Access to full-syllabus mock tests and chapter-wise mind maps is provided during designated 24-hour testing windows. Portal access credentials are non-transferable and issued following confirmed school enrollment and administrative approval.",
-      });
-    }
-  };
-
   return (
     <footer className="bg-score-navy-950 text-slate-300 pt-16 pb-12 border-t border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -39,17 +20,21 @@ export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
           <div className="lg:col-span-4 space-y-4">
             <ScoreGradeLogo variant="footer" />
             <p className="text-xs sm:text-sm text-slate-400 leading-relaxed pt-2">
-              An education and exam-preparation platform initially focused on JEE and NEET. Built
-              around school partnerships, structured mock tests, chapter-wise mind maps, and mentor guidance.
+              An education and exam-preparation platform dedicated to JEE and NEET aspirants. Built
+              around unlimited 1-on-1 IITian mentorship, structured mock test series, and chapter-wise visual mind maps.
             </p>
-            <div className="pt-2">
-              <button
-                onClick={() => onOpenInquiry("School Partnership Inquiry")}
-                className="inline-flex items-center gap-2 text-xs font-semibold text-score-cyan-300 hover:text-white transition-colors"
+            <div className="pt-2 flex flex-col gap-2">
+              <div className="flex items-center gap-2 text-xs text-slate-400">
+                <ShieldCheck className="w-4 h-4 text-score-cyan-400" />
+                <span>Mentored by IITians &middot; Focused on Exam Rigor</span>
+              </div>
+              <a
+                href="tel:+917836829289"
+                className="inline-flex items-center gap-2 text-xs font-semibold text-score-cyan-300 hover:text-white transition-colors pt-1"
               >
-                <School className="w-4 h-4" />
-                <span>Partner with ScoreGrade for your school &rarr;</span>
-              </button>
+                <Phone className="w-3.5 h-3.5" />
+                <span>Call Admissions: +91 78368 29289</span>
+              </a>
             </div>
           </div>
 
@@ -58,7 +43,7 @@ export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
             <h4 className="text-xs font-bold uppercase tracking-wider text-white">
               Navigation
             </h4>
-            <ul className="space-y-2 text-xs">
+            <ul className="space-y-2.5 text-xs">
               <li>
                 <a href="#programs" className="hover:text-white transition-colors">
                   Programs
@@ -86,7 +71,7 @@ export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
               </li>
               <li>
                 <a href="#faq" className="hover:text-white transition-colors">
-                  Frequently Asked Questions
+                  FAQ
                 </a>
               </li>
             </ul>
@@ -152,87 +137,60 @@ export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
           {/* Portal & Contact (3 cols) */}
           <div className="lg:col-span-3 space-y-3">
             <h4 className="text-xs font-bold uppercase tracking-wider text-white">
-              School Inquiries & Portal
+              Student Portal & Contact
             </h4>
             <p className="text-xs text-slate-400 leading-relaxed">
-              ScoreGrade conducts programs in coordination with registered schools and approved student batches.
+              Enrolled students can log in with their Student ID and password to access scheduled test series and mind maps.
             </p>
-            <div className="space-y-2 pt-1">
+            <div className="space-y-2.5 pt-1">
               <button
                 onClick={onOpenLogin}
-                className="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors border border-slate-700"
+                className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors border border-slate-700 shadow-xs"
               >
                 <LogIn className="w-3.5 h-3.5 text-score-cyan-300" />
                 <span>Student Portal Login</span>
               </button>
               <button
-                onClick={() => onOpenInquiry("School Partnership Inquiry")}
-                className="w-full py-2 px-3 rounded-lg bg-score-royal-700 hover:bg-score-royal-600 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+                onClick={() => onOpenInquiry("General Guidance Inquiry")}
+                className="w-full py-2.5 px-4 rounded-xl bg-score-royal-700 hover:bg-score-royal-600 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors shadow-xs"
               >
-                <Mail className="w-3.5 h-3.5" />
-                <span>Contact Admissions Desk</span>
+                <span>Submit Program Inquiry</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </button>
+              <a
+                href="tel:+917836829289"
+                className="w-full py-2 px-3 rounded-xl bg-transparent hover:bg-white/5 text-slate-300 hover:text-white text-xs font-medium flex items-center justify-center gap-2 transition-colors border border-slate-800"
+              >
+                <Phone className="w-3.5 h-3.5 text-emerald-400" />
+                <span>+91 78368 29289</span>
+              </a>
             </div>
           </div>
 
         </div>
 
-        {/* Bottom Legal Bar */}
+        {/* Bottom Legal Bar with Direct Page Links */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div>
             &copy; {new Date().getFullYear()} ScoreGrade. All rights reserved.
           </div>
 
           <div className="flex items-center gap-6">
-            <button
-              onClick={() => openLegalModal("privacy")}
+            <Link
+              href="/privacy-policy"
               className="hover:text-slate-300 transition-colors"
             >
               Privacy Policy
-            </button>
-            <button
-              onClick={() => openLegalModal("terms")}
+            </Link>
+            <Link
+              href="/terms-and-conditions"
               className="hover:text-slate-300 transition-colors"
             >
               Terms & Conditions
-            </button>
+            </Link>
           </div>
         </div>
       </div>
-
-      {/* Legal Information Modal */}
-      {legalModalContent && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="bg-white text-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="font-bold font-display text-lg text-score-navy-950">
-                {legalModalContent.title}
-              </h3>
-              <button
-                onClick={() => setLegalModalContent(null)}
-                className="p-1 rounded-full text-slate-400 hover:text-slate-700"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <p className="py-4 text-xs sm:text-sm text-slate-600 leading-relaxed">
-              {legalModalContent.body}
-            </p>
-            <div className="text-right pt-2 border-t border-slate-100">
-              <button
-                onClick={() => setLegalModalContent(null)}
-                className="px-4 py-2 bg-score-navy-900 text-white text-xs font-semibold rounded-lg hover:bg-score-royal-700 transition-colors"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </footer>
   );
 }

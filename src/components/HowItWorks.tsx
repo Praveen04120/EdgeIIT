@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { School, CheckCircle, KeyRound, MonitorPlay, MessageSquareShare, ArrowRight } from "lucide-react";
+import { BookOpen, CheckCircle, KeyRound, MonitorPlay, MessageSquareShare, ArrowRight } from "lucide-react";
 
 interface HowItWorksProps {
   onStartInquiry: () => void;
@@ -11,31 +11,31 @@ export default function HowItWorks({ onStartInquiry }: HowItWorksProps) {
   const steps = [
     {
       num: "01",
-      icon: School,
-      title: "Discover Through School or Inquiry",
+      icon: BookOpen,
+      title: "Explore Programs & Inquire",
       description:
-        "Learn about ScoreGrade through your participating school's academic office or submit an inquiry directly through our team.",
+        "Review our JEE and NEET program options and submit an inquiry to connect with our academic team.",
     },
     {
       num: "02",
       icon: CheckCircle,
-      title: "Confirm Your Batch & Enrollment",
+      title: "Confirm Your Batch & Goals",
       description:
-        "Confirm your enrolled category (Class 11 Batch, Class 12 Batch, or Dropper Batch for JEE or NEET) with your institution.",
+        "Select your target exam and category (Class 11, Class 12, or Dropper) and complete your program enrollment.",
     },
     {
       num: "03",
       icon: KeyRound,
       title: "Receive Portal Credentials",
       description:
-        "Your unique Student ID and secure PIN are issued following enrollment verification. You will receive them ahead of your batch's start date.",
+        "Your unique Student ID and secure password are issued upon enrollment confirmation ahead of your batch start date.",
     },
     {
       num: "04",
       icon: MonitorPlay,
       title: "Access Tests & Mind Maps",
       description:
-        "Log in to access your full-syllabus mock tests during active test windows, plus chapter-wise mind maps for every subject.",
+        "Log in to access your full-syllabus mock tests during active test windows, plus chapter-wise visual mind maps for every subject.",
     },
     {
       num: "05",
@@ -47,30 +47,30 @@ export default function HowItWorks({ onStartInquiry }: HowItWorksProps) {
   ];
 
   return (
-    <section id="how-it-works" className="py-20 md:py-28 bg-white border-b border-slate-100">
+    <section id="how-it-works" className="py-16 sm:py-20 md:py-28 bg-white border-b border-slate-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
+        <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16 space-y-3 sm:space-y-4">
           <span className="text-xs font-bold uppercase tracking-widest text-score-royal-600 block">
             TRANSPARENT ENROLLMENT JOURNEY
           </span>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold font-display text-score-navy-950">
             How It Works
           </h2>
-          <p className="text-base sm:text-lg text-slate-600 leading-relaxed font-normal">
-            A simple, coordinated progression designed to keep your preparation structured from day one.
+          <p className="text-sm sm:text-base md:text-lg text-slate-600 leading-relaxed font-normal">
+            A simple, structured progression designed to keep your preparation organized from day one.
           </p>
         </div>
 
         {/* 5-Step Process Timeline Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-6 relative">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6 relative">
           {steps.map((step, idx) => {
             const Icon = step.icon;
             return (
               <div
                 key={step.num}
-                className="bg-[#F8FAFD] rounded-2xl p-6 border border-slate-200/80 shadow-xs relative flex flex-col justify-between hover:border-score-royal-300 hover:shadow-soft transition-all duration-300"
+                className="bg-[#F8FAFD] rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs relative flex flex-col justify-between hover:border-score-royal-300 hover:shadow-soft transition-all duration-300"
               >
                 <div>
                   <div className="flex items-center justify-between mb-4">
@@ -100,21 +100,20 @@ export default function HowItWorks({ onStartInquiry }: HowItWorksProps) {
         </div>
 
         {/* Informative Note on Credential Issuance */}
-        <div className="mt-12 bg-blue-50/60 border border-blue-200/80 rounded-2xl p-5 sm:p-6 text-center max-w-3xl mx-auto space-y-3">
+        <div className="mt-10 sm:mt-12 bg-blue-50/60 border border-blue-200/80 rounded-2xl p-5 sm:p-6 text-center max-w-3xl mx-auto space-y-3">
           <div className="inline-flex items-center gap-2 text-xs font-bold text-score-royal-700 uppercase tracking-wider">
             <KeyRound className="w-4 h-4" />
             <span>Enrollment Security Notice</span>
           </div>
           <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-            Student portal credentials are issued exclusively following school-coordinated enrollment
-            and approval. There is no open public self-registration.
+            Student portal credentials are issued directly upon admission confirmation to maintain testing integrity. There is no open public self-registration.
           </p>
           <div>
             <button
               onClick={onStartInquiry}
-              className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-score-royal-600 hover:text-score-royal-700 hover:underline"
+              className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-score-royal-600 hover:text-score-royal-700 hover:underline min-h-[44px]"
             >
-              <span>Begin a program or school inquiry</span>
+              <span>Begin a program inquiry</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

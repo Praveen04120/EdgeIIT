@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-import { Monitor, BookOpen, Users, Compass, ExternalLink } from "lucide-react";
+import { Monitor, BookOpen, Users, Compass } from "lucide-react";
 
 export default function VisualShowcase() {
   const [activeTab, setActiveTab] = useState(0);
@@ -21,18 +21,18 @@ export default function VisualShowcase() {
       id: "mind-maps",
       title: "Visual Chapter Mind Maps",
       category: "Concept Architecture",
-      image: "/images/mind-map-preview.jpg",
+      image: "/images/visual-study-notes.jpg",
       caption: "Curated chapter mind maps organizing formulas, core derivations, and relational concepts for rapid revision.",
-      disclaimer: "Included for all enrolled students across relevant Physics, Chemistry, and Mathematics/Biology topics.",
+      disclaimer: "Included for all enrolled students across Physics, Chemistry, and Mathematics/Biology chapters.",
       icon: BookOpen,
     },
     {
       id: "mentorship",
       title: "Mentor Strategy Sessions",
       category: "Human Guidance",
-      image: "/images/mentor-session.jpg",
+      image: "/images/mentor-study-plan.jpg",
       caption: "Collaborative roadmap planning between mentors and students to navigate backlogs and exam-day psychology.",
-      disclaimer: "Delivered through scheduled partner-school sessions and portal inquiries.",
+      disclaimer: "Delivered through scheduled 1-on-1 mentor sessions and portal strategy requests.",
       icon: Users,
     },
     {
@@ -41,37 +41,37 @@ export default function VisualShowcase() {
       category: "Study Environment",
       image: "/images/student-study.jpg",
       caption: "Structured preparation materials designed to reduce cognitive overwhelm and foster steady day-to-day progress.",
-      disclaimer: "Designed to complement school curriculum and self-study rhythms.",
+      disclaimer: "Designed to support daily study discipline and consistent self-study rhythms.",
       icon: Compass,
     },
   ];
 
   return (
-    <section className="py-20 md:py-28 bg-[#F8FAFD] border-b border-slate-200/80">
+    <section className="py-16 sm:py-20 md:py-28 bg-[#F8FAFD] border-b border-slate-200/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Heading */}
-        <div className="text-center max-w-3xl mx-auto mb-14 space-y-4">
+        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14 space-y-3 sm:space-y-4">
           <span className="text-xs font-bold uppercase tracking-widest text-score-royal-600 block">
             VISUAL SHOWCASE
           </span>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold font-display text-score-navy-950">
             Inside the ScoreGrade Experience
           </h2>
-          <p className="text-base sm:text-lg text-slate-600 leading-relaxed font-normal">
+          <p className="text-sm sm:text-base md:text-lg text-slate-600 leading-relaxed font-normal">
             Take a closer look at the resources, visual revision tools, and guided learning environment
             supporting our students.
           </p>
 
           {/* Category Tabs */}
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-4">
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-3">
             {showcaseItems.map((item, idx) => {
               const Icon = item.icon;
               return (
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(idx)}
-                  className={`px-4 py-2 rounded-full text-xs font-bold flex items-center gap-2 transition-all ${
+                  className={`px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all min-h-[38px] ${
                     activeTab === idx
                       ? "bg-score-navy-900 text-white shadow-sm"
                       : "bg-white text-slate-600 border border-slate-200 hover:border-slate-300"
@@ -86,8 +86,8 @@ export default function VisualShowcase() {
         </div>
 
         {/* Featured Visual Showcase Card */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-card border border-slate-200/90 max-w-5xl mx-auto">
-          <div className="relative h-[320px] sm:h-[480px] w-full rounded-2xl overflow-hidden mb-6 bg-slate-100 border border-slate-100">
+        <div className="bg-white rounded-3xl p-5 sm:p-8 shadow-card border border-slate-200/90 max-w-5xl mx-auto">
+          <div className="relative h-[240px] sm:h-[360px] md:h-[480px] w-full rounded-2xl overflow-hidden mb-5 sm:mb-6 bg-slate-100 border border-slate-100">
             <Image
               src={showcaseItems[activeTab].image}
               alt={showcaseItems[activeTab].title}
@@ -97,12 +97,12 @@ export default function VisualShowcase() {
             />
           </div>
 
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-2 border-t border-slate-100">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 pt-2 border-t border-slate-100">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-score-royal-600 block">
+              <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-score-royal-600 block">
                 {showcaseItems[activeTab].category}
               </span>
-              <h3 className="text-xl font-bold font-display text-score-navy-950 mt-0.5">
+              <h3 className="text-lg sm:text-xl font-bold font-display text-score-navy-950 mt-0.5">
                 {showcaseItems[activeTab].title}
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-2xl leading-relaxed">

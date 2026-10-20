@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { ChevronDown, HelpCircle } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 export default function FaqSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(0); // First FAQ open by default
@@ -9,7 +9,7 @@ export default function FaqSection() {
   const faqs = [
     {
       q: "What is ScoreGrade?",
-      a: "ScoreGrade is an education and exam-preparation platform focused on JEE and NEET. Its core offering is unlimited mentorship from IITian mentors, combined with structured mock test series and chapter-wise visual mind maps — all coordinated through school partnerships.",
+      a: "ScoreGrade is an education and exam-preparation platform focused on JEE and NEET. Its core offering is unlimited 1-on-1 mentorship from IITian mentors, combined with structured mock test series and chapter-wise visual mind maps.",
     },
     {
       q: "Which programs are available?",
@@ -21,11 +21,11 @@ export default function FaqSection() {
     },
     {
       q: "What is included in the test series?",
-      a: "Each batch includes a structured series of full-syllabus mock tests designed to evaluate complete subject knowledge under realistic exam conditions. Tests are available within scheduled windows to encourage disciplined timing.",
+      a: "Each batch includes a structured series of full-syllabus mock tests designed to evaluate complete subject knowledge under realistic exam conditions. Tests are available within scheduled 24-hour windows to encourage disciplined timing.",
     },
     {
       q: "How long is each test available?",
-      a: "Each mock test has a dedicated availability window. This structure encourages disciplined study pacing while giving students the flexibility to take the test at their optimal time on the scheduled date.",
+      a: "Each mock test has a dedicated 24-hour availability window. This structure encourages disciplined study pacing while giving students the flexibility to take the test at their optimal time on the scheduled date.",
     },
     {
       q: "Are chapter-wise mind maps included?",
@@ -33,15 +33,15 @@ export default function FaqSection() {
     },
     {
       q: "How can I enroll?",
-      a: "Students can join when their school announces a ScoreGrade batch. You can also submit a program inquiry on this website and our team will coordinate further with you.",
+      a: "Students can submit a program inquiry directly through this website or contact our academic help desk at +91 78368 29289. Our team will guide you through batch selection and enrollment.",
     },
     {
       q: "When will I receive my login credentials?",
-      a: "Login credentials are issued after enrollment confirmation. You will receive your Student ID and PIN ahead of your batch's start date.",
+      a: "Login credentials (Student ID and Password) are issued directly after enrollment confirmation ahead of your batch's scheduled start date.",
     },
     {
       q: "Can I create an account without enrolling?",
-      a: "Not at this time. ScoreGrade operates through school partnerships and batch enrollment to ensure all test series, analytics, and mentor sessions are properly coordinated.",
+      a: "Not at this time. ScoreGrade operates through verified student enrollments to ensure that test series, personalized analytics, and mentor sessions are properly scheduled and supported.",
     },
   ];
 
@@ -50,11 +50,11 @@ export default function FaqSection() {
   };
 
   return (
-    <section id="faq" className="py-20 md:py-28 bg-white border-b border-slate-100">
+    <section id="faq" className="py-16 sm:py-20 md:py-28 bg-white border-b border-slate-100">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Heading */}
-        <div className="text-center max-w-2xl mx-auto mb-16 space-y-4">
+        <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-16 space-y-3 sm:space-y-4">
           <span className="text-xs font-bold uppercase tracking-widest text-score-royal-600 block">
             FREQUENTLY ASKED QUESTIONS
           </span>
@@ -67,7 +67,7 @@ export default function FaqSection() {
         </div>
 
         {/* FAQ Accordion List */}
-        <div className="space-y-3.5">
+        <div className="space-y-3 sm:space-y-3.5">
           {faqs.map((faq, index) => {
             const isOpen = openIndex === index;
             return (
@@ -82,7 +82,7 @@ export default function FaqSection() {
                 <button
                   type="button"
                   onClick={() => toggle(index)}
-                  className="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 focus:outline-none"
+                  className="w-full p-4 sm:p-6 text-left flex items-center justify-between gap-3 sm:gap-4 focus:outline-none min-h-[48px]"
                   aria-expanded={isOpen}
                   id={`faq-btn-${index}`}
                 >
@@ -102,7 +102,7 @@ export default function FaqSection() {
 
                 {isOpen && (
                   <div
-                    className="px-5 sm:px-6 pb-6 pt-1 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100/60 animate-fadeIn"
+                    className="px-4 sm:px-6 pb-5 sm:pb-6 pt-1 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100/60 animate-fadeIn"
                     role="region"
                     aria-labelledby={`faq-btn-${index}`}
                   >

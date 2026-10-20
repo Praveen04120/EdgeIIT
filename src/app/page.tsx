@@ -45,7 +45,7 @@ export default function Home() {
       {/* SECTION A — Header and navigation */}
       <Navbar
         onOpenLogin={() => setLoginModalOpen(true)}
-        onOpenInquiry={() => handleOpenInquiry("School Partnership Inquiry")}
+        onOpenInquiry={() => handleOpenInquiry("Program Inquiry")}
       />
 
       <main className="flex-1">
@@ -94,7 +94,7 @@ export default function Home() {
         {/* SECTION O — Final call to action */}
         <FinalCta
           onExplorePrograms={handleScrollToPrograms}
-          onContactTeam={() => handleOpenInquiry("Admissions Desk Inquiry")}
+          onContactTeam={() => handleOpenInquiry("General Guidance Inquiry")}
         />
       </main>
 
@@ -114,7 +114,7 @@ export default function Home() {
       <LoginModal
         isOpen={loginModalOpen}
         onClose={() => setLoginModalOpen(false)}
-        onOpenInquiry={() => handleOpenInquiry("School Partnership Enrollment")}
+        onOpenInquiry={() => handleOpenInquiry("General Guidance Inquiry")}
       />
 
       <FloatingActionBar

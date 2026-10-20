@@ -14,7 +14,7 @@ export default function FeaturePreviews() {
       title: "IITian Mentorship",
       shortDesc: "Get guidance from IITian mentors who have cracked the same exam — on backlogs, study plans, and exam mindset.",
       fullDetails:
-        "Most students know what to study. The harder question is what to study first, and why. ScoreGrade's IITian mentors have navigated the exact pressures of JEE and NEET prep and provide direct, no-fluff guidance: which chapters to clear first, how to structure study time around school, and how to approach exam day with composure.",
+        "Most students know what to study. The harder question is what to study first, and why. ScoreGrade's IITian mentors have navigated the exact pressures of JEE and NEET prep and provide direct, no-fluff guidance: which chapters to clear first, how to structure study time around daily classes and routines, and how to approach exam day with composure.",
       bullets: [
         "Backlog prioritization from someone who cracked the exam",
         "Personalized study plans, not generic timetables",

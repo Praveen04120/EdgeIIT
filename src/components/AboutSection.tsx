@@ -1,17 +1,17 @@
 "use client";
 
 import React from "react";
-import { ShieldCheck, HeartHandshake, Sparkles, BookOpen, School } from "lucide-react";
+import { ShieldCheck, HeartHandshake, Sparkles, BookOpen } from "lucide-react";
 
 export default function AboutSection() {
   return (
-    <section id="about" className="py-20 md:py-28 bg-[#F8FAFD] border-b border-slate-200/80">
+    <section id="about" className="py-16 sm:py-20 md:py-28 bg-[#F8FAFD] border-b border-slate-200/80">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center">
           
           {/* Left Column: Brand Story & Mission (7 cols) */}
-          <div className="lg:col-span-7 space-y-6">
+          <div className="lg:col-span-7 space-y-4 sm:space-y-6">
             <span className="text-xs font-bold uppercase tracking-widest text-score-royal-600 block">
               OUR MISSION & PURPOSE
             </span>
@@ -20,24 +20,23 @@ export default function AboutSection() {
             </h2>
             <div className="w-16 h-1 bg-score-royal-600 rounded-full" />
             
-            <p className="text-base sm:text-lg text-slate-600 leading-relaxed font-normal">
-              ScoreGrade is being developed to help students navigate competitive-exam preparation
-              through structured practice, visual revision resources, and grounded mentor guidance.
+            <p className="text-sm sm:text-base md:text-lg text-slate-600 leading-relaxed font-normal">
+              ScoreGrade was created to help students navigate competitive-exam preparation
+              through structured practice, visual revision resources, and grounded 1-on-1 mentor guidance.
             </p>
 
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+            <p className="text-xs sm:text-sm md:text-base text-slate-600 leading-relaxed">
               We understand that the hardest part of competitive exam preparation isn&apos;t a lack of
               materials—it is the overwhelming feeling of backlogs, difficult topics, irregular
               routine, and the uncertainty of what to study next.
             </p>
 
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              ScoreGrade connects these needs through six full-syllabus mock assessments, curated
-              chapter-wise mind maps, and a school-connected support model that keeps parents,
-              students, and educators aligned.
+            <p className="text-xs sm:text-sm md:text-base text-slate-600 leading-relaxed">
+              ScoreGrade connects these needs through full-syllabus mock assessments, curated
+              chapter-wise mind maps, and a student-centered support model led by experienced IITians.
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 pt-2">
               <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
                 <div className="w-8 h-8 rounded-xl bg-blue-50 text-score-royal-600 flex items-center justify-center mb-2">
                   <ShieldCheck className="w-4 h-4" />
@@ -50,11 +49,11 @@ export default function AboutSection() {
 
               <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
                 <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-2">
-                  <School className="w-4 h-4" />
+                  <HeartHandshake className="w-4 h-4" />
                 </div>
-                <h4 className="font-bold text-sm text-score-navy-900">School Partnership First</h4>
+                <h4 className="font-bold text-sm text-score-navy-900">Student-Centered Mentorship</h4>
                 <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                  Working collaboratively with schools to complement everyday teaching with disciplined test windows.
+                  1-on-1 guidance from mentors who have cracked JEE & NEET and understand the real challenges.
                 </p>
               </div>
             </div>
@@ -62,7 +61,7 @@ export default function AboutSection() {
 
           {/* Right Column: Key Commitments Card (5 cols) */}
           <div className="lg:col-span-5">
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-card space-y-6">
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-card space-y-5 sm:space-y-6">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-score-ice-100 text-score-royal-700 text-xs font-bold uppercase tracking-wider">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Our Guiding Principles</span>
@@ -92,7 +91,7 @@ export default function AboutSection() {
               </div>
 
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-600 leading-relaxed">
-                ScoreGrade is actively expanding its network of participating schools and student batches across India.
+                ScoreGrade is actively expanding its mentorship network and mock test series for JEE and NEET aspirants across India.
               </div>
             </div>
           </div>

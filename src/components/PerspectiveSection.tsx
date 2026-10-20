@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { GraduationCap, HeartHandshake, School, Check } from "lucide-react";
+import { GraduationCap, HeartHandshake, Compass, Check } from "lucide-react";
 
 export default function PerspectiveSection() {
   const expectations = [
@@ -10,7 +10,7 @@ export default function PerspectiveSection() {
       badge: "Clarity & Pacing",
       icon: GraduationCap,
       description:
-        "What you can expect from your ScoreGrade enrollment journey throughout the academic session:",
+        "What you can expect from your ScoreGrade journey throughout your preparation:",
       points: [
         "Predictable 24-hour test windows that build authentic exam temperament without undue stress",
         "Visual chapter mind maps to make revisitation fast and mentally organized",
@@ -27,25 +27,25 @@ export default function PerspectiveSection() {
       description:
         "How ScoreGrade supports your child's academic well-being and competitive ambitions:",
       points: [
-        "A balanced model that respects regular school education rather than replacing it",
+        "A balanced model that respects regular schooling and self-study rather than replacing it",
         "Affordable batch pricing (~₹750 planned) designed for accessible, high-quality practice",
         "Constructive guidance focused on study consistency rather than fear-driven competition",
-        "Direct coordination with your child's school for clear administrative oversight",
+        "Clear chapter-wise diagnostics so you and your child understand actual progress",
       ],
       color: "border-slate-200 bg-white",
       badgeColor: "bg-slate-100 text-slate-700 border-slate-200",
     },
     {
-      role: "For Schools & Educators",
-      badge: "Institutional Synergy",
-      icon: School,
+      role: "Our Mentorship Commitment",
+      badge: "IITian Guidance",
+      icon: Compass,
       description:
-        "The collaborative framework ScoreGrade provides to partner institutions:",
+        "The standard of mentorship every enrolled ScoreGrade student receives:",
       points: [
-        "Turnkey full-syllabus computer-based assessments aligned with competitive standards",
-        "Supplementary mentoring sessions that reinforce classroom teachings and student morale",
-        "Synchronized batch test administration with minimal administrative overhead",
-        "Dedicated coordinator support to assist with batch scheduling and student portal queries",
+        "Direct guidance from IITians who have personally mastered the JEE/NEET syllabus",
+        "Actionable backlog prioritization tailored to your individual weak chapters",
+        "Practical study plans built around your real daily routine, not generic timetables",
+        "Exam-day composure coaching to manage negative marking and test anxiety",
       ],
       color: "border-score-royal-200 bg-white",
       badgeColor: "bg-score-royal-50 text-score-royal-700 border-score-royal-200",
@@ -53,20 +53,20 @@ export default function PerspectiveSection() {
   ];
 
   return (
-    <section className="py-20 md:py-28 bg-white border-b border-slate-100">
+    <section className="py-16 sm:py-20 md:py-28 bg-white border-b border-slate-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Heading */}
-        <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
+        <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16 space-y-3 sm:space-y-4">
           <span className="text-xs font-bold uppercase tracking-widest text-score-royal-600 block">
             STAKEHOLDER PERSPECTIVE
           </span>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold font-display text-score-navy-950">
             What You Can Expect From ScoreGrade
           </h2>
-          <p className="text-base sm:text-lg text-slate-600 leading-relaxed font-normal">
+          <p className="text-sm sm:text-base md:text-lg text-slate-600 leading-relaxed font-normal">
             An honest, transparent educational partnership designed around the shared goals of
-            students, parents, and educators.
+            students, parents, and dedicated IITian mentors.
           </p>
         </div>
 
@@ -85,13 +85,13 @@ export default function PerspectiveSection() {
                       <Icon className="w-6 h-6 text-score-royal-600" />
                     </div>
                     <span
-                      className={`text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border ${item.badgeColor}`}
+                      className={`text-[10px] sm:text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border ${item.badgeColor}`}
                     >
                       {item.badge}
                     </span>
                   </div>
 
-                  <h3 className="text-xl font-bold font-display text-score-navy-950 mb-2">
+                  <h3 className="text-lg sm:text-xl font-bold font-display text-score-navy-950 mb-2">
                     {item.role}
                   </h3>
 

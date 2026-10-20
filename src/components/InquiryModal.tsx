@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, CheckCircle2, AlertCircle, Send, School, BookOpen } from "lucide-react";
+import { X, CheckCircle2, AlertCircle, Send, BookOpen, Phone } from "lucide-react";
 
 interface InquiryModalProps {
   isOpen: boolean;
@@ -17,7 +17,7 @@ export default function InquiryModal({
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [program, setProgram] = useState(initialProgram);
-  const [schoolName, setSchoolName] = useState("");
+  const [currentClass, setCurrentClass] = useState("");
   const [message, setMessage] = useState("");
 
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
@@ -78,17 +78,17 @@ export default function InquiryModal({
 
     setIsSubmitting(true);
 
-    // Simulate reliable client-side processing
+    // Reliable client-side submission simulation
     setTimeout(() => {
       setIsSubmitting(false);
       setIsSubmitted(true);
-    }, 600);
+    }, 500);
   };
 
   const resetForm = () => {
     setName("");
     setPhone("");
-    setSchoolName("");
+    setCurrentClass("");
     setMessage("");
     setErrors({});
     setIsSubmitted(false);
@@ -97,36 +97,37 @@ export default function InquiryModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-score-navy-950/70 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-score-navy-950/75 backdrop-blur-sm animate-fadeIn"
       role="dialog"
       aria-modal="true"
       aria-labelledby="inquiry-modal-title"
+      onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-100 animate-scaleUp"
+        className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-100 animate-scaleUp max-h-[92vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header bar */}
-        <div className="bg-gradient-to-r from-score-navy-900 to-score-royal-700 px-6 py-5 text-white flex items-center justify-between">
+        {/* Header bar with high-contrast close button */}
+        <div className="bg-gradient-to-r from-score-navy-900 to-score-royal-700 px-5 sm:px-6 py-4 sm:py-5 text-white flex items-center justify-between flex-shrink-0">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-score-cyan-300">
-              School Partnership & Enrollment
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-score-cyan-300">
+              JEE & NEET Mentorship
             </span>
-            <h3 id="inquiry-modal-title" className="text-xl font-bold font-display mt-0.5">
+            <h3 id="inquiry-modal-title" className="text-lg sm:text-xl font-bold font-display mt-0.5">
               Program Inquiry
             </h3>
           </div>
           <button
             onClick={onClose}
             aria-label="Close dialog"
-            className="p-1.5 rounded-full hover:bg-white/10 transition-colors text-slate-200 hover:text-white"
+            className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white min-w-[36px] min-h-[36px] flex items-center justify-center"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Modal Body */}
-        <div className="p-6">
+        {/* Modal Body with scrollable content */}
+        <div className="p-5 sm:p-6 overflow-y-auto">
           {isSubmitted ? (
             <div className="py-6 text-center space-y-4">
               <div className="w-16 h-16 mx-auto rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -135,8 +136,8 @@ export default function InquiryModal({
               <h4 className="text-xl font-bold text-score-navy-900">
                 Inquiry Received!
               </h4>
-              <p className="text-sm text-slate-600 max-w-sm mx-auto leading-relaxed">
-                Thanks, <strong className="text-slate-900">{name}</strong>. We have received your inquiry for{" "}
+              <p className="text-xs sm:text-sm text-slate-600 max-w-sm mx-auto leading-relaxed">
+                Thank you, <strong className="text-slate-900">{name}</strong>. We have received your inquiry for{" "}
                 <span className="font-semibold text-score-royal-600">{program}</span>.
                 Our team will reach out to you shortly.
               </p>
@@ -146,13 +147,19 @@ export default function InquiryModal({
                   What Happens Next:
                 </p>
                 <p>
-                  A ScoreGrade team member will contact you on the number provided to walk you
-                  through program details, scheduling, and next steps.
+                  A ScoreGrade academic counselor will contact you on your registered mobile number to discuss batch schedules, IITian mentor pairing, and next steps.
                 </p>
+                <div className="pt-2 border-t border-blue-200/60 flex items-center gap-2">
+                  <span className="font-semibold text-slate-700">Immediate assistance:</span>
+                  <a href="tel:+917836829289" className="inline-flex items-center gap-1 font-bold text-score-royal-700 hover:underline">
+                    <Phone className="w-3 h-3" />
+                    <span>+91 78368 29289</span>
+                  </a>
+                </div>
               </div>
               <button
                 onClick={resetForm}
-                className="mt-4 w-full py-3 px-6 rounded-xl bg-score-navy-900 text-white font-medium hover:bg-score-royal-700 transition-colors shadow-sm"
+                className="mt-4 w-full py-3 px-6 rounded-xl bg-score-navy-900 text-white font-medium hover:bg-score-royal-700 transition-colors shadow-sm min-h-[44px]"
               >
                 Close Window
               </button>
@@ -160,8 +167,7 @@ export default function InquiryModal({
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <p className="text-xs text-slate-500 leading-relaxed">
-                Fill in your details below. ScoreGrade programs are coordinated through schools to
-                provide structured mock tests and IITian mentorship.
+                Fill in your details below. Our academic team will connect with you to guide your program selection and answer preparation questions.
               </p>
 
               {/* Name */}
@@ -225,7 +231,7 @@ export default function InquiryModal({
               {/* Program Selector */}
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                  Interested Program <span className="text-red-500">*</span>
+                  Target Program <span className="text-red-500">*</span>
                 </label>
                 <select
                   value={program}
@@ -242,22 +248,22 @@ export default function InquiryModal({
                     <option value="NEET — Class 12">NEET — Class 12 Batch</option>
                     <option value="NEET — Dropper">NEET — Dropper Batch</option>
                   </optgroup>
-                  <optgroup label="School Administration">
-                    <option value="School Partnership Inquiry">School / Institutional Partnership</option>
+                  <optgroup label="General Mentorship">
+                    <option value="General Guidance Inquiry">1-on-1 Mentorship & Backlog Planning</option>
                   </optgroup>
                 </select>
               </div>
 
-              {/* School Name */}
+              {/* Optional Current School / Grade */}
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
                   Current School or Institution <span className="text-slate-400 font-normal">(Optional)</span>
                 </label>
                 <input
                   type="text"
-                  value={schoolName}
-                  onChange={(e) => setSchoolName(e.target.value)}
-                  placeholder="e.g. Delhi Public School / St. Xavier's"
+                  value={currentClass}
+                  onChange={(e) => setCurrentClass(e.target.value)}
+                  placeholder="e.g. Class 11 / Class 12 / Dropper"
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:border-score-royal-500 focus:ring-2 focus:ring-score-royal-100 focus:outline-none transition-all"
                 />
               </div>
@@ -265,13 +271,13 @@ export default function InquiryModal({
               {/* Optional Message */}
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                  Specific Questions or Notes <span className="text-slate-400 font-normal">(Optional)</span>
+                  Specific Questions or Backlogs <span className="text-slate-400 font-normal">(Optional)</span>
                 </label>
                 <textarea
                   rows={2}
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  placeholder="Let us know any specific topics, backlogs, or school enrollment queries..."
+                  placeholder="Tell us any specific weak topics, backlogs, or study goals..."
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:border-score-royal-500 focus:ring-2 focus:ring-score-royal-100 focus:outline-none transition-all resize-none"
                 />
               </div>
@@ -281,19 +287,19 @@ export default function InquiryModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-medium hover:bg-slate-50 transition-colors"
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-medium hover:bg-slate-50 transition-colors min-h-[44px]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-6 py-2.5 rounded-xl bg-score-royal-600 hover:bg-score-royal-700 text-white text-sm font-semibold flex items-center gap-2 transition-colors shadow-sm disabled:opacity-60"
+                  className="px-6 py-2.5 rounded-xl bg-score-royal-600 hover:bg-score-royal-700 text-white text-sm font-semibold flex items-center gap-2 transition-colors shadow-sm disabled:opacity-60 min-h-[44px]"
                 >
                   {isSubmitting ? (
                     <>
                       <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      <span>Validating...</span>
+                      <span>Submitting...</span>
                     </>
                   ) : (
                     <>
