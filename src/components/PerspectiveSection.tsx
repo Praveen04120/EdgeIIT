@@ -57,7 +57,7 @@ export default function PerspectiveSection() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Heading */}
-        <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16 space-y-3 sm:space-y-4">
+        <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16 space-y-3 sm:space-y-4 reveal-on-scroll">
           <span className="text-xs font-bold uppercase tracking-widest text-score-royal-600 block">
             STAKEHOLDER PERSPECTIVE
           </span>
@@ -72,12 +72,12 @@ export default function PerspectiveSection() {
 
         {/* 3 Expectation Pillars Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-          {expectations.map((item) => {
+          {expectations.map((item, index) => {
             const Icon = item.icon;
             return (
               <div
                 key={item.role}
-                className={`rounded-3xl p-6 sm:p-8 border shadow-soft hover:shadow-card transition-all duration-300 flex flex-col justify-between ${item.color}`}
+                className={`rounded-3xl p-6 sm:p-8 border shadow-soft hover:shadow-card transition-all duration-300 flex flex-col justify-between reveal-on-scroll stagger-${index + 1} ${item.color}`}
               >
                 <div>
                   <div className="flex items-center justify-between mb-5">

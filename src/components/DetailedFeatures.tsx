@@ -17,7 +17,7 @@ export default function DetailedFeatures({ onEnquire }: DetailedFeaturesProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center">
           
           {/* Text Left (6 cols) */}
-          <div className="lg:col-span-6 space-y-4 sm:space-y-6">
+          <div className="lg:col-span-6 space-y-4 sm:space-y-6 reveal-on-scroll">
             <div className="inline-flex items-center gap-2">
               <span className="text-2xl sm:text-3xl font-extrabold font-display text-score-royal-600">01</span>
               <div className="h-0.5 w-12 bg-score-royal-600 rounded-full" />
@@ -73,7 +73,7 @@ export default function DetailedFeatures({ onEnquire }: DetailedFeaturesProps) {
           </div>
 
           {/* Image Right (6 cols) */}
-          <div className="lg:col-span-6">
+          <div className="lg:col-span-6 reveal-on-scroll stagger-1">
             <div className="relative rounded-3xl overflow-hidden shadow-card border border-slate-200/80 bg-slate-50">
               <div className="relative h-[260px] sm:h-[360px] md:h-[400px] w-full">
                 <Image
@@ -99,7 +99,7 @@ export default function DetailedFeatures({ onEnquire }: DetailedFeaturesProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center">
           
           {/* Image Left (6 cols) */}
-          <div className="lg:col-span-6 order-2 lg:order-1">
+          <div className="lg:col-span-6 order-2 lg:order-1 reveal-on-scroll stagger-1">
             <div className="relative rounded-3xl overflow-hidden shadow-card border border-slate-200/80 bg-slate-50">
               <div className="relative h-[260px] sm:h-[360px] md:h-[400px] w-full">
                 <Image
@@ -118,7 +118,7 @@ export default function DetailedFeatures({ onEnquire }: DetailedFeaturesProps) {
           </div>
 
           {/* Text Right (6 cols) */}
-          <div className="lg:col-span-6 order-1 lg:order-2 space-y-4 sm:space-y-6">
+          <div className="lg:col-span-6 order-1 lg:order-2 space-y-4 sm:space-y-6 reveal-on-scroll">
             <div className="inline-flex items-center gap-2">
               <span className="text-2xl sm:text-3xl font-extrabold font-display text-score-royal-600">02</span>
               <div className="h-0.5 w-12 bg-score-royal-600 rounded-full" />
@@ -181,7 +181,7 @@ export default function DetailedFeatures({ onEnquire }: DetailedFeaturesProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center">
           
           {/* Text Left (6 cols) */}
-          <div className="lg:col-span-6 space-y-4 sm:space-y-6">
+          <div className="lg:col-span-6 space-y-4 sm:space-y-6 reveal-on-scroll">
             <div className="inline-flex items-center gap-2">
               <span className="text-2xl sm:text-3xl font-extrabold font-display text-score-royal-600">03</span>
               <div className="h-0.5 w-12 bg-score-royal-600 rounded-full" />
@@ -237,7 +237,7 @@ export default function DetailedFeatures({ onEnquire }: DetailedFeaturesProps) {
           </div>
 
           {/* Image Right (6 cols) */}
-          <div className="lg:col-span-6">
+          <div className="lg:col-span-6 reveal-on-scroll stagger-1">
             <div className="relative rounded-3xl overflow-hidden shadow-card border border-slate-200/80 bg-slate-50">
               <div className="relative h-[260px] sm:h-[360px] md:h-[400px] w-full">
                 <Image

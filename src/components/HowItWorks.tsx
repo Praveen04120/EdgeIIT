@@ -51,7 +51,7 @@ export default function HowItWorks({ onStartInquiry }: HowItWorksProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16 space-y-3 sm:space-y-4">
+        <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16 space-y-3 sm:space-y-4 reveal-on-scroll">
           <span className="text-xs font-bold uppercase tracking-widest text-score-royal-600 block">
             TRANSPARENT ENROLLMENT JOURNEY
           </span>
@@ -70,7 +70,7 @@ export default function HowItWorks({ onStartInquiry }: HowItWorksProps) {
             return (
               <div
                 key={step.num}
-                className="bg-[#F8FAFD] rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs relative flex flex-col justify-between hover:border-score-royal-300 hover:shadow-soft transition-all duration-300"
+                className={`bg-[#F8FAFD] rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs relative flex flex-col justify-between hover:border-score-royal-300 hover:shadow-soft transition-all duration-300 reveal-on-scroll stagger-${(idx % 5) + 1}`}
               >
                 <div>
                   <div className="flex items-center justify-between mb-4">

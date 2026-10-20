@@ -55,7 +55,7 @@ export default function WhyScoreGrade() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16 space-y-3 sm:space-y-4">
+        <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16 space-y-3 sm:space-y-4 reveal-on-scroll">
           <span className="text-xs font-bold uppercase tracking-widest text-score-royal-600 block">
             THE SCOREGRADE DIFFERENCE
           </span>
@@ -71,7 +71,7 @@ export default function WhyScoreGrade() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           
           {/* Left Column: 4 Numbered Differentiator Selectors (6 cols) */}
-          <div className="lg:col-span-6 space-y-3 sm:space-y-4">
+          <div className="lg:col-span-6 space-y-3 sm:space-y-4 reveal-on-scroll">
             {pillars.map((item, idx) => {
               const isSelected = selectedPillar === idx;
               const Icon = item.icon;
@@ -131,7 +131,7 @@ export default function WhyScoreGrade() {
           </div>
 
           {/* Right Column: Dynamic Preview Card (6 cols) */}
-          <div className="lg:col-span-6">
+          <div className="lg:col-span-6 reveal-on-scroll stagger-1">
             <div className="bg-white rounded-3xl p-5 sm:p-8 shadow-card border border-slate-200/90 relative">
               <div className="relative h-[240px] sm:h-[300px] md:h-[340px] w-full rounded-2xl overflow-hidden mb-5 sm:mb-6 bg-slate-100 border border-slate-100">
                 <Image

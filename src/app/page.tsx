@@ -6,7 +6,6 @@ import Hero from "@/components/Hero";
 import IntroSection from "@/components/IntroSection";
 import FeaturePreviews from "@/components/FeaturePreviews";
 import DetailedFeatures from "@/components/DetailedFeatures";
-import CtaBand from "@/components/CtaBand";
 import ProgramsSection from "@/components/ProgramsSection";
 import MentorshipSection from "@/components/MentorshipSection";
 import WhyScoreGrade from "@/components/WhyScoreGrade";
@@ -20,6 +19,7 @@ import Footer from "@/components/Footer";
 import InquiryModal from "@/components/InquiryModal";
 import LoginModal from "@/components/LoginModal";
 import FloatingActionBar from "@/components/FloatingActionBar";
+import ScrollObserver from "@/components/ScrollObserver";
 
 export default function Home() {
   const [inquiryModalOpen, setInquiryModalOpen] = useState(false);
@@ -42,6 +42,8 @@ export default function Home() {
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-800 antialiased relative">
+      <ScrollObserver />
+
       {/* SECTION A — Header and navigation */}
       <Navbar
         onOpenLogin={() => setLoginModalOpen(true)}
@@ -64,10 +66,7 @@ export default function Home() {
         {/* SECTION E — Three detailed feature sections */}
         <DetailedFeatures onEnquire={handleOpenInquiry} />
 
-        {/* SECTION F — Primary call-to-action band */}
-        <CtaBand onExplorePrograms={handleScrollToPrograms} />
-
-        {/* SECTION G — Programs and course categories */}
+        {/* SECTION F — Programs and course categories */}
         <ProgramsSection onEnquire={handleOpenInquiry} />
 
         {/* SECTION H — Mentorship and student support */}

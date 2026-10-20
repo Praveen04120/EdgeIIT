@@ -79,7 +79,7 @@ export default function FeaturePreviews() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         
         {/* Section Header (Inspired by screenshot 3 intro text) */}
-        <div className="text-center max-w-2xl mx-auto mb-14 space-y-3">
+        <div className="text-center max-w-2xl mx-auto mb-14 space-y-3 reveal-on-scroll">
           <span className="text-xs font-bold uppercase tracking-widest text-score-royal-600 block">
             Core Learning Components
           </span>
@@ -99,7 +99,7 @@ export default function FeaturePreviews() {
             return (
               <div
                 key={feat.id}
-                className={`bg-white rounded-2xl border transition-all duration-300 overflow-hidden shadow-xs ${
+                className={`bg-white rounded-2xl border transition-all duration-300 overflow-hidden shadow-xs reveal-on-scroll stagger-${index + 1} ${
                   isOpen
                     ? "border-score-royal-300 shadow-md ring-2 ring-score-royal-100"
                     : "border-slate-200/80 hover:border-slate-300 hover:shadow"

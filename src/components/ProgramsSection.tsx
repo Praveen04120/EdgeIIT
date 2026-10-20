@@ -124,7 +124,7 @@ export default function ProgramsSection({ onEnquire }: ProgramsSectionProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Heading */}
-        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14 space-y-3 sm:space-y-4">
+        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14 space-y-3 sm:space-y-4 reveal-on-scroll">
           <span className="text-xs font-bold uppercase tracking-widest text-score-royal-600 block">
             SCOREGRADE BATCH PROGRAMS
           </span>
@@ -165,10 +165,10 @@ export default function ProgramsSection({ onEnquire }: ProgramsSectionProps) {
 
         {/* 3 Cards per Category Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 items-stretch">
-          {currentPrograms.map((prog) => (
+          {currentPrograms.map((prog, index) => (
             <div
               key={prog.id}
-              className={`bg-white rounded-3xl p-6 sm:p-8 border transition-all duration-300 flex flex-col justify-between relative shadow-card hover:shadow-xl ${
+              className={`bg-white rounded-3xl p-6 sm:p-8 border transition-all duration-300 flex flex-col justify-between relative shadow-card hover:shadow-xl reveal-on-scroll stagger-${index + 1} ${
                 prog.isPopular
                   ? "border-score-royal-400 ring-2 ring-score-royal-100"
                   : "border-slate-200/90 hover:border-slate-300"

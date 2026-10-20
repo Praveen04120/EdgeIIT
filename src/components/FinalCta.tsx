@@ -22,7 +22,7 @@ export default function FinalCta({ onExplorePrograms, onContactTeam }: FinalCtaP
         </svg>
       </div>
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-4 sm:space-y-6">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-4 sm:space-y-6 reveal-on-scroll">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-score-royal-200/60 shadow-xs text-xs font-bold uppercase tracking-wider text-score-navy-900">
           <Sparkles className="w-3.5 h-3.5 text-score-royal-600" />
           <span>START WITH CERTAINTY</span>

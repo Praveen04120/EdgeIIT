@@ -51,7 +51,7 @@ export default function VisualShowcase() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Heading */}
-        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14 space-y-3 sm:space-y-4">
+        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14 space-y-3 sm:space-y-4 reveal-on-scroll">
           <span className="text-xs font-bold uppercase tracking-widest text-score-royal-600 block">
             VISUAL SHOWCASE
           </span>
@@ -86,7 +86,7 @@ export default function VisualShowcase() {
         </div>
 
         {/* Featured Visual Showcase Card */}
-        <div className="bg-white rounded-3xl p-5 sm:p-8 shadow-card border border-slate-200/90 max-w-5xl mx-auto">
+        <div className="bg-white rounded-3xl p-5 sm:p-8 shadow-card border border-slate-200/90 max-w-5xl mx-auto reveal-on-scroll stagger-1">
           <div className="relative h-[240px] sm:h-[360px] md:h-[480px] w-full rounded-2xl overflow-hidden mb-5 sm:mb-6 bg-slate-100 border border-slate-100">
             <Image
               src={showcaseItems[activeTab].image}

@@ -11,7 +11,7 @@ export default function AboutSection() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center">
           
           {/* Left Column: Brand Story & Mission (7 cols) */}
-          <div className="lg:col-span-7 space-y-4 sm:space-y-6">
+          <div className="lg:col-span-7 space-y-4 sm:space-y-6 reveal-on-scroll">
             <span className="text-xs font-bold uppercase tracking-widest text-score-royal-600 block">
               OUR MISSION & PURPOSE
             </span>
@@ -60,7 +60,7 @@ export default function AboutSection() {
           </div>
 
           {/* Right Column: Key Commitments Card (5 cols) */}
-          <div className="lg:col-span-5">
+          <div className="lg:col-span-5 reveal-on-scroll stagger-1">
             <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-card space-y-5 sm:space-y-6">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-score-ice-100 text-score-royal-700 text-xs font-bold uppercase tracking-wider">
                 <Sparkles className="w-3.5 h-3.5" />

@@ -54,7 +54,7 @@ export default function FaqSection() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Heading */}
-        <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-16 space-y-3 sm:space-y-4">
+        <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-16 space-y-3 sm:space-y-4 reveal-on-scroll">
           <span className="text-xs font-bold uppercase tracking-widest text-score-royal-600 block">
             FREQUENTLY ASKED QUESTIONS
           </span>
@@ -73,7 +73,7 @@ export default function FaqSection() {
             return (
               <div
                 key={index}
-                className={`rounded-2xl border transition-all duration-200 overflow-hidden ${
+                className={`rounded-2xl border transition-all duration-200 overflow-hidden reveal-on-scroll stagger-${(index % 4) + 1} ${
                   isOpen
                     ? "bg-[#F8FAFD] border-score-royal-300 shadow-sm"
                     : "bg-white border-slate-200/80 hover:border-slate-300"

@@ -28,7 +28,7 @@ export default function MentorshipSection() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center">
           
           {/* Left Column: Image with Floating Card (5 cols) */}
-          <div className="lg:col-span-5 relative">
+          <div className="lg:col-span-5 relative reveal-on-scroll">
             <div className="relative rounded-3xl overflow-hidden shadow-card border border-slate-200/80 bg-slate-50">
               <div className="relative h-[280px] sm:h-[380px] md:h-[440px] w-full">
                 <Image
@@ -58,7 +58,7 @@ export default function MentorshipSection() {
           </div>
 
           {/* Right Column: Clear Distinctions and Mentorship Pillars (7 cols) */}
-          <div className="lg:col-span-7 space-y-6 sm:space-y-8">
+          <div className="lg:col-span-7 space-y-6 sm:space-y-8 reveal-on-scroll stagger-1">
             <div className="space-y-3">
               <h3 className="text-xl sm:text-2xl font-bold font-display text-score-navy-950">
                 Unlimited Mentorship, Real Experience

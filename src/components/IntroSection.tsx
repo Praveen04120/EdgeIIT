@@ -21,7 +21,7 @@ export default function IntroSection() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
           
           {/* Main Editorial Statement (7 cols) */}
-          <div className="lg:col-span-7 space-y-6">
+          <div className="lg:col-span-7 space-y-6 reveal-on-scroll">
             <span className="text-xs font-bold uppercase tracking-widest text-score-royal-600 block">
               The Preparation Perspective
             </span>
@@ -39,7 +39,7 @@ export default function IntroSection() {
 
           {/* Side Pillar Cards (5 cols) */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="p-5 rounded-2xl bg-[#F8FAFD] border border-slate-200/70 hover:border-score-royal-300 transition-all shadow-xs">
+            <div className="p-5 rounded-2xl bg-[#F8FAFD] border border-slate-200/70 hover:border-score-royal-300 transition-all shadow-xs reveal-on-scroll stagger-1">
               <div className="flex items-start gap-4">
                 <div className="p-2.5 rounded-xl bg-score-royal-600 text-white flex-shrink-0">
                   <Target className="w-5 h-5" />
@@ -53,7 +53,7 @@ export default function IntroSection() {
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-[#F8FAFD] border border-slate-200/70 hover:border-score-cyan-400 transition-all shadow-xs">
+            <div className="p-5 rounded-2xl bg-[#F8FAFD] border border-slate-200/70 hover:border-score-cyan-400 transition-all shadow-xs reveal-on-scroll stagger-2">
               <div className="flex items-start gap-4">
                 <div className="p-2.5 rounded-xl bg-score-cyan-600 text-white flex-shrink-0">
                   <Layers className="w-5 h-5" />
@@ -67,7 +67,7 @@ export default function IntroSection() {
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-[#F8FAFD] border border-slate-200/70 hover:border-score-royal-300 transition-all shadow-xs">
+            <div className="p-5 rounded-2xl bg-[#F8FAFD] border border-slate-200/70 hover:border-score-royal-300 transition-all shadow-xs reveal-on-scroll stagger-3">
               <div className="flex items-start gap-4">
                 <div className="p-2.5 rounded-xl bg-score-navy-900 text-white flex-shrink-0">
                   <Compass className="w-5 h-5" />

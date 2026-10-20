@@ -42,7 +42,7 @@ export default function Navbar({ onOpenLogin, onOpenInquiry }: NavbarProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between">
           {/* Logo */}
-          <Link href="/" className="group flex items-center">
+          <Link href="/" className="group flex items-center py-1">
             <ScoreGradeLogo variant="header" />
           </Link>
 
