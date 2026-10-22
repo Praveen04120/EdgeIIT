@@ -87,12 +87,13 @@ export default function VisualShowcase() {
 
         {/* Featured Visual Showcase Card */}
         <div className="bg-[#FFFDF9] rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-6 shadow-card border border-[#315C96]/25 max-w-4xl mx-auto reveal-on-scroll stagger-1">
-          <div className="relative aspect-[16/10] sm:h-[320px] md:h-[340px] lg:h-[340px] w-full rounded-xl sm:rounded-2xl overflow-hidden mb-3.5 sm:mb-4 bg-[#E5CBA9]/30 border border-[#315C96]/20">
+          <div className="relative aspect-[4/3] max-h-[480px] w-full rounded-xl sm:rounded-2xl overflow-hidden mb-3.5 sm:mb-4 bg-[#F1E4D2]/40 border border-[#315C96]/20 flex items-center justify-center">
             <Image
               src={showcaseItems[activeTab].image}
               alt={showcaseItems[activeTab].title}
               fill
-              className="object-cover object-center transition-all duration-500"
+              priority
+              className="object-contain object-center transition-all duration-500"
               sizes="(max-width: 1024px) 100vw, 900px"
             />
           </div>

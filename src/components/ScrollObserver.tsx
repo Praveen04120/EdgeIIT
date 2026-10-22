@@ -36,9 +36,9 @@ export default function ScrollObserver() {
       },
       {
         root: null,
-        // Generous margin ensures elements fade in smoothly before/as they enter view
-        rootMargin: "60px 0px 60px 0px",
-        threshold: 0,
+        // Trigger reveal when element is 40px inside the viewport
+        rootMargin: "0px 0px -40px 0px",
+        threshold: 0.08,
       }
     );
 
@@ -57,7 +57,7 @@ export default function ScrollObserver() {
     });
     mutationObserver.observe(document.body, { childList: true, subtree: true });
 
-    // Failsafe 1: Reveal any element currently in viewport after initial render
+    // Failsafe 1: Immediately reveal any element currently in viewport on initial load
     const initialSafety = setTimeout(() => {
       const elements = document.querySelectorAll(
         ".reveal-on-scroll:not(.is-revealed)"
@@ -65,27 +65,17 @@ export default function ScrollObserver() {
       const viewportHeight = window.innerHeight;
       elements.forEach((el) => {
         const rect = el.getBoundingClientRect();
-        if (rect.top < viewportHeight + 100 && rect.bottom > -100) {
+        if (rect.top < viewportHeight && rect.bottom > 0) {
           el.classList.add("is-revealed");
           observer.unobserve(el);
         }
       });
-    }, 400);
-
-    // Failsafe 2: Final safety check - guarantee absolutely NO element remains hidden
-    const finalSafety = setTimeout(() => {
-      document
-        .querySelectorAll(".reveal-on-scroll:not(.is-revealed)")
-        .forEach((el) => {
-          el.classList.add("is-revealed");
-        });
-    }, 2500);
+    }, 250);
 
     return () => {
       observer.disconnect();
       mutationObserver.disconnect();
       clearTimeout(initialSafety);
-      clearTimeout(finalSafety);
     };
   }, []);
 

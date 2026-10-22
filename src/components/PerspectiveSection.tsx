@@ -1,9 +1,7 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
-import { GraduationCap, HeartHandshake, Compass, Check, Sparkles } from "lucide-react";
-import { IITIANS_MENTORS } from "@/data/mentors";
+import { GraduationCap, HeartHandshake, Compass, Check } from "lucide-react";
 
 export default function PerspectiveSection() {
   const expectations = [
@@ -55,10 +53,10 @@ export default function PerspectiveSection() {
   ];
 
   return (
-    <section className="py-16 sm:py-20 md:py-28 bg-[#FFFDF9] border-b border-[#315C96]/20 scroll-mt-24">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16 sm:space-y-24">
+    <section className="py-16 sm:py-20 md:py-24 bg-[#FFFDF9] border-b border-[#315C96]/20 scroll-mt-24">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        {/* ================= PART 1: STAKEHOLDER PERSPECTIVES ================= */}
+        {/* ================= STAKEHOLDER PERSPECTIVES ================= */}
         <div>
           {/* Section Header */}
           <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16 space-y-3 sm:space-y-4 reveal-on-scroll">
@@ -125,84 +123,6 @@ export default function PerspectiveSection() {
             })}
           </div>
         </div>
-
-        {/* ================= PART 2: MENTOR PERSPECTIVES (IIT TUTOR REFERENCE REVIEW LAYOUT) ================= */}
-        <div className="pt-8 border-t border-[#315C96]/15">
-          <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16 space-y-3 reveal-on-scroll">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F1E4D2] border border-[#315C96]/20">
-              <Sparkles className="w-3.5 h-3.5 text-[#173F7A]" />
-              <span className="text-xs font-bold uppercase tracking-wider text-[#173F7A]">
-                Mentor Reflections
-              </span>
-            </div>
-            <h3 className="text-2xl sm:text-3xl md:text-4xl font-extrabold font-display text-[#173F7A] tracking-tight">
-              Mentor Perspectives: Why Guidance Matters
-            </h3>
-            <p className="text-xs sm:text-sm md:text-base text-[#202124]/85 leading-relaxed">
-              Real reflections from our mentors on what personal coaching and firsthand experience bring to a student&apos;s preparation.
-            </p>
-          </div>
-
-          {/* Staggered Review Cards — Closely following IIT Tutor reference layout (Screenshot 2431) */}
-          <div className="space-y-6 sm:space-y-8 max-w-4xl mx-auto">
-            {IITIANS_MENTORS.map((mentor, index) => {
-              // Staggered positioning consistent with reference screenshot:
-              // Card 0: slightly right-aligned / shifted
-              // Card 1: left-aligned
-              // Card 2: centered/right
-              const offsetClass = [
-                "md:ml-auto md:mr-6",
-                "md:mr-auto md:ml-6",
-                "md:mx-auto",
-              ][index % 3];
-
-              return (
-                <div
-                  key={mentor.id}
-                  className={`bg-[#FFFDF9] rounded-3xl p-5 sm:p-7 border border-[#315C96]/25 shadow-card hover:shadow-xl transition-all duration-300 max-w-2xl ${offsetClass} reveal-on-scroll stagger-${index + 1}`}
-                >
-                  <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-6">
-                    {/* Mentor Avatar + Name */}
-                    <div className="flex flex-col items-center flex-shrink-0 text-center">
-                      <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-[#173F7A] shadow-md bg-[#E5CBA9]/30">
-                        <Image
-                          src={mentor.image}
-                          alt={`${mentor.name} — ${mentor.affiliation}`}
-                          fill
-                          className="object-cover object-top"
-                          sizes="80px"
-                        />
-                      </div>
-                      <span className="mt-2 text-xs sm:text-sm font-bold text-[#173F7A]">
-                        By {mentor.name}
-                      </span>
-                      <span className="text-[10px] font-semibold text-[#315C96]">
-                        {mentor.affiliation}
-                      </span>
-                    </div>
-
-                    {/* Mentor Quote Content */}
-                    <div className="flex-1 text-center sm:text-left">
-                      <p className="text-xs sm:text-sm text-[#202124]/90 leading-relaxed font-normal">
-                        {mentor.quote}
-                      </p>
-                      <div className="mt-3 pt-3 border-t border-[#315C96]/15 flex items-center justify-center sm:justify-between text-[11px] text-[#202124]/70">
-                        <span className="font-semibold text-[#173F7A]">
-                          {mentor.specialization}
-                        </span>
-                        <span className="hidden sm:inline font-medium text-[#315C96]">
-                          100+ Hours with an IITian Every Month
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-        </div>
-
       </div>
     </section>
   );

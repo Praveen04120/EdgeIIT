@@ -100,24 +100,30 @@ h1, h2, h3, h4, h5, h6 {
 
 .js-animations-active .reveal-on-scroll:not(.is-revealed) {
   opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateY(26px);
+  transition: opacity 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
   will-change: opacity, transform;
 }
 
 .js-animations-active .reveal-on-scroll.reveal-from-left:not(.is-revealed) {
   opacity: 0;
-  transform: translateX(-20px);
+  transform: translateX(-32px);
+  transition: opacity 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: opacity, transform;
 }
 
 .js-animations-active .reveal-on-scroll.reveal-from-right:not(.is-revealed) {
   opacity: 0;
-  transform: translateX(20px);
+  transform: translateX(32px);
+  transition: opacity 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: opacity, transform;
 }
 
 .js-animations-active .reveal-on-scroll.reveal-scale:not(.is-revealed) {
   opacity: 0;
-  transform: scale(0.96);
+  transform: scale(0.95);
+  transition: opacity 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: opacity, transform;
 }
 
 .js-animations-active .reveal-on-scroll.is-revealed {
@@ -127,19 +133,27 @@ h1, h2, h3, h4, h5, h6 {
 
 /* Stagger delays for grid cards */
 .stagger-1 {
-  transition-delay: 60ms;
+  transition-delay: 80ms;
 }
 
 .stagger-2 {
-  transition-delay: 120ms;
+  transition-delay: 160ms;
 }
 
 .stagger-3 {
-  transition-delay: 180ms;
+  transition-delay: 240ms;
 }
 
 .stagger-4 {
-  transition-delay: 240ms;
+  transition-delay: 320ms;
+}
+
+.stagger-5 {
+  transition-delay: 400ms;
+}
+
+.stagger-6 {
+  transition-delay: 480ms;
 }
 
 /* Respect User's Reduced Motion Preferences */

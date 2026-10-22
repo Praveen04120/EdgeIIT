@@ -21,7 +21,7 @@ export default function IntroSection() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
           
           {/* Main Editorial Statement (7 cols) */}
-          <div className="lg:col-span-7 space-y-6 reveal-on-scroll">
+          <div className="lg:col-span-7 space-y-6 reveal-on-scroll reveal-from-left">
             <span className="text-xs font-bold uppercase tracking-widest text-[#315C96] block">
               The Preparation Perspective
             </span>
@@ -38,7 +38,7 @@ export default function IntroSection() {
           </div>
 
           {/* Side Pillar Cards (5 cols) */}
-          <div className="lg:col-span-5 space-y-4">
+          <div className="lg:col-span-5 space-y-4 reveal-on-scroll reveal-from-right">
             <div className="p-5 rounded-2xl bg-[#F1E4D2]/60 border border-[#315C96]/25 hover:border-[#315C96] transition-all shadow-xs reveal-on-scroll stagger-1">
               <div className="flex items-start gap-4">
                 <div className="p-2.5 rounded-xl bg-[#173F7A] text-[#FFFDF9] flex-shrink-0">
