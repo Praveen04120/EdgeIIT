@@ -11,17 +11,17 @@ export default function FeaturePreviews() {
     {
       id: "01",
       tag: "FEATURE 01",
-      title: "IIT Delhi Mentorship",
-      shortDesc: "Get personalised guidance from IIT Delhi mentors on backlogs, study plans, and exam mindset.",
+      title: "Mentorship from an IITian",
+      shortDesc: "Get 100+ hours with an IITian every month on backlogs, study plans, and exam mindset.",
       fullDetails:
-        "Most students know what to study. The harder question is what to study first, and why. ScoreGrade's IIT Delhi mentors have navigated the exact pressures of JEE and NEET prep and provide direct, no-fluff guidance: which chapters to clear first, how to structure study time around daily classes and routines, and how to approach exam day with composure.",
+        "Most students know what to study. The harder question is what to study first, and why. ScoreGrade's IITian mentors have navigated the exact pressures of JEE and NEET prep and provide direct, no-fluff guidance: which chapters to clear first, how to structure study time around daily classes and routines, and how to approach exam day with composure.",
       bullets: [
         "Backlog prioritization from someone who cracked the exam",
         "Personalized study plans, not generic timetables",
-        "Exam-day mindset coaching from IIT Delhi mentors",
+        "Exam-day mindset coaching from IITian mentors",
       ],
-      image: "/images/mentors/mentor-2.jpg",
-      alt: "IIT Delhi Mentor guiding student",
+      image: "/images/mentor-session.jpg",
+      alt: "IITian Mentor guiding student",
     },
     {
       id: "02",
@@ -87,7 +87,7 @@ export default function FeaturePreviews() {
             Mentorship, Tests, and Visual Resources — All Together
           </h2>
           <p className="text-sm sm:text-base text-[#202124] leading-relaxed">
-            ScoreGrade combines IIT Delhi mentorship, structured exam-pattern practice, and visual
+            ScoreGrade combines mentorship from an IITian, structured exam-pattern practice, and visual
             revision resources so you can build clarity and confidence for JEE & NEET.
           </p>
         </div>

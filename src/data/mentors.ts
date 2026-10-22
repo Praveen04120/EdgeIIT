@@ -1,30 +1,23 @@
-/**
- * Verified IIT Delhi Mentors Configuration
- * 
- * Photographs correspond directly to verified IIT Delhi mentors.
- * Specific names and department details are configurable slots
- * to maintain strict authenticity without invented claims.
- */
-
-export interface IITDelhiMentor {
+export interface IITianMentor {
   id: string;
-  name: string; // Configurable mentor name slot
+  name: string;
   title: string;
   affiliation: string;
   image: string;
   specialization: string;
   description: string;
   focusAreas: string[];
+  quote?: string;
 }
 
-export const IIT_DELHI_MENTORS: IITDelhiMentor[] = [
+export const IITIANS_MENTORS: IITianMentor[] = [
   {
-    id: "mentor-1",
-    name: "IIT Delhi Mentor",
-    title: "Academic & Strategy Mentor",
+    id: "mentor-shankar",
+    name: "Shankar",
+    title: "IITian Mentor",
     affiliation: "IIT Delhi",
     image: "/images/mentors/mentor-1.jpg",
-    specialization: "Exam Mindset & Backlog Elimination",
+    specialization: "Exam Mindset & Backlog Recovery",
     description:
       "Guides students through systematic backlog clearing, balanced revision cycles, and high-yield chapter prioritization for JEE and NEET.",
     focusAreas: [
@@ -32,14 +25,16 @@ export const IIT_DELHI_MENTORS: IITDelhiMentor[] = [
       "Daily Routine Discipline",
       "JEE / NEET Strategy",
     ],
+    quote:
+      "The most fulfilling part is seeing students grow in confidence and achieve their goals. The combination of structured practice and personal guidance from an IITian ensures every student has the best chance to excel.",
   },
   {
-    id: "mentor-2",
-    name: "IIT Delhi Mentor",
-    title: "Academic & Strategy Mentor",
+    id: "mentor-shlok",
+    name: "Shlok",
+    title: "IITian Mentor",
     affiliation: "IIT Delhi",
     image: "/images/mentors/mentor-2.jpg",
-    specialization: "Concept Mastery & Problem-Solving Rhythm",
+    specialization: "Concept Mastery & Problem Rhythm",
     description:
       "Helps students identify analytical bottlenecks, evaluate mock test accuracy, and strengthen fundamental problem-solving intuition.",
     focusAreas: [
@@ -47,14 +42,16 @@ export const IIT_DELHI_MENTORS: IITDelhiMentor[] = [
       "Accuracy vs Speed Balance",
       "Concept Retention",
     ],
+    quote:
+      "Mock tests are not just for calculating percentiles; they are diagnostic maps. Categorizing errors into conceptual gaps versus calculation slips turns every test into an immediate jump in exam accuracy.",
   },
   {
-    id: "mentor-3",
-    name: "IIT Delhi Mentor",
-    title: "Academic & Strategy Mentor",
+    id: "mentor-himanshu",
+    name: "Himanshu",
+    title: "IITian Mentor",
     affiliation: "IIT Delhi",
     image: "/images/mentors/mentor-3.jpg",
-    specialization: "Revision Roadmaps & Test Temperament",
+    specialization: "Revision Roadmaps & Test Composure",
     description:
       "Provides structured study roadmaps, exam-day negative-marking control, and regular motivation to keep students consistent throughout their prep.",
     focusAreas: [
@@ -62,45 +59,12 @@ export const IIT_DELHI_MENTORS: IITDelhiMentor[] = [
       "Negative Marking Control",
       "Exam-Day Composure",
     ],
+    quote:
+      "Personal interaction helps us focus completely on the student. Sustainable daily routines with structured revision build the genuine confidence needed to stay calm when it matters most.",
   },
 ];
 
-export interface MentorPhilosophyItem {
-  id: string;
-  mentorImage: string;
-  badge: string;
-  title: string;
-  principle: string;
-  highlightText: string;
-  postText: string;
-}
+// Alias for backward compatibility if imported elsewhere
+export const IIT_DELHI_MENTORS = IITIANS_MENTORS;
+export const MENTOR_PHILOSOPHY: any[] = [];
 
-export const MENTOR_PHILOSOPHY: MentorPhilosophyItem[] = [
-  {
-    id: "philosophy-1",
-    mentorImage: "/images/mentors/mentor-1.jpg",
-    badge: "Backlog Management",
-    title: "Prioritization Over Panic",
-    principle: "When syllabus backlogs build up, students often freeze or rush through theory without retaining it.",
-    highlightText: "Clear the highest-yield chapters first with targeted practice,",
-    postText: "rather than trying to cover everything at once and exhausting yourself.",
-  },
-  {
-    id: "philosophy-2",
-    mentorImage: "/images/mentors/mentor-2.jpg",
-    badge: "Diagnostic Practice",
-    title: "Analyze Every Lost Mark",
-    principle: "Mock tests are not just for calculating percentiles; they are diagnostic maps of your current prep.",
-    highlightText: "Categorizing errors into conceptual gaps vs calculation slips",
-    postText: "turns every mock test into an immediate, measurable jump in exam accuracy.",
-  },
-  {
-    id: "philosophy-3",
-    mentorImage: "/images/mentors/mentor-3.jpg",
-    badge: "Exam Temperament",
-    title: "Consistency Over Intensity",
-    principle: "Cramming 14 hours for three days and burning out accomplishes far less than sustainable daily focus.",
-    highlightText: "Disciplined 6 to 8 hour routines with structured revision",
-    postText: "build the psychological confidence needed to stay calm when it matters most.",
-  },
-];

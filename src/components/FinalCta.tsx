@@ -26,7 +26,7 @@ export default function FinalCta({ onExplorePrograms, onContactTeam }: FinalCtaP
         </h2>
 
         <p className="text-sm sm:text-base md:text-lg text-[#202124] max-w-2xl mx-auto font-normal leading-relaxed">
-          Book a free 1-on-1 counselling session with an IIT Delhi mentor. We’ll review your syllabus, prioritize backlogs, and map out a disciplined schedule.
+          Book a free 1-on-1 counselling session with an IITian mentor. We’ll review your syllabus, prioritize backlogs, and map out a disciplined schedule.
         </p>
 
         <div className="pt-2 sm:pt-4 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
@@ -58,7 +58,7 @@ export default function FinalCta({ onExplorePrograms, onContactTeam }: FinalCtaP
         </div>
 
         <p className="text-xs text-[#202124]/70 pt-2 sm:pt-3">
-          Transparent enrollment &middot; Initial batch planned at ~₹750 &middot; 1-on-1 IIT Delhi mentorship included
+          Transparent enrollment &middot; Initial batch planned at ~₹750 &middot; 100+ hours with an IITian every month
         </p>
       </div>
     </section>

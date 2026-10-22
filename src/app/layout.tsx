@@ -10,7 +10,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "ScoreGrade — Structured JEE & NEET Exam Preparation & Mentorship",
   description:
-    "Prepare for JEE and NEET with structured full-syllabus mock tests, chapter-wise visual mind maps, and unlimited 1-on-1 guidance from experienced IITian mentors.",
+    "Prepare for JEE and NEET with structured full-syllabus mock tests, chapter-wise visual mind maps, and 100+ hours with an IITian every month.",
   keywords: [
     "ScoreGrade",
     "JEE Preparation",

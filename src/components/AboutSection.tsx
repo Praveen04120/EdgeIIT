@@ -5,7 +5,7 @@ import { ShieldCheck, HeartHandshake, Sparkles, BookOpen } from "lucide-react";
 
 export default function AboutSection() {
   return (
-    <section id="about" className="py-16 sm:py-20 md:py-28 bg-[#F1E4D2]/40 border-b border-[#315C96]/20">
+    <section id="about" className="py-16 sm:py-20 md:py-28 bg-[#F1E4D2]/40 border-b border-[#315C96]/20 scroll-mt-24">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center">
@@ -33,7 +33,7 @@ export default function AboutSection() {
 
             <p className="text-xs sm:text-sm md:text-base text-[#202124]/85 leading-relaxed">
               ScoreGrade connects these needs through full-syllabus mock assessments, curated
-              chapter-wise mind maps, and a student-centered support model led by experienced IIT Delhi mentors.
+              chapter-wise mind maps, and a student-centered support model led by experienced IITian mentors.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 pt-2">
@@ -53,7 +53,7 @@ export default function AboutSection() {
                 </div>
                 <h4 className="font-bold text-sm text-[#173F7A]">Student-Centered Mentorship</h4>
                 <p className="text-xs text-[#202124]/75 mt-1 leading-relaxed">
-                  1-on-1 guidance from IIT Delhi mentors who have conquered JEE and understand the real challenges.
+                  1-on-1 guidance from IITian mentors who have conquered JEE and understand the real challenges.
                 </p>
               </div>
             </div>

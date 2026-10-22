@@ -29,9 +29,9 @@ export default function VisualShowcase() {
     {
       id: "mentorship",
       title: "Mentor Strategy Sessions",
-      category: "IIT Delhi Guidance",
+      category: "Mentorship from an IITian",
       image: "/images/mentor-study-plan.jpg",
-      caption: "Collaborative roadmap planning between IIT Delhi mentors and students to navigate backlogs and exam-day psychology.",
+      caption: "Collaborative roadmap planning with an IITian mentor to navigate backlogs and exam-day psychology.",
       disclaimer: "Delivered through scheduled 1-on-1 mentor sessions and portal strategy requests.",
       icon: Users,
     },
@@ -47,31 +47,31 @@ export default function VisualShowcase() {
   ];
 
   return (
-    <section className="py-16 sm:py-20 md:py-28 bg-[#F1E4D2] border-b border-[#315C96]/20">
+    <section className="py-10 sm:py-14 md:py-16 lg:py-16 bg-[#F1E4D2] border-b border-[#315C96]/20 scroll-mt-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Heading */}
-        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14 space-y-3 sm:space-y-4 reveal-on-scroll">
+        <div className="text-center max-w-3xl mx-auto mb-6 sm:mb-8 space-y-2 sm:space-y-2.5 reveal-on-scroll">
           <span className="text-xs font-bold uppercase tracking-widest text-[#315C96] block">
             VISUAL SHOWCASE
           </span>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold font-display text-[#173F7A]">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold font-display text-[#173F7A]">
             Inside the ScoreGrade Experience
           </h2>
-          <p className="text-sm sm:text-base md:text-lg text-[#202124] leading-relaxed font-normal">
+          <p className="text-xs sm:text-sm md:text-base text-[#202124] leading-relaxed font-normal">
             Take a closer look at the resources, visual revision tools, and guided learning environment
             supporting our students.
           </p>
 
           {/* Category Tabs */}
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-3">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 pt-2 sm:pt-3">
             {showcaseItems.map((item, idx) => {
               const Icon = item.icon;
               return (
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(idx)}
-                  className={`px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all min-h-[38px] ${
+                  className={`px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all min-h-[34px] sm:min-h-[38px] ${
                     activeTab === idx
                       ? "bg-[#173F7A] text-[#FFFDF9] shadow-sm border border-[#315C96]"
                       : "bg-[#FFFDF9] text-[#202124]/80 border border-[#315C96]/20 hover:border-[#315C96]/60"
@@ -86,14 +86,14 @@ export default function VisualShowcase() {
         </div>
 
         {/* Featured Visual Showcase Card */}
-        <div className="bg-[#FFFDF9] rounded-3xl p-5 sm:p-8 shadow-card border border-[#315C96]/25 max-w-5xl mx-auto reveal-on-scroll stagger-1">
-          <div className="relative aspect-[16/10] sm:h-[360px] md:h-[460px] w-full rounded-2xl overflow-hidden mb-5 sm:mb-6 bg-[#E5CBA9]/30 border border-[#315C96]/20">
+        <div className="bg-[#FFFDF9] rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-6 shadow-card border border-[#315C96]/25 max-w-4xl mx-auto reveal-on-scroll stagger-1">
+          <div className="relative aspect-[16/10] sm:h-[320px] md:h-[340px] lg:h-[340px] w-full rounded-xl sm:rounded-2xl overflow-hidden mb-3.5 sm:mb-4 bg-[#E5CBA9]/30 border border-[#315C96]/20">
             <Image
               src={showcaseItems[activeTab].image}
               alt={showcaseItems[activeTab].title}
               fill
               className="object-cover object-center transition-all duration-500"
-              sizes="(max-width: 1200px) 100vw, 1000px"
+              sizes="(max-width: 1024px) 100vw, 900px"
             />
           </div>
 

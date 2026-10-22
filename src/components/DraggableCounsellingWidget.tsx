@@ -29,12 +29,15 @@ export default function DraggableCounsellingWidget() {
   // Calculate default bottom-right position on client mount
   useEffect(() => {
     const updateDefaultPos = () => {
-      const widgetWidth = 280; // approximate width with bubble
-      const widgetHeight = 70;
-      const margin = 20;
+      const isMobile = window.innerWidth < 640;
+      // When bubble is visible, account for combined width: bubble (~230px mobile, ~270px desktop) + gap (8px) + button (56px)
+      const widgetWidth = bubbleDismissed ? (isMobile ? 64 : 70) : (isMobile ? 290 : 330);
+      const widgetHeight = 65;
+      const marginX = isMobile ? 12 : 24;
+      const marginY = isMobile ? 16 : 24;
 
-      const defaultX = Math.max(margin, window.innerWidth - widgetWidth - margin);
-      const defaultY = Math.max(margin, window.innerHeight - widgetHeight - margin - 50); // above floating bottom bar if any
+      const defaultX = Math.max(8, window.innerWidth - widgetWidth - marginX);
+      const defaultY = Math.max(8, window.innerHeight - widgetHeight - marginY);
 
       setPosition({ x: defaultX, y: defaultY });
     };
@@ -42,7 +45,7 @@ export default function DraggableCounsellingWidget() {
     updateDefaultPos();
     window.addEventListener("resize", updateDefaultPos);
     return () => window.removeEventListener("resize", updateDefaultPos);
-  }, []);
+  }, [bubbleDismissed]);
 
   // Open the Calendly booking link in a new tab safely
   const handleOpenBooking = useCallback(() => {
@@ -56,8 +59,8 @@ export default function DraggableCounsellingWidget() {
     // Only drag with left mouse button or touch
     if (e.button !== 0) return;
 
-    // Do not initiate drag if clicking the dismiss 'X' button
-    if ((e.target as HTMLElement).closest(".widget-dismiss-btn")) {
+    // Do not initiate drag if clicking the dismiss 'X' button or 'Book Now'
+    if ((e.target as HTMLElement).closest(".widget-dismiss-btn") || (e.target as HTMLElement).closest(".widget-cta-btn")) {
       return;
     }
 
@@ -91,7 +94,7 @@ export default function DraggableCounsellingWidget() {
       const elem = widgetRef.current;
       const elemWidth = elem ? elem.offsetWidth : 260;
       const elemHeight = elem ? elem.offsetHeight : 60;
-      const margin = 10;
+      const margin = 8;
 
       // Viewport bounds clamping
       const maxX = Math.max(margin, window.innerWidth - elemWidth - margin);
@@ -145,12 +148,12 @@ export default function DraggableCounsellingWidget() {
       onPointerCancel={() => setIsDragging(false)}
     >
       <div className="flex items-center gap-2">
-        {/* Promotional Speech Bubble */}
+        {/* Promotional Speech Bubble — Visible on BOTH mobile and desktop */}
         {!bubbleDismissed && (
           <div
-            className="hidden sm:flex items-center gap-2 px-3 py-2 bg-[#FFFDF9] text-[#202124] rounded-2xl shadow-xl border-2 border-[#173F7A]/30 backdrop-blur-md max-w-[210px] animate-fadeIn"
+            className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 bg-[#FFFDF9] text-[#202124] rounded-2xl shadow-xl border-2 border-[#173F7A]/30 backdrop-blur-md max-w-[210px] xs:max-w-[235px] sm:max-w-[260px] animate-fadeIn"
             onClick={(e) => {
-              // Bubble click also triggers booking if not dragged
+              // Bubble click triggers booking if not dragged
               if (!dragStartRef.current.hasMoved) {
                 e.stopPropagation();
                 handleOpenBooking();
@@ -158,12 +161,12 @@ export default function DraggableCounsellingWidget() {
             }}
           >
             <div className="flex-1 space-y-0.5">
-              <div className="flex items-center gap-1 text-[10px] font-bold text-[#173F7A] uppercase tracking-wider">
-                <Sparkles className="w-3 h-3 text-[#315C96]" />
-                <span>Free 1-on-1 Guidance</span>
+              <div className="flex items-center gap-1 text-[9px] sm:text-[10px] font-bold text-[#173F7A] uppercase tracking-wider">
+                <Sparkles className="w-3 h-3 text-[#315C96] flex-shrink-0" />
+                <span>Free 1-on-1 Session</span>
               </div>
-              <p className="text-[11px] font-medium text-[#202124] leading-snug">
-                Free counselling with an IITian
+              <p className="text-[11px] sm:text-xs font-semibold text-[#202124] leading-tight">
+                Book a Free Consultation with an IITian
               </p>
             </div>
 
@@ -172,7 +175,7 @@ export default function DraggableCounsellingWidget() {
                 e.stopPropagation();
                 handleOpenBooking();
               }}
-              className="px-2 py-1 bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] text-[10px] font-bold rounded-lg transition-colors flex-shrink-0"
+              className="widget-cta-btn px-2 py-1 bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] text-[10px] font-bold rounded-lg transition-colors flex-shrink-0"
             >
               Book Now
             </button>
@@ -183,29 +186,29 @@ export default function DraggableCounsellingWidget() {
                 e.stopPropagation();
                 setBubbleDismissed(true);
               }}
-              aria-label="Dismiss message bubble"
+              aria-label="Dismiss consultation message"
               className="widget-dismiss-btn p-1 text-slate-400 hover:text-slate-600 rounded-full transition-colors flex-shrink-0"
             >
-              <X className="w-3 h-3" />
+              <X className="w-3.5 h-3.5" />
             </button>
           </div>
         )}
 
-        {/* Circular Action Button */}
+        {/* Circular Action Button — Generously sized for mobile touch target */}
         <button
           type="button"
           tabIndex={0}
           onKeyDown={handleKeyDown}
-          aria-label="Book Free Counselling with an IITian"
-          className="relative w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-[#173F7A] text-[#FFFDF9] border-2 border-[#E5CBA9] shadow-2xl flex items-center justify-center hover:bg-[#1E4D8F] hover:scale-105 active:scale-95 transition-all focus:outline-none focus:ring-3 focus:ring-[#315C96] focus:ring-offset-2"
+          aria-label="Book a Free Consultation with an IITian"
+          className="relative w-14 h-14 sm:w-15 sm:h-15 rounded-full bg-[#173F7A] text-[#FFFDF9] border-2 border-[#E5CBA9] shadow-2xl flex items-center justify-center hover:bg-[#1E4D8F] hover:scale-105 active:scale-95 transition-all focus:outline-none focus:ring-3 focus:ring-[#315C96] focus:ring-offset-2 flex-shrink-0"
         >
           {/* Subtle pulse ring */}
           <span className="absolute -inset-1 rounded-full bg-[#173F7A]/30 animate-ping opacity-40 pointer-events-none" />
 
-          <Calendar className="w-6 h-6 text-[#E5CBA9] relative z-10" />
+          <Calendar className="w-6 h-6 sm:w-6.5 sm:h-6.5 text-[#E5CBA9] relative z-10" />
 
           {/* Small notification badge */}
-          <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-emerald-500 border-2 border-[#FFFDF9] rounded-full z-20" />
+          <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-500 border-2 border-[#FFFDF9] rounded-full z-20" />
         </button>
       </div>
     </div>

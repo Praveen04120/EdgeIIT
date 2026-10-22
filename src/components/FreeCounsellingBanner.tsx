@@ -52,7 +52,7 @@ export default function FreeCounsellingBanner({ className = "" }: FreeCounsellin
               </div>
               <div className="flex items-center gap-1.5">
                 <Users className="w-4 h-4 text-[#315C96]" />
-                <span>IIT Delhi Mentors</span>
+                <span>IITian Mentors</span>
               </div>
             </div>
           </div>

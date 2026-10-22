@@ -40,14 +40,14 @@ export default function HowItWorks({ onStartInquiry }: HowItWorksProps) {
     {
       num: "05",
       icon: MessageSquareShare,
-      title: "Get IIT Delhi Mentor Guidance",
+      title: "Mentorship from an IITian",
       description:
-        "Connect with your IIT Delhi mentor for backlog prioritization, study schedule building, and exam-day strategy — whenever you need it.",
+        "Connect with an IITian mentor for backlog prioritization, study schedule building, and 100+ hours of monthly strategic guidance.",
     },
   ];
 
   return (
-    <section id="how-it-works" className="py-16 sm:py-20 md:py-28 bg-[#FFFDF9] border-b border-[#315C96]/20">
+    <section id="how-it-works" className="py-16 sm:py-20 md:py-28 bg-[#FFFDF9] border-b border-[#315C96]/20 scroll-mt-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}

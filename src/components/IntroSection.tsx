@@ -31,7 +31,7 @@ export default function IntroSection() {
             <div className="w-16 h-1 bg-[#173F7A] rounded-full" />
             <p className="text-lg sm:text-xl text-[#202124] leading-relaxed font-normal">
               Coaching alone cannot tell you which backlog to tackle first or how to rebuild a
-              failing study schedule. ScoreGrade pairs you with IIT Delhi mentors who have been
+              failing study schedule. ScoreGrade pairs you with IITian mentors who have been
               exactly where you are — and combines that guidance with structured test series and
               visual revision resources to keep your preparation on track.
             </p>
@@ -73,9 +73,9 @@ export default function IntroSection() {
                   <Compass className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-[#173F7A] text-base">IIT Delhi Mentorship</h3>
+                  <h3 className="font-bold text-[#173F7A] text-base">Mentorship from an IITian</h3>
                   <p className="text-xs text-[#202124]/80 mt-1 leading-relaxed">
-                    Unlimited guidance from IIT Delhi mentors — for backlog prioritization, study planning, and exam mindset.
+                    100+ hours with an IITian every month — for backlog prioritization, study planning, and exam mindset.
                   </p>
                 </div>
               </div>

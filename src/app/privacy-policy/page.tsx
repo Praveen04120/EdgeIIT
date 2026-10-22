@@ -89,7 +89,7 @@ export default function PrivacyPolicyPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div className="p-3.5 rounded-xl bg-[#F1E4D2]/40 border border-[#315C96]/20">
                   <h4 className="font-bold text-[#173F7A] mb-1">Academic Guidance</h4>
-                  <p className="text-xs text-[#202124]/80">Enabling IIT Delhi mentors to review chapter-wise strengths, weaknesses, and backlog prioritization.</p>
+                  <p className="text-xs text-[#202124]/80">Enabling IITian mentors to review chapter-wise strengths, weaknesses, and backlog prioritization.</p>
                 </div>
                 <div className="p-3.5 rounded-xl bg-[#F1E4D2]/40 border border-[#315C96]/20">
                   <h4 className="font-bold text-[#173F7A] mb-1">Portal Authentication</h4>

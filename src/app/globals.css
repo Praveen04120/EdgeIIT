@@ -105,9 +105,24 @@ h1, h2, h3, h4, h5, h6 {
   will-change: opacity, transform;
 }
 
+.js-animations-active .reveal-on-scroll.reveal-from-left:not(.is-revealed) {
+  opacity: 0;
+  transform: translateX(-20px);
+}
+
+.js-animations-active .reveal-on-scroll.reveal-from-right:not(.is-revealed) {
+  opacity: 0;
+  transform: translateX(20px);
+}
+
+.js-animations-active .reveal-on-scroll.reveal-scale:not(.is-revealed) {
+  opacity: 0;
+  transform: scale(0.96);
+}
+
 .js-animations-active .reveal-on-scroll.is-revealed {
   opacity: 1 !important;
-  transform: translate(0, 0) !important;
+  transform: translate(0, 0) scale(1) !important;
 }
 
 /* Stagger delays for grid cards */
@@ -130,10 +145,14 @@ h1, h2, h3, h4, h5, h6 {
 /* Respect User's Reduced Motion Preferences */
 @media (prefers-reduced-motion: reduce) {
   .reveal-on-scroll,
-  .js-animations-active .reveal-on-scroll {
+  .js-animations-active .reveal-on-scroll,
+  .js-animations-active .reveal-on-scroll.reveal-from-left,
+  .js-animations-active .reveal-on-scroll.reveal-from-right,
+  .js-animations-active .reveal-on-scroll.reveal-scale {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
   }
 }
+
 

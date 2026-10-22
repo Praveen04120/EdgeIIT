@@ -25,9 +25,8 @@ export default function Navbar({ onOpenLogin, onOpenInquiry }: NavbarProps) {
 
   const navLinks = [
     { name: "Programs", href: "#programs" },
-    { name: "IIT Mentors", href: "#iit-mentors" },
-    { name: "How It Works", href: "#how-it-works" },
     { name: "Mentorship", href: "#mentorship" },
+    { name: "How It Works", href: "#how-it-works" },
     { name: "Why ScoreGrade", href: "#why-scoregrade" },
     { name: "About Us", href: "#about" },
     { name: "FAQ", href: "#faq" },
@@ -42,14 +41,14 @@ export default function Navbar({ onOpenLogin, onOpenInquiry }: NavbarProps) {
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-4">
           {/* Logo */}
-          <Link href="/" className="group flex items-center py-1">
+          <Link href="/" className="group flex items-center py-1 flex-shrink-0">
             <ScoreGradeLogo variant="header" />
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-6 xl:gap-7 text-sm font-semibold text-[#202124]">
+          <nav className="hidden lg:flex items-center gap-5 xl:gap-7 text-sm font-semibold text-[#202124] flex-shrink-0">
             {navLinks.map((link) => (
               <a
                 key={link.name}
@@ -62,7 +61,7 @@ export default function Navbar({ onOpenLogin, onOpenInquiry }: NavbarProps) {
           </nav>
 
           {/* Action CTAs */}
-          <div className="hidden sm:flex items-center gap-2.5 sm:gap-3">
+          <div className="hidden sm:flex items-center gap-2 sm:gap-2.5 lg:gap-3 flex-shrink-0">
             <a
               href={`tel:${CONTACT_PHONE_TEL}`}
               className="px-3 py-1.5 text-xs font-semibold text-[#202124] hover:text-[#173F7A] transition-colors flex items-center gap-1.5"

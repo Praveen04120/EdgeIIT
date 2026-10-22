@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Check, ArrowRight } from "lucide-react";
 
 interface ProgramsSectionProps {
@@ -9,6 +9,70 @@ interface ProgramsSectionProps {
 
 export default function ProgramsSection({ onEnquire }: ProgramsSectionProps) {
   const [activeTab, setActiveTab] = useState<"JEE" | "NEET">("JEE");
+  const [highlightedBatch, setHighlightedBatch] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handleUrlOrEvent = (targetExam?: "JEE" | "NEET", targetBatch?: string) => {
+      let exam = targetExam;
+      let batch = targetBatch;
+
+      if (!exam && typeof window !== "undefined") {
+        const hash = window.location.hash.toLowerCase();
+        const search = window.location.search.toLowerCase();
+        
+        if (hash.includes("neet") || search.includes("neet")) {
+          exam = "NEET";
+        } else if (hash.includes("jee") || search.includes("jee")) {
+          exam = "JEE";
+        }
+
+        if (hash.includes("dropper")) {
+          batch = exam === "NEET" ? "neet-dropper" : "jee-dropper";
+        } else if (hash.includes("11")) {
+          batch = exam === "NEET" ? "neet-11" : "jee-11";
+        } else if (hash.includes("12")) {
+          batch = exam === "NEET" ? "neet-12" : "jee-12";
+        }
+      }
+
+      if (exam) {
+        setActiveTab(exam);
+      }
+
+      if (batch) {
+        setHighlightedBatch(batch);
+        setTimeout(() => {
+          const el = document.getElementById(batch);
+          if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+        }, 150);
+      }
+    };
+
+    // Check on initial mount
+    handleUrlOrEvent();
+
+    // Listen to hashchange and popstate
+    const onHashChange = () => handleUrlOrEvent();
+    window.addEventListener("hashchange", onHashChange);
+    window.addEventListener("popstate", onHashChange);
+
+    // Custom event listener for in-page navigation links
+    const onSelectProgram = (e: Event) => {
+      const customEvent = e as CustomEvent<{ exam?: "JEE" | "NEET"; batchId?: string }>;
+      if (customEvent.detail) {
+        handleUrlOrEvent(customEvent.detail.exam, customEvent.detail.batchId);
+      }
+    };
+    window.addEventListener("scoregrade:select-program", onSelectProgram);
+
+    return () => {
+      window.removeEventListener("hashchange", onHashChange);
+      window.removeEventListener("popstate", onHashChange);
+      window.removeEventListener("scoregrade:select-program", onSelectProgram);
+    };
+  }, []);
 
   // Configurable base price
   const plannedPrice = "₹750";
@@ -23,7 +87,7 @@ export default function ProgramsSection({ onEnquire }: ProgramsSectionProps) {
         "Built for Class 11 students who want to start JEE prep the right way — with IITian guidance on study discipline, strong concept foundations, and regular exam-pattern practice.",
       features: [
         "Structured Mock Test Series aligned to Class 11 syllabus",
-        "Unlimited IITian mentorship & academic guidance",
+        "100+ hours with an IITian every month",
         "Chapter-wise mind maps for Physics, Chemistry & Math",
         "Dedicated IITian mentor sessions for strategy & planning",
         "Detailed chapter-wise performance analytics",
@@ -39,7 +103,7 @@ export default function ProgramsSection({ onEnquire }: ProgramsSectionProps) {
         "Designed for Class 12 students juggling board exams and JEE prep. IITian mentors help you prioritize intelligently and test your readiness across the full syllabus.",
       features: [
         "Structured Mock Test Series covering the complete syllabus",
-        "Unlimited IITian mentorship & academic guidance",
+        "100+ hours with an IITian every month",
         "Chapter-wise mind maps for high-speed revision",
         "Dedicated IITian mentor sessions for strategy & planning",
         "Detailed chapter-wise performance analytics",
@@ -56,7 +120,7 @@ export default function ProgramsSection({ onEnquire }: ProgramsSectionProps) {
         "Made for droppers who need to eliminate backlogs and sharpen accuracy. Your IITian mentor helps you build a realistic, structured plan to make this attempt count.",
       features: [
         "Structured Mock Test Series with authentic exam rigor",
-        "Unlimited IITian mentorship & academic guidance",
+        "100+ hours with an IITian every month",
         "Complete chapter mind-map visual library",
         "Strategic backlog prioritization with your IITian mentor",
         "Detailed chapter-wise performance analytics",
@@ -75,7 +139,7 @@ export default function ProgramsSection({ onEnquire }: ProgramsSectionProps) {
         "Ideal for Class 11 medical aspirants building a strong NEET foundation. IITian mentors guide you on retention strategies and structured study habits from the very start.",
       features: [
         "Structured Mock Test Series aligned to medical pattern",
-        "Unlimited IITian mentorship & academic guidance",
+        "100+ hours with an IITian every month",
         "Chapter-wise visual mind maps for Biology & Chemistry",
         "Dedicated IITian mentor sessions for strategy & planning",
         "Detailed chapter-wise performance analytics",
@@ -91,7 +155,7 @@ export default function ProgramsSection({ onEnquire }: ProgramsSectionProps) {
         "For Class 12 students who need to ace both board exams and NEET. Your IITian mentor ensures you cover high-yield topics and build the accuracy the exam demands.",
       features: [
         "Structured Mock Test Series covering full NCERT syllabus",
-        "Unlimited IITian mentorship & academic guidance",
+        "100+ hours with an IITian every month",
         "Chapter-wise mind maps for high-yield biology & physics",
         "Dedicated IITian mentor sessions for strategy & planning",
         "Detailed chapter-wise performance analytics",
@@ -108,7 +172,7 @@ export default function ProgramsSection({ onEnquire }: ProgramsSectionProps) {
         "For repeat medical aspirants who need to eliminate weak areas and practice NCERT-strict full-length tests with expert guidance on time allocation.",
       features: [
         "Structured Mock Test Series with high-yield focus",
-        "Unlimited IITian mentorship & academic guidance",
+        "100+ hours with an IITian every month",
         "Speed revision visual mind maps for NCERT bio & chem",
         "Dedicated IITian mentor sessions for strategy & planning",
         "Detailed chapter-wise performance analytics",
@@ -120,7 +184,7 @@ export default function ProgramsSection({ onEnquire }: ProgramsSectionProps) {
   const currentPrograms = activeTab === "JEE" ? jeePrograms : neetPrograms;
 
   return (
-    <section id="programs" className="py-16 sm:py-20 md:py-28 bg-[#F1E4D2] border-b border-[#315C96]/20">
+    <section id="programs" className="py-16 sm:py-20 md:py-28 bg-[#F1E4D2] border-b border-[#315C96]/20 scroll-mt-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Heading */}
@@ -132,7 +196,7 @@ export default function ProgramsSection({ onEnquire }: ProgramsSectionProps) {
             Structured Practice & Mentorship
           </h2>
           <p className="text-sm sm:text-base md:text-lg text-[#202124] leading-relaxed font-normal">
-            Select your target exam and category. Every program includes personalised IIT Delhi mentorship,
+            Select your target exam and category. Every program includes 100+ hours with an IITian every month,
             structured mock test series, and chapter-wise mind maps.
           </p>
 
@@ -167,9 +231,12 @@ export default function ProgramsSection({ onEnquire }: ProgramsSectionProps) {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 items-stretch">
           {currentPrograms.map((prog, index) => (
             <div
+              id={prog.id}
               key={prog.id}
-              className={`bg-[#FFFDF9] rounded-3xl p-6 sm:p-8 border transition-all duration-300 flex flex-col justify-between relative shadow-card hover:shadow-xl reveal-on-scroll stagger-${index + 1} ${
-                prog.isPopular
+              className={`bg-[#FFFDF9] rounded-3xl p-6 sm:p-8 border transition-all duration-300 flex flex-col justify-between relative shadow-card hover:shadow-xl reveal-on-scroll stagger-${index + 1} scroll-mt-32 ${
+                highlightedBatch === prog.id
+                  ? "border-[#173F7A] ring-4 ring-[#173F7A]/30 scale-[1.01]"
+                  : prog.isPopular
                   ? "border-[#315C96] ring-2 ring-[#315C96]/20"
                   : "border-[#315C96]/25 hover:border-[#315C96]/60"
               }`}

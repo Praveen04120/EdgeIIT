@@ -57,7 +57,7 @@ export default function TermsAndConditionsPage() {
                 <span className="text-[#315C96]">1.</span> Platform Overview & Scope of Services
               </h2>
               <p>
-                ScoreGrade provides educational resources, computer-based mock assessments, chapter-wise visual mind maps, and academic guidance from IIT Delhi mentors specifically tailored for students preparing for competitive entrance examinations (including JEE and NEET).
+                ScoreGrade provides educational resources, computer-based mock assessments, chapter-wise visual mind maps, and academic guidance from IITian mentors specifically tailored for students preparing for competitive entrance examinations (including JEE and NEET).
               </p>
               <p className="text-[#202124]/80">
                 All platform materials, test interfaces, and mentor sessions are designed to supplement independent study. ScoreGrade does not replace formal schooling or curriculum boards.

@@ -109,11 +109,15 @@ export default function InquiryModal({
       >
         {/* Header bar with high-contrast close button */}
         <div className="bg-gradient-to-r from-[#173F7A] to-[#315C96] px-5 sm:px-6 py-4 sm:py-5 text-white flex items-center justify-between flex-shrink-0">
-          <div>
-            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#E5CBA9]">
+          <div className="flex-1 min-w-0 pr-4">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#E5CBA9] block">
               JEE & NEET Mentorship
             </span>
-            <h3 id="inquiry-modal-title" className="text-lg sm:text-xl font-bold font-display mt-0.5">
+            <h3
+              id="inquiry-modal-title"
+              className="text-lg sm:text-xl font-bold font-display mt-0.5 !text-white text-white drop-shadow-xs"
+              style={{ color: "#FFFFFF" }}
+            >
               Program Inquiry
             </h3>
           </div>

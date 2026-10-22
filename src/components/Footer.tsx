@@ -22,12 +22,12 @@ export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
             <ScoreGradeLogo variant="footer" />
             <p className="text-xs sm:text-sm text-slate-300/80 leading-relaxed pt-2">
               An education and exam-preparation platform dedicated to JEE and NEET aspirants. Built
-              around 1-on-1 IIT Delhi mentorship, structured mock test series, and chapter-wise visual mind maps.
+              around 1-on-1 mentorship from an IITian, structured mock test series, and chapter-wise visual mind maps.
             </p>
             <div className="pt-2 flex flex-col gap-2">
               <div className="flex items-center gap-2 text-xs text-[#E5CBA9]">
                 <ShieldCheck className="w-4 h-4 text-[#E5CBA9]" />
-                <span>Mentored by IIT Delhi Scholars &middot; Exam Rigor</span>
+                <span>Mentored by IITians &middot; Exam Rigor</span>
               </div>
               <a
                 href={CONTACT_PHONE_TEL}
@@ -46,39 +46,39 @@ export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
             </h4>
             <ul className="space-y-2.5 text-xs text-slate-300">
               <li>
-                <a href="#mentors" className="hover:text-[#E5CBA9] transition-colors">
-                  IIT Mentors
-                </a>
+                <Link href="/#mentorship" className="hover:text-[#E5CBA9] transition-colors">
+                  IITian Mentors
+                </Link>
               </li>
               <li>
-                <a href="#programs" className="hover:text-[#E5CBA9] transition-colors">
-                  Programs
-                </a>
+                <Link href="/#programs" className="hover:text-[#E5CBA9] transition-colors">
+                  Our Programs
+                </Link>
               </li>
               <li>
-                <a href="#how-it-works" className="hover:text-[#E5CBA9] transition-colors">
+                <Link href="/#how-it-works" className="hover:text-[#E5CBA9] transition-colors">
                   How It Works
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#mentorship" className="hover:text-[#E5CBA9] transition-colors">
+                <Link href="/#mentorship" className="hover:text-[#E5CBA9] transition-colors">
                   Mentorship
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#why-scoregrade" className="hover:text-[#E5CBA9] transition-colors">
+                <Link href="/#why-scoregrade" className="hover:text-[#E5CBA9] transition-colors">
                   Why ScoreGrade
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#about" className="hover:text-[#E5CBA9] transition-colors">
+                <Link href="/#about" className="hover:text-[#E5CBA9] transition-colors">
                   About Us
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#faq" className="hover:text-[#E5CBA9] transition-colors">
+                <Link href="/#faq" className="hover:text-[#E5CBA9] transition-colors">
                   FAQ
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
@@ -90,52 +90,82 @@ export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
             </h4>
             <ul className="space-y-2 text-xs text-slate-300">
               <li>
-                <button
-                  onClick={() => onOpenInquiry("JEE — Class 11")}
-                  className="hover:text-[#E5CBA9] text-left transition-colors"
+                <Link
+                  href="/#jee-11"
+                  onClick={() => {
+                    if (typeof window !== "undefined") {
+                      window.dispatchEvent(new CustomEvent("scoregrade:select-program", { detail: { exam: "JEE", batchId: "jee-11" } }));
+                    }
+                  }}
+                  className="hover:text-[#E5CBA9] block transition-colors"
                 >
-                  JEE &mdash; Class 11 Batch
-                </button>
+                  JEE Class 11th Batch
+                </Link>
               </li>
               <li>
-                <button
-                  onClick={() => onOpenInquiry("JEE — Class 12")}
-                  className="hover:text-[#E5CBA9] text-left transition-colors"
+                <Link
+                  href="/#jee-12"
+                  onClick={() => {
+                    if (typeof window !== "undefined") {
+                      window.dispatchEvent(new CustomEvent("scoregrade:select-program", { detail: { exam: "JEE", batchId: "jee-12" } }));
+                    }
+                  }}
+                  className="hover:text-[#E5CBA9] block transition-colors"
                 >
-                  JEE &mdash; Class 12 Batch
-                </button>
+                  JEE Class 12th Batch
+                </Link>
               </li>
               <li>
-                <button
-                  onClick={() => onOpenInquiry("JEE — Dropper")}
-                  className="hover:text-[#E5CBA9] text-left transition-colors"
+                <Link
+                  href="/#jee-dropper"
+                  onClick={() => {
+                    if (typeof window !== "undefined") {
+                      window.dispatchEvent(new CustomEvent("scoregrade:select-program", { detail: { exam: "JEE", batchId: "jee-dropper" } }));
+                    }
+                  }}
+                  className="hover:text-[#E5CBA9] block transition-colors"
                 >
-                  JEE &mdash; Dropper Batch
-                </button>
+                  JEE Dropper Batch
+                </Link>
               </li>
               <li>
-                <button
-                  onClick={() => onOpenInquiry("NEET — Class 11")}
-                  className="hover:text-[#E5CBA9] text-left transition-colors"
+                <Link
+                  href="/#neet-11"
+                  onClick={() => {
+                    if (typeof window !== "undefined") {
+                      window.dispatchEvent(new CustomEvent("scoregrade:select-program", { detail: { exam: "NEET", batchId: "neet-11" } }));
+                    }
+                  }}
+                  className="hover:text-[#E5CBA9] block transition-colors"
                 >
-                  NEET &mdash; Class 11 Batch
-                </button>
+                  NEET Class 11th Batch
+                </Link>
               </li>
               <li>
-                <button
-                  onClick={() => onOpenInquiry("NEET — Class 12")}
-                  className="hover:text-[#E5CBA9] text-left transition-colors"
+                <Link
+                  href="/#neet-12"
+                  onClick={() => {
+                    if (typeof window !== "undefined") {
+                      window.dispatchEvent(new CustomEvent("scoregrade:select-program", { detail: { exam: "NEET", batchId: "neet-12" } }));
+                    }
+                  }}
+                  className="hover:text-[#E5CBA9] block transition-colors"
                 >
-                  NEET &mdash; Class 12 Batch
-                </button>
+                  NEET Class 12th Batch
+                </Link>
               </li>
               <li>
-                <button
-                  onClick={() => onOpenInquiry("NEET — Dropper")}
-                  className="hover:text-[#E5CBA9] text-left transition-colors"
+                <Link
+                  href="/#neet-dropper"
+                  onClick={() => {
+                    if (typeof window !== "undefined") {
+                      window.dispatchEvent(new CustomEvent("scoregrade:select-program", { detail: { exam: "NEET", batchId: "neet-dropper" } }));
+                    }
+                  }}
+                  className="hover:text-[#E5CBA9] block transition-colors"
                 >
-                  NEET &mdash; Dropper Batch
-                </button>
+                  NEET Dropper Batch
+                </Link>
               </li>
             </ul>
           </div>

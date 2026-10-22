@@ -9,19 +9,19 @@ export default function FaqSection() {
   const faqs = [
     {
       q: "What is ScoreGrade?",
-      a: "ScoreGrade is an education and exam-preparation platform focused on JEE and NEET. Its core offering is structured 1-on-1 academic mentorship and study planning from experienced IIT Delhi mentors, combined with full-syllabus mock test series and chapter-wise visual mind maps.",
+      a: "ScoreGrade is an education and exam-preparation platform focused on JEE and NEET. Its core offering is structured 1-on-1 academic mentorship and study planning from experienced IITian mentors, combined with full-syllabus mock test series and chapter-wise visual mind maps.",
     },
     {
       q: "Which programs are available?",
       a: "ScoreGrade offers batch-based programs for both JEE and NEET, across Class 11, Class 12, and Dropper batches. Each is tailored to the specific syllabus scope and exam requirements of that stage.",
     },
     {
-      q: "How does IIT Delhi mentorship work?",
-      a: "Every enrolled student is paired with an IIT Delhi mentor who provides dedicated academic guidance. This includes backlog prioritization, personalized study schedules, subject strategy, and exam-day mindset support — from mentors who have cracked these exams themselves.",
+      q: "How does mentorship from an IITian work?",
+      a: "Every enrolled student gets 100+ hours with an IITian every month who provides dedicated academic guidance. This includes backlog prioritization, personalized study schedules, subject strategy, and exam-day mindset support — from mentors who have cracked these exams themselves.",
     },
     {
       q: "How do I book a free counselling session?",
-      a: "You can book a 1-on-1 counselling session with an IIT Delhi mentor directly through our website by clicking any 'Book Free Counselling' button. You'll be able to pick a convenient date and time on our calendar.",
+      a: "You can book a 1-on-1 counselling session with an IITian mentor directly through our website by clicking any 'Book Free Counselling' button. You'll be able to pick a convenient date and time on our calendar.",
     },
     {
       q: "What is included in the test series?",
@@ -54,7 +54,7 @@ export default function FaqSection() {
   };
 
   return (
-    <section id="faq" className="py-16 sm:py-20 md:py-28 bg-[#FFFDF9] border-b border-[#315C96]/20">
+    <section id="faq" className="py-16 sm:py-20 md:py-28 bg-[#FFFDF9] border-b border-[#315C96]/20 scroll-mt-24">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Heading */}
@@ -66,7 +66,7 @@ export default function FaqSection() {
             Frequently Asked Questions
           </h2>
           <p className="text-sm sm:text-base text-[#202124] leading-relaxed font-normal">
-            Everything you need to know about ScoreGrade programs, IIT Delhi mentorship, test windows, and free counselling.
+            Everything you need to know about ScoreGrade programs, mentorship from IITians, test windows, and free counselling.
           </p>
         </div>
 

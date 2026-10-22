@@ -10,13 +10,13 @@ export default function WhyScoreGrade() {
   const pillars = [
     {
       id: "01",
-      title: "IIT Delhi Mentorship",
-      subtitle: "Personalised academic guidance from IIT Delhi mentors who conquered JEE themselves.",
+      title: "Mentorship from an IITian",
+      subtitle: "Personalised academic guidance from IITian mentors who conquered JEE themselves.",
       detail:
-        "This is ScoreGrade's strongest differentiator. Our mentors from IIT Delhi have experienced the exact emotional and cognitive pressures of JEE/NEET. They help students diagnose study bottlenecks, clear syllabus backlogs with a plan, and walk into exam day with clarity instead of panic.",
-      image: "/images/mentors/mentor-1.jpg",
+        "This is ScoreGrade's strongest differentiator. Our IITian mentors have experienced the exact emotional and cognitive pressures of JEE/NEET. They help students diagnose study bottlenecks, clear syllabus backlogs with a plan, and walk into exam day with clarity instead of panic.",
+      image: "/images/concept-discussion.jpg",
       icon: Compass,
-      highlight: "Real Experience, 1-on-1 Access",
+      highlight: "100+ Hours with an IITian / Month",
     },
     {
       id: "02",
@@ -43,7 +43,7 @@ export default function WhyScoreGrade() {
       title: "Continuous Progress Tracking",
       subtitle: "A holistic preparation system that tracks accuracy, weak zones, and study pacing.",
       detail:
-        "ScoreGrade tracks performance chapter by chapter across your mock tests. Your IIT Delhi mentor uses this diagnostic data to refine your revision strategy, focus on high-yield improvement areas, and ensure steady progress every week.",
+        "ScoreGrade tracks performance chapter by chapter across your mock tests. Your IITian mentor uses this diagnostic data to refine your revision strategy, focus on high-yield improvement areas, and ensure steady progress every week.",
       image: "/images/student-study.jpg",
       icon: BarChart3,
       highlight: "Data-Driven Preparation",
@@ -51,7 +51,7 @@ export default function WhyScoreGrade() {
   ];
 
   return (
-    <section id="why-scoregrade" className="py-16 sm:py-20 md:py-28 bg-[#F1E4D2]/40 border-b border-[#315C96]/20 overflow-hidden">
+    <section id="why-scoregrade" className="py-16 sm:py-20 md:py-28 bg-[#F1E4D2]/40 border-b border-[#315C96]/20 overflow-hidden scroll-mt-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
@@ -63,7 +63,7 @@ export default function WhyScoreGrade() {
             Why ScoreGrade?
           </h2>
           <p className="text-sm sm:text-base md:text-lg text-[#202124] leading-relaxed font-normal">
-            IIT Delhi mentorship at the core, backed by structured test practice, visual resources, and continuous progress tracking.
+            Mentorship from an IITian at the core, backed by structured test practice, visual resources, and continuous progress tracking.
           </p>
         </div>
 

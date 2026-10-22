@@ -40,7 +40,7 @@ export default function Hero({ onExplorePrograms, onTalkToTeam }: HeroProps) {
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFFDF9] border border-[#315C96]/30 shadow-xs">
               <span className="w-2 h-2 rounded-full bg-[#173F7A] animate-pulse" />
               <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#173F7A]">
-                JEE & NEET — MENTORED BY IIT DELHI MENTORS
+                JEE & NEET — MENTORSHIP FROM AN IITIAN
               </span>
             </div>
 
@@ -54,7 +54,7 @@ export default function Hero({ onExplorePrograms, onTalkToTeam }: HeroProps) {
 
             {/* Supporting Text - Concise & Punchy for Mobile */}
             <p className="text-sm sm:text-base md:text-lg text-[#202124] max-w-2xl leading-relaxed font-normal">
-              Get personalised guidance from IIT Delhi mentors who conquered the exam. Clear backlogs,
+              Get personalised guidance from IITian mentors who conquered the exam. Clear backlogs,
               build steady daily study discipline, and sharpen exam accuracy with structured test series and chapter mind maps.
             </p>
 
@@ -121,18 +121,18 @@ export default function Hero({ onExplorePrograms, onTalkToTeam }: HeroProps) {
                 />
               </div>
 
-              {/* Accent Circular Badge: Verified IIT Delhi Mentor Portrait */}
+              {/* Accent Circular Badge: Original Approved Illustrative Portrait */}
               <div className="absolute -top-3 -left-3 sm:-top-5 sm:-left-6 w-24 h-24 sm:w-32 sm:h-32 rounded-full border-4 border-[#FFFDF9] shadow-xl overflow-hidden bg-[#FFFDF9] z-20 group">
                 <Image
-                  src="/images/mentors/mentor-1.jpg"
-                  alt="IIT Delhi Mentor guiding student"
+                  src="/images/hero-mentor.jpg"
+                  alt="IITian Mentor guiding student"
                   fill
-                  className="object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                  className="object-cover object-center transition-transform duration-300 group-hover:scale-105"
                   sizes="(max-width: 640px) 96px, 128px"
                 />
                 <div className="absolute bottom-0 inset-x-0 bg-[#173F7A]/90 backdrop-blur-xs py-0.5 text-center">
                   <span className="text-[8px] sm:text-[10px] font-bold text-[#FFFDF9] tracking-wide block">
-                    IIT Delhi Mentor
+                    IITian Mentor
                   </span>
                 </div>
               </div>
@@ -147,11 +147,11 @@ export default function Hero({ onExplorePrograms, onTalkToTeam }: HeroProps) {
                 <Wifi className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
 
-              {/* Subtle Pill Badge: IITian Mentorship */}
+              {/* Subtle Pill Badge: 100+ Hours with an IITian Every Month */}
               <div className="absolute -bottom-3 sm:-bottom-4 right-2 sm:right-6 bg-[#FFFDF9]/95 backdrop-blur-sm border border-[#315C96]/30 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl shadow-lg z-20 flex items-center gap-1.5 sm:gap-2">
                 <div className="w-2 h-2 rounded-full bg-emerald-500" />
                 <span className="text-[10px] sm:text-xs font-bold text-[#173F7A]">
-                  IIT Delhi Mentorship
+                  100+ Hours with an IITian / Month
                 </span>
               </div>
             </div>

@@ -35,7 +35,7 @@ export default function ScoreGradeLogo({
   }
 
   return (
-    <div className={`inline-flex items-center gap-2.5 sm:gap-3 select-none ${className}`}>
+    <div className={`inline-flex items-center gap-2.5 sm:gap-3 select-none flex-shrink-0 ${className}`}>
       {/* Logo Mark: Scaled with transparent background & unclipped proportions */}
       <div className="relative flex-shrink-0 flex items-center justify-center py-0.5">
         <Image
@@ -43,18 +43,18 @@ export default function ScoreGradeLogo({
           alt="ScoreGrade Logo"
           width={53}
           height={44}
-          className="h-9 sm:h-10 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
+          className="h-8 sm:h-9 md:h-10 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
           priority
         />
       </div>
 
       {/* Brand Typography with comfortable line-height so text is never clipped */}
       {showText && (
-        <div className="flex flex-col justify-center py-0.5">
-          <span className="font-display font-extrabold tracking-tight text-lg sm:text-xl text-score-navy-900 leading-tight">
-            SCORE<span className="text-score-royal-600">GRADE</span>
+        <div className="flex flex-col justify-center py-0.5 whitespace-nowrap">
+          <span className="font-display font-extrabold tracking-tight text-lg sm:text-xl text-[#173F7A] leading-tight">
+            SCORE<span className="text-[#315C96]">GRADE</span>
           </span>
-          <span className="text-[9px] font-semibold tracking-wider uppercase text-slate-500 leading-normal mt-0.5">
+          <span className="text-[9px] font-semibold tracking-wider uppercase text-[#202124]/70 leading-normal mt-0.5">
             JEE & NEET Preparation
           </span>
         </div>
