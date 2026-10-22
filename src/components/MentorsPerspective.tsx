@@ -23,8 +23,8 @@ export default function MentorsPerspective() {
         </p>
       </div>
 
-      {/* Staggered Review Cards — Preserving exact layout, styling, and animations */}
-      <div className="space-y-6 sm:space-y-8 max-w-4xl mx-auto">
+      {/* Staggered Review Cards — Alternating compact rectangular cards on mobile; exact approved desktop layout preserved */}
+      <div className="space-y-4 sm:space-y-8 max-w-4xl mx-auto">
         {IITIANS_MENTORS.map((mentor, index) => {
           const offsetClass = [
             "md:ml-auto md:mr-6",
@@ -32,41 +32,55 @@ export default function MentorsPerspective() {
             "md:mx-auto",
           ][index % 3];
 
+          // Alternating mobile layout: even indices (0, 2) photo on left; odd index (1) photo on right
+          const isEven = index % 2 === 0;
+
           return (
             <div
               key={mentor.id}
-              className={`bg-[#FFFDF9] rounded-3xl p-5 sm:p-7 border border-[#315C96]/25 shadow-card hover:shadow-xl transition-all duration-300 max-w-2xl ${offsetClass} reveal-on-scroll stagger-${index + 1}`}
+              className={`bg-[#FFFDF9] rounded-2xl sm:rounded-3xl p-3.5 sm:p-7 border border-[#315C96]/25 shadow-card hover:shadow-xl transition-all duration-300 max-w-2xl ${offsetClass} reveal-on-scroll stagger-${index + 1}`}
             >
-              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-6">
-                {/* Mentor Avatar + Name */}
+              <div
+                className={`flex ${
+                  isEven ? "flex-row" : "flex-row-reverse"
+                } sm:flex-row items-center sm:items-start gap-3 sm:gap-6`}
+              >
+                {/* Mentor Photo Container + Name Badge */}
                 <div className="flex flex-col items-center flex-shrink-0 text-center">
-                  <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-[#173F7A] shadow-md bg-[#E5CBA9]/30">
+                  <div className="relative w-20 h-24 xs:w-24 xs:h-28 sm:w-20 sm:h-20 rounded-xl sm:rounded-full overflow-hidden border-2 border-[#173F7A] shadow-md bg-[#E5CBA9]/30">
                     <Image
                       src={mentor.image}
                       alt={`${mentor.name} — ${mentor.affiliation}`}
                       fill
+                      style={{ objectPosition: mentor.objectPosition || "center top" }}
                       className="object-cover object-top"
-                      sizes="80px"
+                      sizes="(max-width: 640px) 100px, 80px"
                     />
                   </div>
-                  <span className="mt-2 text-xs sm:text-sm font-bold text-[#173F7A]">
+                  <span className="mt-1.5 sm:mt-2 text-[11px] sm:text-sm font-bold text-[#173F7A] leading-tight">
                     By {mentor.name}
                   </span>
-                  <span className="text-[10px] font-semibold text-[#315C96]">
+                  <span className="text-[9px] sm:text-[10px] font-semibold text-[#315C96]">
                     {mentor.affiliation}
                   </span>
                 </div>
 
-                {/* Mentor Quote Content */}
-                <div className="flex-1 text-center sm:text-left">
-                  <p className="text-xs sm:text-sm text-[#202124]/90 leading-relaxed font-normal">
-                    {mentor.quote}
+                {/* Mentor Content */}
+                <div className="flex-1 min-w-0 text-left">
+                  {/* Specialization tag on mobile */}
+                  <div className="text-[10px] sm:hidden font-bold uppercase tracking-wider text-[#315C96] mb-1">
+                    {mentor.specialization}
+                  </div>
+
+                  <p className="text-[11px] xs:text-xs sm:text-sm text-[#202124]/90 leading-relaxed font-normal">
+                    &ldquo;{mentor.quote}&rdquo;
                   </p>
-                  <div className="mt-3 pt-3 border-t border-[#315C96]/15 flex items-center justify-center sm:justify-between text-[11px] text-[#202124]/70">
-                    <span className="font-semibold text-[#173F7A]">
+
+                  <div className="mt-2 sm:mt-3 pt-2 sm:pt-3 border-t border-[#315C96]/15 flex items-center justify-between text-[10px] sm:text-[11px] text-[#202124]/70">
+                    <span className="font-semibold text-[#173F7A] hidden sm:inline">
                       {mentor.specialization}
                     </span>
-                    <span className="hidden sm:inline font-medium text-[#315C96]">
+                    <span className="font-medium text-[#315C96]">
                       100+ Hours with an IITian Every Month
                     </span>
                   </div>

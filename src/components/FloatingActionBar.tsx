@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Phone, X, Compass } from "lucide-react";
+import { CONTACT_PHONE_TEL } from "@/data/config";
 
 interface FloatingActionBarProps {
   onOpenInquiry?: (program?: string) => void;
@@ -31,15 +32,6 @@ export default function FloatingActionBar({
     if (onExplorePrograms) {
       e.preventDefault();
       onExplorePrograms();
-    }
-  };
-
-  const handleContactClick = () => {
-    if (onOpenInquiry) {
-      onOpenInquiry("General Contact Inquiry");
-    } else {
-      const el = document.getElementById("faq") || document.getElementById("about");
-      el?.scrollIntoView({ behavior: "smooth" });
     }
   };
 
@@ -86,14 +78,15 @@ export default function FloatingActionBar({
             <span>About Us</span>
           </a>
 
-          {/* Contact Us */}
-          <button
-            onClick={handleContactClick}
+          {/* Call Us — Direct phone dialler link with verified number */}
+          <a
+            href={`tel:${CONTACT_PHONE_TEL}`}
             className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-[11px] sm:text-xs transition-colors flex items-center gap-1 whitespace-nowrap min-h-[30px]"
+            title={`Call ScoreGrade admissions at ${CONTACT_PHONE_TEL}`}
           >
             <Phone className="w-3 h-3 text-[#E5CBA9]" />
-            <span>Contact Us</span>
-          </button>
+            <span>Call Us</span>
+          </a>
 
           {/* Dismiss button */}
           <button
