@@ -4,6 +4,7 @@ export interface IITianMentor {
   title: string;
   affiliation: string;
   image: string;
+  objectPosition?: string;
   specialization: string;
   description: string;
   focusAreas: string[];
@@ -17,6 +18,7 @@ export const IITIANS_MENTORS: IITianMentor[] = [
     title: "IITian Mentor",
     affiliation: "IIT Delhi",
     image: "/images/mentors/mentor-1.jpg",
+    objectPosition: "center 0%",
     specialization: "Exam Mindset & Backlog Recovery",
     description:
       "Guides students through systematic backlog clearing, balanced revision cycles, and high-yield chapter prioritization for JEE and NEET.",
@@ -34,6 +36,7 @@ export const IITIANS_MENTORS: IITianMentor[] = [
     title: "IITian Mentor",
     affiliation: "IIT Delhi",
     image: "/images/mentors/mentor-2.jpg",
+    objectPosition: "center 6%",
     specialization: "Concept Mastery & Problem Rhythm",
     description:
       "Helps students identify analytical bottlenecks, evaluate mock test accuracy, and strengthen fundamental problem-solving intuition.",
@@ -51,6 +54,7 @@ export const IITIANS_MENTORS: IITianMentor[] = [
     title: "IITian Mentor",
     affiliation: "IIT Delhi",
     image: "/images/mentors/mentor-3.jpg",
+    objectPosition: "center 0%",
     specialization: "Revision Roadmaps & Test Composure",
     description:
       "Provides structured study roadmaps, exam-day negative-marking control, and regular motivation to keep students consistent throughout their prep.",

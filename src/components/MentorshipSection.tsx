@@ -20,7 +20,7 @@ export default function MentorshipSection() {
         {/* ================= PART 1: APPROVED MENTORSHIP INTRODUCTION ================= */}
         <div>
           {/* Section Heading */}
-          <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10 space-y-2.5 sm:space-y-3">
+          <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10 space-y-2.5 sm:space-y-3 reveal-on-scroll">
             <span className="text-xs font-bold uppercase tracking-widest text-[#315C96] block">
               MENTORSHIP FROM AN IITIAN
             </span>
@@ -145,7 +145,7 @@ export default function MentorshipSection() {
 
         {/* ================= PART 2: DEDICATED MENTOR PROFILES (COMPACT REFERENCE LAYOUT) ================= */}
         <div className="pt-6 sm:pt-8 border-t border-[#315C96]/15">
-          <div className="text-center max-w-3xl mx-auto mb-6 sm:mb-8 space-y-2">
+          <div className="text-center max-w-3xl mx-auto mb-6 sm:mb-8 space-y-2 reveal-on-scroll">
             <span className="text-xs font-bold uppercase tracking-widest text-[#315C96] block">
               MENTOR ROSTER
             </span>
@@ -166,13 +166,14 @@ export default function MentorshipSection() {
                   index + 1
                 }`}
               >
-                {/* Mentor Photo Container - Balanced height preventing excessive vertical scroll */}
-                <div className="relative w-full h-[220px] sm:h-[250px] lg:h-[245px] bg-[#E5CBA9]/30 overflow-hidden border-b border-[#315C96]/15">
+                {/* Mentor Photo Container - Balanced height showing complete face without aggressive crop */}
+                <div className="relative w-full h-[280px] sm:h-[315px] lg:h-[310px] bg-[#E5CBA9]/30 overflow-hidden border-b border-[#315C96]/15">
                   <Image
                     src={mentor.image}
                     alt={`${mentor.name} — ${mentor.affiliation}`}
                     fill
-                    className="object-cover object-top transition-transform duration-500 group-hover:scale-103"
+                    style={{ objectPosition: mentor.objectPosition || "center top" }}
+                    className="object-cover transition-transform duration-500 group-hover:scale-103"
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     priority={index === 0}
                   />
@@ -184,7 +185,7 @@ export default function MentorshipSection() {
                   </div>
 
                   {/* Bottom Gradient Overlay with Name and Affiliation */}
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0C1E38]/95 via-[#0C1E38]/70 to-transparent pt-8 pb-3 px-4 text-white">
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0C1E38]/90 via-[#0C1E38]/50 to-transparent pt-6 pb-2.5 px-4 text-white">
                     <h4 className="text-lg sm:text-xl font-bold font-display text-white tracking-tight drop-shadow-xs">
                       {mentor.name}
                     </h4>
@@ -223,8 +224,8 @@ export default function MentorshipSection() {
                     </div>
                   </div>
 
-                  {/* Actions & Program Exploration Link */}
-                  <div className="pt-2 flex flex-col items-center gap-2">
+                  {/* Action CTA Button */}
+                  <div className="pt-2">
                     <button
                       onClick={handleBookCounselling}
                       className="w-full py-2 px-3 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] font-bold text-xs sm:text-sm transition-all shadow-sm hover:shadow flex items-center justify-center gap-1.5 group/btn min-h-[38px]"
@@ -233,15 +234,6 @@ export default function MentorshipSection() {
                       <span>Book Free Counselling</span>
                       <ArrowRight className="w-3.5 h-3.5 group-hover/btn:translate-x-1 transition-transform" />
                     </button>
-                    
-                    {/* Requirement 5: Explicit CTA below mentor content */}
-                    <a
-                      href="#programs"
-                      className="inline-flex items-center gap-1 text-xs font-bold text-[#173F7A] hover:text-[#315C96] transition-colors py-0.5 group/link"
-                    >
-                      <span>Interested? Explore the Program</span>
-                      <ArrowRight className="w-3 h-3 text-[#315C96] group-hover/link:translate-x-0.5 transition-transform" />
-                    </a>
                   </div>
                 </div>
               </div>
@@ -249,7 +241,7 @@ export default function MentorshipSection() {
           </div>
 
           {/* Supporting Clarification with Primary Navigation Link */}
-          <div className="mt-6 sm:mt-8 text-center space-y-2 max-w-2xl mx-auto">
+          <div className="mt-6 sm:mt-8 text-center space-y-2 max-w-2xl mx-auto reveal-on-scroll">
             <p className="text-xs text-[#202124]/80">
               100+ hours with an IITian every month. ScoreGrade provides personalised 1-on-1 mentorship
               and strategy guidance, focused entirely on your individual syllabus progress.
