@@ -9,33 +9,68 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        sand: {
+          50: "#FDFBF7",
+          100: "#F7EFE5",
+          200: "#F1E4D2", // Soft beige section background
+          300: "#E5CBA9", // Sand Beige main background
+          400: "#D6B58D",
+          500: "#C49E72",
+          600: "#A88257",
+        },
+        deepblue: {
+          950: "#0C1E38",
+          900: "#173F7A", // Deep Blue headings and primary accents
+          800: "#1E4D8F",
+          700: "#255DA6",
+          600: "#315C96", // Blue border / accent
+          500: "#3E74BC",
+          400: "#6093D6",
+          300: "#8AAED8",
+          200: "#BDD2EC",
+          100: "#E5EEF9",
+          50: "#F2F6FC",
+        },
+        surface: {
+          warm: "#FFFDF9", // White or warm off-white surfaces
+          soft: "#F1E4D2", // Soft beige section background
+          sand: "#E5CBA9", // Sand Beige background
+        },
+        ink: {
+          DEFAULT: "#202124", // Dark content text
+          muted: "#4A4D52",
+          light: "#6A6E75",
+        },
         score: {
           navy: {
-            950: "#061325",
-            900: "#0A1D37",
-            800: "#0F284E",
-            700: "#16386C",
+            950: "#0C1E38",
+            900: "#173F7A", // Deep Blue
+            800: "#1E4D8F",
+            700: "#255DA6",
           },
           royal: {
-            700: "#1D4ED8",
-            600: "#2563EB",
-            500: "#3B82F6",
-            400: "#60A5FA",
+            700: "#173F7A",
+            600: "#173F7A", // Deep Blue primary
+            500: "#315C96", // Blue accent
+            400: "#4B7BB7",
+            300: "#8AAED8",
+            100: "#E5EEF9",
+            50: "#F2F6FC",
           },
           cyan: {
-            700: "#0E7490",
-            600: "#0891B2",
-            500: "#06B6D4",
-            400: "#22D3EE",
-            300: "#67E8F9",
-            100: "#CFFAFE",
-            50: "#ECFEFF",
+            700: "#173F7A",
+            600: "#315C96",
+            500: "#315C96",
+            400: "#5B8AC4",
+            300: "#8AAED8",
+            100: "#E5EEF9",
+            50: "#F2F6FC",
           },
           ice: {
-            50: "#F8FAFC",
-            100: "#F0F6FD",
-            200: "#E2EEFC",
-            300: "#CFE3FA",
+            50: "#FFFDF9", // warm off-white surface
+            100: "#F1E4D2", // soft beige
+            200: "#E5CBA9", // sand beige
+            300: "#D6B58D",
           },
         },
       },
@@ -44,9 +79,9 @@ const config: Config = {
         display: ['"Plus Jakarta Sans"', "Outfit", "system-ui", "sans-serif"],
       },
       boxShadow: {
-        soft: "0 4px 20px -2px rgba(10, 29, 55, 0.06), 0 2px 6px -1px rgba(10, 29, 55, 0.04)",
-        card: "0 10px 30px -5px rgba(10, 29, 55, 0.08), 0 4px 10px -2px rgba(10, 29, 55, 0.03)",
-        glow: "0 0 25px -5px rgba(37, 99, 235, 0.25)",
+        soft: "0 4px 20px -2px rgba(23, 63, 122, 0.06), 0 2px 6px -1px rgba(23, 63, 122, 0.04)",
+        card: "0 10px 30px -5px rgba(23, 63, 122, 0.08), 0 4px 10px -2px rgba(23, 63, 122, 0.03)",
+        glow: "0 0 25px -5px rgba(49, 92, 150, 0.25)",
       },
     },
   },

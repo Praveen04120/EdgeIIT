@@ -17,8 +17,8 @@ export default function PerspectiveSection() {
         "A supportive space to ask realistic questions about backlogs and study schedules",
         "No inflated claims or false pressure—grounded focus on your day-to-day progress",
       ],
-      color: "border-blue-200 bg-white",
-      badgeColor: "bg-blue-50 text-blue-700 border-blue-200",
+      color: "border-[#315C96]/20 bg-[#FFFDF9]",
+      badgeColor: "bg-[#F1E4D2] text-[#173F7A] border-[#315C96]/20",
     },
     {
       role: "For Parents",
@@ -32,41 +32,41 @@ export default function PerspectiveSection() {
         "Constructive guidance focused on study consistency rather than fear-driven competition",
         "Clear chapter-wise diagnostics so you and your child understand actual progress",
       ],
-      color: "border-slate-200 bg-white",
-      badgeColor: "bg-slate-100 text-slate-700 border-slate-200",
+      color: "border-[#315C96]/20 bg-[#FFFDF9]",
+      badgeColor: "bg-[#F1E4D2] text-[#173F7A] border-[#315C96]/20",
     },
     {
       role: "Our Mentorship Commitment",
-      badge: "IITian Guidance",
+      badge: "IIT Delhi Mentors",
       icon: Compass,
       description:
         "The standard of mentorship every enrolled ScoreGrade student receives:",
       points: [
-        "Direct guidance from IITians who have personally mastered the JEE/NEET syllabus",
+        "Direct guidance from IIT Delhi mentors who have personally mastered the JEE/NEET syllabus",
         "Actionable backlog prioritization tailored to your individual weak chapters",
         "Practical study plans built around your real daily routine, not generic timetables",
         "Exam-day composure coaching to manage negative marking and test anxiety",
       ],
-      color: "border-score-royal-200 bg-white",
-      badgeColor: "bg-score-royal-50 text-score-royal-700 border-score-royal-200",
+      color: "border-[#315C96] bg-[#FFFDF9] ring-2 ring-[#315C96]/15",
+      badgeColor: "bg-[#173F7A] text-[#FFFDF9] border-[#315C96]/30",
     },
   ];
 
   return (
-    <section className="py-16 sm:py-20 md:py-28 bg-white border-b border-slate-100">
+    <section className="py-16 sm:py-20 md:py-28 bg-[#FFFDF9] border-b border-[#315C96]/20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        {/* Section Heading */}
+        {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16 space-y-3 sm:space-y-4 reveal-on-scroll">
-          <span className="text-xs font-bold uppercase tracking-widest text-score-royal-600 block">
+          <span className="text-xs font-bold uppercase tracking-widest text-[#315C96] block">
             STAKEHOLDER PERSPECTIVE
           </span>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold font-display text-score-navy-950">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold font-display text-[#173F7A]">
             What You Can Expect From ScoreGrade
           </h2>
-          <p className="text-sm sm:text-base md:text-lg text-slate-600 leading-relaxed font-normal">
+          <p className="text-sm sm:text-base md:text-lg text-[#202124] leading-relaxed font-normal">
             An honest, transparent educational partnership designed around the shared goals of
-            students, parents, and dedicated IITian mentors.
+            students, parents, and dedicated IIT Delhi mentors.
           </p>
         </div>
 
@@ -77,12 +77,12 @@ export default function PerspectiveSection() {
             return (
               <div
                 key={item.role}
-                className={`rounded-3xl p-6 sm:p-8 border shadow-soft hover:shadow-card transition-all duration-300 flex flex-col justify-between reveal-on-scroll stagger-${index + 1} ${item.color}`}
+                className={`rounded-3xl p-6 sm:p-8 border shadow-card hover:shadow-xl transition-all duration-300 flex flex-col justify-between reveal-on-scroll stagger-${index + 1} ${item.color}`}
               >
                 <div>
                   <div className="flex items-center justify-between mb-5">
-                    <div className="p-3 rounded-2xl bg-slate-50 text-score-navy-900 border border-slate-100">
-                      <Icon className="w-6 h-6 text-score-royal-600" />
+                    <div className="p-3 rounded-2xl bg-[#F1E4D2]/60 text-[#173F7A] border border-[#315C96]/20">
+                      <Icon className="w-6 h-6 text-[#173F7A]" />
                     </div>
                     <span
                       className={`text-[10px] sm:text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border ${item.badgeColor}`}
@@ -91,21 +91,21 @@ export default function PerspectiveSection() {
                     </span>
                   </div>
 
-                  <h3 className="text-lg sm:text-xl font-bold font-display text-score-navy-950 mb-2">
+                  <h3 className="text-lg sm:text-xl font-bold font-display text-[#173F7A] mb-2">
                     {item.role}
                   </h3>
 
-                  <p className="text-xs sm:text-sm text-slate-600 mb-6 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#202124]/80 mb-6 leading-relaxed">
                     {item.description}
                   </p>
 
-                  <div className="space-y-3 pt-2 border-t border-slate-100">
+                  <div className="space-y-3 pt-2 border-t border-[#315C96]/15">
                     {item.points.map((pt, pIdx) => (
                       <div key={pIdx} className="flex items-start gap-2.5">
-                        <div className="w-4 h-4 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <div className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center flex-shrink-0 mt-0.5">
                           <Check className="w-3 h-3 stroke-[3]" />
                         </div>
-                        <span className="text-xs text-slate-700 leading-relaxed">
+                        <span className="text-xs text-[#202124] leading-relaxed">
                           {pt}
                         </span>
                       </div>
@@ -113,7 +113,7 @@ export default function PerspectiveSection() {
                   </div>
                 </div>
 
-                <div className="pt-6 mt-6 border-t border-slate-100 text-[11px] text-slate-400 font-medium">
+                <div className="pt-6 mt-6 border-t border-[#315C96]/15 text-[11px] text-[#173F7A]/70 font-semibold">
                   ScoreGrade Educational Commitment
                 </div>
               </div>

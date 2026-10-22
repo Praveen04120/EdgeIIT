@@ -11,17 +11,17 @@ export default function FeaturePreviews() {
     {
       id: "01",
       tag: "FEATURE 01",
-      title: "IITian Mentorship",
-      shortDesc: "Get guidance from IITian mentors who have cracked the same exam — on backlogs, study plans, and exam mindset.",
+      title: "IIT Delhi Mentorship",
+      shortDesc: "Get personalised guidance from IIT Delhi mentors on backlogs, study plans, and exam mindset.",
       fullDetails:
-        "Most students know what to study. The harder question is what to study first, and why. ScoreGrade's IITian mentors have navigated the exact pressures of JEE and NEET prep and provide direct, no-fluff guidance: which chapters to clear first, how to structure study time around daily classes and routines, and how to approach exam day with composure.",
+        "Most students know what to study. The harder question is what to study first, and why. ScoreGrade's IIT Delhi mentors have navigated the exact pressures of JEE and NEET prep and provide direct, no-fluff guidance: which chapters to clear first, how to structure study time around daily classes and routines, and how to approach exam day with composure.",
       bullets: [
         "Backlog prioritization from someone who cracked the exam",
         "Personalized study plans, not generic timetables",
-        "Exam-day mindset coaching from IITian mentors",
+        "Exam-day mindset coaching from IIT Delhi mentors",
       ],
-      image: "/images/mentor-session.jpg",
-      alt: "IITian Mentor guiding student",
+      image: "/images/mentors/mentor-2.jpg",
+      alt: "IIT Delhi Mentor guiding student",
     },
     {
       id: "02",
@@ -60,49 +60,49 @@ export default function FeaturePreviews() {
   };
 
   return (
-    <section className="relative py-20 md:py-24 bg-[#F8FAFD] border-b border-slate-200/80 overflow-hidden">
-      {/* Decorative pastel interlocking rings (Reference motif from screenshot 3) */}
+    <section className="relative py-20 md:py-24 bg-[#F1E4D2]/40 border-b border-[#315C96]/20 overflow-hidden">
+      {/* Decorative pastel interlocking rings */}
       <div className="absolute top-12 right-6 sm:right-12 pointer-events-none opacity-40">
         <svg width="140" height="90" viewBox="0 0 140 90" fill="none">
-          <circle cx="50" cy="45" r="35" stroke="#F472B6" strokeWidth="3" />
-          <circle cx="90" cy="45" r="35" stroke="#38BDF8" strokeWidth="3" />
+          <circle cx="50" cy="45" r="35" stroke="#315C96" strokeWidth="2.5" />
+          <circle cx="90" cy="45" r="35" stroke="#C49E72" strokeWidth="2.5" />
         </svg>
       </div>
 
       <div className="absolute bottom-10 left-6 pointer-events-none opacity-30 hidden md:block">
         <svg width="100" height="80" viewBox="0 0 100 80" fill="none">
-          <circle cx="35" cy="40" r="30" stroke="#38BDF8" strokeWidth="2.5" />
-          <circle cx="65" cy="40" r="30" stroke="#F472B6" strokeWidth="2.5" />
+          <circle cx="35" cy="40" r="30" stroke="#315C96" strokeWidth="2" />
+          <circle cx="65" cy="40" r="30" stroke="#C49E72" strokeWidth="2" />
         </svg>
       </div>
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         
-        {/* Section Header (Inspired by screenshot 3 intro text) */}
+        {/* Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-14 space-y-3 reveal-on-scroll">
-          <span className="text-xs font-bold uppercase tracking-widest text-score-royal-600 block">
+          <span className="text-xs font-bold uppercase tracking-widest text-[#315C96] block">
             Core Learning Components
           </span>
-          <h2 className="text-2xl sm:text-3xl font-extrabold font-display text-score-navy-950">
+          <h2 className="text-2xl sm:text-3xl font-extrabold font-display text-[#173F7A]">
             Mentorship, Tests, and Visual Resources — All Together
           </h2>
-          <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-            ScoreGrade combines IITian mentorship, structured exam-pattern practice, and visual
+          <p className="text-sm sm:text-base text-[#202124] leading-relaxed">
+            ScoreGrade combines IIT Delhi mentorship, structured exam-pattern practice, and visual
             revision resources so you can build clarity and confidence for JEE & NEET.
           </p>
         </div>
 
-        {/* Feature Accordion Cards (Faithful to Screenshot 3 layout) */}
+        {/* Feature Accordion Cards */}
         <div className="space-y-4">
           {features.map((feat, index) => {
             const isOpen = activeFeature === index;
             return (
               <div
                 key={feat.id}
-                className={`bg-white rounded-2xl border transition-all duration-300 overflow-hidden shadow-xs reveal-on-scroll stagger-${index + 1} ${
+                className={`bg-[#FFFDF9] rounded-2xl border transition-all duration-300 overflow-hidden shadow-xs reveal-on-scroll stagger-${index + 1} ${
                   isOpen
-                    ? "border-score-royal-300 shadow-md ring-2 ring-score-royal-100"
-                    : "border-slate-200/80 hover:border-slate-300 hover:shadow"
+                    ? "border-[#315C96] shadow-md ring-2 ring-[#315C96]/20"
+                    : "border-[#315C96]/20 hover:border-[#315C96]/50 hover:shadow"
                 }`}
               >
                 {/* Accordion Header Button */}
@@ -115,25 +115,25 @@ export default function FeaturePreviews() {
                 >
                   <div className="flex items-center gap-4 sm:gap-6 flex-1 min-w-0">
                     {/* Thumbnail Image */}
-                    <div className="relative w-20 h-16 sm:w-28 sm:h-20 rounded-xl overflow-hidden flex-shrink-0 bg-slate-100 border border-slate-100">
+                    <div className="relative w-20 h-16 sm:w-28 sm:h-20 rounded-xl overflow-hidden flex-shrink-0 bg-[#E5CBA9]/30 border border-[#315C96]/20">
                       <Image
                         src={feat.image}
                         alt={feat.alt}
                         fill
-                        className="object-cover"
+                        className="object-cover object-top"
                         sizes="(max-width: 640px) 80px, 112px"
                       />
                     </div>
 
                     {/* Text Details */}
                     <div className="min-w-0 flex-1">
-                      <span className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-score-royal-600 block mb-0.5">
+                      <span className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-[#315C96] block mb-0.5">
                         {feat.tag}
                       </span>
-                      <h3 className="text-base sm:text-lg font-bold text-score-navy-950 truncate">
+                      <h3 className="text-base sm:text-lg font-bold text-[#173F7A] truncate">
                         {feat.title}
                       </h3>
-                      <p className="text-xs text-slate-500 mt-1 line-clamp-1 sm:line-clamp-2">
+                      <p className="text-xs text-[#202124]/75 mt-1 line-clamp-1 sm:line-clamp-2">
                         {feat.shortDesc}
                       </p>
                     </div>
@@ -143,8 +143,8 @@ export default function FeaturePreviews() {
                   <div
                     className={`p-2 rounded-full transition-transform duration-300 flex-shrink-0 ${
                       isOpen
-                        ? "rotate-180 bg-score-royal-50 text-score-royal-600"
-                        : "bg-slate-50 text-slate-400 hover:text-slate-700"
+                        ? "rotate-180 bg-[#173F7A] text-[#FFFDF9]"
+                        : "bg-[#F1E4D2] text-[#173F7A] hover:bg-[#E5CBA9]"
                     }`}
                   >
                     <ChevronDown className="w-5 h-5" />
@@ -154,12 +154,12 @@ export default function FeaturePreviews() {
                 {/* Accordion Expandable Content */}
                 {isOpen && (
                   <div
-                    className="px-5 pb-6 pt-1 border-t border-slate-100 bg-[#FAFCFF] animate-fadeIn"
+                    className="px-5 pb-6 pt-1 border-t border-[#315C96]/15 bg-[#F1E4D2]/25 animate-fadeIn"
                     role="region"
                     aria-labelledby={`feature-header-${feat.id}`}
                   >
                     <div className="mt-3 space-y-4">
-                      <p className="text-sm text-slate-700 leading-relaxed">
+                      <p className="text-sm text-[#202124] leading-relaxed">
                         {feat.fullDetails}
                       </p>
 
@@ -167,10 +167,10 @@ export default function FeaturePreviews() {
                         {feat.bullets.map((b, bIdx) => (
                           <div
                             key={bIdx}
-                            className="bg-white p-3 rounded-xl border border-slate-200/80 flex items-start gap-2 shadow-xs"
+                            className="bg-[#FFFDF9] p-3 rounded-xl border border-[#315C96]/20 flex items-start gap-2 shadow-xs"
                           >
                             <Check className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                            <span className="text-xs font-medium text-slate-800 leading-snug">
+                            <span className="text-xs font-medium text-[#202124] leading-snug">
                               {b}
                             </span>
                           </div>
@@ -180,7 +180,7 @@ export default function FeaturePreviews() {
                       <div className="pt-2 flex justify-end">
                         <a
                           href="#detailed-features"
-                          className="inline-flex items-center gap-1.5 text-xs font-bold text-score-royal-600 hover:text-score-royal-700 hover:underline"
+                          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#173F7A] hover:text-[#315C96] hover:underline"
                         >
                           <span>Explore detailed overview below</span>
                           <ArrowRight className="w-3.5 h-3.5" />

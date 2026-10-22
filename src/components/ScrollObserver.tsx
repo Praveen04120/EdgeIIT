@@ -3,51 +3,89 @@
 import { useEffect } from "react";
 
 /**
- * ScrollObserver: Ultra-lightweight IntersectionObserver that applies
- * smooth, non-blocking scroll-triggered reveal animations.
- * - Only reveals elements once as they enter the viewport
- * - Respects prefers-reduced-motion
- * - Uses hardware-accelerated transforms (translateY, opacity)
- * - Guarantees zero layout shift and no delay for user interaction
+ * ScrollObserver: Progressive-enhancement scroll reveal observer.
+ *
+ * Guarantees that:
+ * 1. Content is NEVER hidden if JS is slow, errors out, or network hiccups.
+ * 2. Elements are only animated when entering viewport with zero layout shift.
+ * 3. A safety timer automatically ensures all elements are revealed.
+ * 4. User's prefers-reduced-motion is strictly respected.
  */
 export default function ScrollObserver() {
   useEffect(() => {
     // Respect user's reduced motion preference
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (prefersReducedMotion || typeof IntersectionObserver === "undefined") {
-      // Instantly reveal all elements
-      document.querySelectorAll(".reveal-on-scroll").forEach((el) => {
-        el.classList.add("is-revealed");
-      });
       return;
     }
+
+    // Enable animation classes now that JS observer is confirmed operational
+    document.documentElement.classList.add("js-animations-active");
 
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             entry.target.classList.add("is-revealed");
-            // Only animate once when entering viewport
             observer.unobserve(entry.target);
           }
         });
       },
       {
         root: null,
-        rootMargin: "0px 0px -40px 0px",
-        threshold: 0.08,
+        // Generous margin ensures elements fade in smoothly before/as they enter view
+        rootMargin: "60px 0px 60px 0px",
+        threshold: 0,
       }
     );
 
-    const elements = document.querySelectorAll(".reveal-on-scroll");
-    elements.forEach((el) => observer.observe(el));
+    const observeAll = () => {
+      const elements = document.querySelectorAll(
+        ".reveal-on-scroll:not(.is-revealed)"
+      );
+      elements.forEach((el) => observer.observe(el));
+    };
 
-    // Cleanup observer on unmount
+    observeAll();
+
+    // Catch any dynamically mounted elements
+    const mutationObserver = new MutationObserver(() => {
+      observeAll();
+    });
+    mutationObserver.observe(document.body, { childList: true, subtree: true });
+
+    // Failsafe 1: Reveal any element currently in viewport after initial render
+    const initialSafety = setTimeout(() => {
+      const elements = document.querySelectorAll(
+        ".reveal-on-scroll:not(.is-revealed)"
+      );
+      const viewportHeight = window.innerHeight;
+      elements.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < viewportHeight + 100 && rect.bottom > -100) {
+          el.classList.add("is-revealed");
+          observer.unobserve(el);
+        }
+      });
+    }, 400);
+
+    // Failsafe 2: Final safety check - guarantee absolutely NO element remains hidden
+    const finalSafety = setTimeout(() => {
+      document
+        .querySelectorAll(".reveal-on-scroll:not(.is-revealed)")
+        .forEach((el) => {
+          el.classList.add("is-revealed");
+        });
+    }, 2500);
+
     return () => {
       observer.disconnect();
+      mutationObserver.disconnect();
+      clearTimeout(initialSafety);
+      clearTimeout(finalSafety);
     };
   }, []);
 

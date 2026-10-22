@@ -120,31 +120,31 @@ export default function ProgramsSection({ onEnquire }: ProgramsSectionProps) {
   const currentPrograms = activeTab === "JEE" ? jeePrograms : neetPrograms;
 
   return (
-    <section id="programs" className="py-16 sm:py-20 md:py-28 bg-[#F8FAFD] border-b border-slate-200/80">
+    <section id="programs" className="py-16 sm:py-20 md:py-28 bg-[#F1E4D2] border-b border-[#315C96]/20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Heading */}
         <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14 space-y-3 sm:space-y-4 reveal-on-scroll">
-          <span className="text-xs font-bold uppercase tracking-widest text-score-royal-600 block">
+          <span className="text-xs font-bold uppercase tracking-widest text-[#173F7A] block">
             SCOREGRADE BATCH PROGRAMS
           </span>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold font-display text-score-navy-950">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold font-display text-[#173F7A]">
             Structured Practice & Mentorship
           </h2>
-          <p className="text-sm sm:text-base md:text-lg text-slate-600 leading-relaxed font-normal">
-            Select your target exam and category. Every program includes unlimited IITian mentorship,
+          <p className="text-sm sm:text-base md:text-lg text-[#202124] leading-relaxed font-normal">
+            Select your target exam and category. Every program includes personalised IIT Delhi mentorship,
             structured mock test series, and chapter-wise mind maps.
           </p>
 
           {/* Exam Switcher Tabs */}
           <div className="pt-4 flex justify-center">
-            <div className="bg-slate-200/80 p-1 rounded-full inline-flex items-center shadow-inner">
+            <div className="bg-[#FFFDF9] p-1.5 rounded-full inline-flex items-center border border-[#315C96]/30 shadow-xs">
               <button
                 onClick={() => setActiveTab("JEE")}
                 className={`px-6 sm:px-8 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all ${
                   activeTab === "JEE"
-                    ? "bg-score-navy-900 text-white shadow-sm"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-[#173F7A] text-[#FFFDF9] shadow-sm"
+                    : "text-[#202124]/75 hover:text-[#173F7A]"
                 }`}
               >
                 JEE (Engineering)
@@ -153,8 +153,8 @@ export default function ProgramsSection({ onEnquire }: ProgramsSectionProps) {
                 onClick={() => setActiveTab("NEET")}
                 className={`px-6 sm:px-8 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all ${
                   activeTab === "NEET"
-                    ? "bg-score-navy-900 text-white shadow-sm"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-[#173F7A] text-[#FFFDF9] shadow-sm"
+                    : "text-[#202124]/75 hover:text-[#173F7A]"
                 }`}
               >
                 NEET (Medical)
@@ -168,14 +168,14 @@ export default function ProgramsSection({ onEnquire }: ProgramsSectionProps) {
           {currentPrograms.map((prog, index) => (
             <div
               key={prog.id}
-              className={`bg-white rounded-3xl p-6 sm:p-8 border transition-all duration-300 flex flex-col justify-between relative shadow-card hover:shadow-xl reveal-on-scroll stagger-${index + 1} ${
+              className={`bg-[#FFFDF9] rounded-3xl p-6 sm:p-8 border transition-all duration-300 flex flex-col justify-between relative shadow-card hover:shadow-xl reveal-on-scroll stagger-${index + 1} ${
                 prog.isPopular
-                  ? "border-score-royal-400 ring-2 ring-score-royal-100"
-                  : "border-slate-200/90 hover:border-slate-300"
+                  ? "border-[#315C96] ring-2 ring-[#315C96]/20"
+                  : "border-[#315C96]/25 hover:border-[#315C96]/60"
               }`}
             >
               {prog.isPopular && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-score-royal-600 text-white text-[10px] font-bold uppercase tracking-wider shadow-sm">
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-[#173F7A] text-[#FFFDF9] text-[10px] font-bold uppercase tracking-wider shadow-sm border border-[#315C96]/30">
                   Most Popular Choice
                 </div>
               )}
@@ -184,48 +184,48 @@ export default function ProgramsSection({ onEnquire }: ProgramsSectionProps) {
                 {/* Badge */}
                 <div className="flex items-center justify-between mb-4">
                   <span
-                    className={`text-[10px] sm:text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border ${prog.tagColor}`}
+                    className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border border-[#315C96]/25 bg-[#F1E4D2] text-[#173F7A]"
                   >
                     {prog.badge}
                   </span>
-                  <span className="text-[11px] font-semibold text-slate-500">
+                  <span className="text-[11px] font-semibold text-[#202124]/70">
                     Full Program
                   </span>
                 </div>
 
-                <h3 className="text-lg sm:text-xl font-bold font-display text-score-navy-950 mb-1">
+                <h3 className="text-lg sm:text-xl font-bold font-display text-[#173F7A] mb-1">
                   {prog.name}
                 </h3>
-                <p className="text-xs text-score-royal-600 font-semibold mb-3">
+                <p className="text-xs text-[#315C96] font-semibold mb-3">
                   {prog.audience}
                 </p>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-5">
+                <p className="text-xs sm:text-sm text-[#202124] leading-relaxed mb-5">
                   {prog.description}
                 </p>
 
                 {/* Price tag note */}
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 mb-6 flex items-baseline justify-between">
+                <div className="p-3.5 rounded-2xl bg-[#F1E4D2]/60 border border-[#315C96]/20 mb-6 flex items-baseline justify-between">
                   <div>
-                    <span className="text-[11px] text-slate-500 block">Initial Offering</span>
-                    <span className="text-lg font-bold text-score-navy-900">{plannedPrice}</span>
-                    <span className="text-[11px] text-slate-500 font-normal"> / batch program</span>
+                    <span className="text-[11px] text-[#202124]/70 block">Initial Offering</span>
+                    <span className="text-lg font-bold text-[#173F7A]">{plannedPrice}</span>
+                    <span className="text-[11px] text-[#202124]/70 font-normal"> / batch program</span>
                   </div>
-                  <span className="text-[10px] text-slate-400 font-medium text-right">
+                  <span className="text-[10px] text-[#315C96] font-bold uppercase tracking-wide">
                     Direct Enrollment
                   </span>
                 </div>
 
                 {/* Feature checklist */}
-                <div className="space-y-2 mb-6">
-                  <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
+                <div className="space-y-2.5 mb-6">
+                  <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#173F7A]/75 block mb-2">
                     Included with Enrollment:
                   </span>
                   {prog.features.map((feat, idx) => (
                     <div key={idx} className="flex items-start gap-2.5">
-                      <div className="w-4 h-4 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <div className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center flex-shrink-0 mt-0.5">
                         <Check className="w-3 h-3 stroke-[3]" />
                       </div>
-                      <span className="text-xs text-slate-700 leading-snug">
+                      <span className="text-xs text-[#202124] leading-snug">
                         {feat}
                       </span>
                     </div>
@@ -234,14 +234,10 @@ export default function ProgramsSection({ onEnquire }: ProgramsSectionProps) {
               </div>
 
               {/* Inquiry Action Button */}
-              <div className="pt-2 border-t border-slate-100">
+              <div className="pt-3 border-t border-[#315C96]/15">
                 <button
                   onClick={() => onEnquire(prog.name)}
-                  className={`w-full py-3 px-4 rounded-xl font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 min-h-[44px] ${
-                    prog.isPopular
-                      ? "bg-score-royal-600 hover:bg-score-royal-700 text-white shadow-sm"
-                      : "bg-score-navy-900 hover:bg-score-royal-700 text-white"
-                  }`}
+                  className="w-full py-3 px-4 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 min-h-[44px] bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] shadow-sm hover:shadow"
                 >
                   <span>Enquire About This Program</span>
                   <ArrowRight className="w-4 h-4" />

@@ -3,7 +3,10 @@
 import React, { useState } from "react";
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
+import FreeCounsellingBanner from "@/components/FreeCounsellingBanner";
 import IntroSection from "@/components/IntroSection";
+import IITDelhiMentorsSection from "@/components/IITDelhiMentorsSection";
+import MentorExperienceSection from "@/components/MentorExperienceSection";
 import FeaturePreviews from "@/components/FeaturePreviews";
 import DetailedFeatures from "@/components/DetailedFeatures";
 import ProgramsSection from "@/components/ProgramsSection";
@@ -19,6 +22,7 @@ import Footer from "@/components/Footer";
 import InquiryModal from "@/components/InquiryModal";
 import LoginModal from "@/components/LoginModal";
 import FloatingActionBar from "@/components/FloatingActionBar";
+import DraggableCounsellingWidget from "@/components/DraggableCounsellingWidget";
 import ScrollObserver from "@/components/ScrollObserver";
 
 export default function Home() {
@@ -41,7 +45,7 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-slate-800 antialiased relative">
+    <div className="min-h-screen flex flex-col bg-[#FFFDF9] text-[#202124] antialiased relative selection:bg-[#E5CBA9] selection:text-[#173F7A]">
       <ScrollObserver />
 
       {/* SECTION A — Header and navigation */}
@@ -57,53 +61,62 @@ export default function Home() {
           onTalkToTeam={() => handleOpenInquiry("General Guidance Inquiry")}
         />
 
+        {/* Prominent Free Counselling Callout Banner */}
+        <FreeCounsellingBanner />
+
         {/* SECTION C — Short introduction */}
         <IntroSection />
 
-        {/* SECTION D — Three key feature previews */}
+        {/* SECTION D — Learn from IIT Delhi Mentors (Cards with verified photos) */}
+        <IITDelhiMentorsSection />
+
+        {/* SECTION E — Why We Believe in IITian Mentorship (Staggered layout with philosophy) */}
+        <MentorExperienceSection />
+
+        {/* SECTION F — Three key feature previews */}
         <FeaturePreviews />
 
-        {/* SECTION E — Three detailed feature sections */}
+        {/* SECTION G — Three detailed feature sections */}
         <DetailedFeatures onEnquire={handleOpenInquiry} />
 
-        {/* SECTION F — Programs and course categories */}
+        {/* SECTION H — Programs and course categories */}
         <ProgramsSection onEnquire={handleOpenInquiry} />
 
-        {/* SECTION H — Mentorship and student support */}
+        {/* SECTION I — Mentorship and student support */}
         <MentorshipSection />
 
-        {/* SECTION I — Why ScoreGrade */}
+        {/* SECTION J — Why ScoreGrade */}
         <WhyScoreGrade />
 
-        {/* SECTION J — How It Works */}
+        {/* SECTION K — How It Works */}
         <HowItWorks onStartInquiry={() => handleOpenInquiry("General Enrollment Journey")} />
 
-        {/* SECTION K — Original visual showcase */}
+        {/* SECTION L — Original visual showcase */}
         <VisualShowcase />
 
-        {/* SECTION L — Student and parent perspective */}
+        {/* SECTION M — Student and parent perspective */}
         <PerspectiveSection />
 
-        {/* SECTION M — About ScoreGrade */}
+        {/* SECTION N — About ScoreGrade */}
         <AboutSection />
 
-        {/* SECTION N — FAQ accordion */}
+        {/* SECTION O — FAQ accordion */}
         <FaqSection />
 
-        {/* SECTION O — Final call to action */}
+        {/* SECTION P — Final call to action */}
         <FinalCta
           onExplorePrograms={handleScrollToPrograms}
           onContactTeam={() => handleOpenInquiry("General Guidance Inquiry")}
         />
       </main>
 
-      {/* SECTION P — Footer */}
+      {/* SECTION Q — Footer */}
       <Footer
         onOpenLogin={() => setLoginModalOpen(true)}
         onOpenInquiry={handleOpenInquiry}
       />
 
-      {/* Interactive Modals and Floating Action Bar */}
+      {/* Interactive Modals and Floating Elements */}
       <InquiryModal
         isOpen={inquiryModalOpen}
         onClose={() => setInquiryModalOpen(false)}
@@ -116,10 +129,14 @@ export default function Home() {
         onOpenInquiry={() => handleOpenInquiry("General Guidance Inquiry")}
       />
 
+      {/* Bottom Floating Bar */}
       <FloatingActionBar
         onOpenInquiry={handleOpenInquiry}
         onExplorePrograms={handleScrollToPrograms}
       />
+
+      {/* Draggable Floating Counselling Widget */}
+      <DraggableCounsellingWidget />
     </div>
   );
 }

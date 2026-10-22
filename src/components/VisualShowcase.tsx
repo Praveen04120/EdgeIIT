@@ -29,9 +29,9 @@ export default function VisualShowcase() {
     {
       id: "mentorship",
       title: "Mentor Strategy Sessions",
-      category: "Human Guidance",
+      category: "IIT Delhi Guidance",
       image: "/images/mentor-study-plan.jpg",
-      caption: "Collaborative roadmap planning between mentors and students to navigate backlogs and exam-day psychology.",
+      caption: "Collaborative roadmap planning between IIT Delhi mentors and students to navigate backlogs and exam-day psychology.",
       disclaimer: "Delivered through scheduled 1-on-1 mentor sessions and portal strategy requests.",
       icon: Users,
     },
@@ -47,18 +47,18 @@ export default function VisualShowcase() {
   ];
 
   return (
-    <section className="py-16 sm:py-20 md:py-28 bg-[#F8FAFD] border-b border-slate-200/80">
+    <section className="py-16 sm:py-20 md:py-28 bg-[#F1E4D2] border-b border-[#315C96]/20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Heading */}
         <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14 space-y-3 sm:space-y-4 reveal-on-scroll">
-          <span className="text-xs font-bold uppercase tracking-widest text-score-royal-600 block">
+          <span className="text-xs font-bold uppercase tracking-widest text-[#315C96] block">
             VISUAL SHOWCASE
           </span>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold font-display text-score-navy-950">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold font-display text-[#173F7A]">
             Inside the ScoreGrade Experience
           </h2>
-          <p className="text-sm sm:text-base md:text-lg text-slate-600 leading-relaxed font-normal">
+          <p className="text-sm sm:text-base md:text-lg text-[#202124] leading-relaxed font-normal">
             Take a closer look at the resources, visual revision tools, and guided learning environment
             supporting our students.
           </p>
@@ -73,8 +73,8 @@ export default function VisualShowcase() {
                   onClick={() => setActiveTab(idx)}
                   className={`px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all min-h-[38px] ${
                     activeTab === idx
-                      ? "bg-score-navy-900 text-white shadow-sm"
-                      : "bg-white text-slate-600 border border-slate-200 hover:border-slate-300"
+                      ? "bg-[#173F7A] text-[#FFFDF9] shadow-sm border border-[#315C96]"
+                      : "bg-[#FFFDF9] text-[#202124]/80 border border-[#315C96]/20 hover:border-[#315C96]/60"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -86,8 +86,8 @@ export default function VisualShowcase() {
         </div>
 
         {/* Featured Visual Showcase Card */}
-        <div className="bg-white rounded-3xl p-5 sm:p-8 shadow-card border border-slate-200/90 max-w-5xl mx-auto reveal-on-scroll stagger-1">
-          <div className="relative h-[240px] sm:h-[360px] md:h-[480px] w-full rounded-2xl overflow-hidden mb-5 sm:mb-6 bg-slate-100 border border-slate-100">
+        <div className="bg-[#FFFDF9] rounded-3xl p-5 sm:p-8 shadow-card border border-[#315C96]/25 max-w-5xl mx-auto reveal-on-scroll stagger-1">
+          <div className="relative aspect-[16/10] sm:h-[360px] md:h-[460px] w-full rounded-2xl overflow-hidden mb-5 sm:mb-6 bg-[#E5CBA9]/30 border border-[#315C96]/20">
             <Image
               src={showcaseItems[activeTab].image}
               alt={showcaseItems[activeTab].title}
@@ -97,21 +97,21 @@ export default function VisualShowcase() {
             />
           </div>
 
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 pt-2 border-t border-slate-100">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 pt-2 border-t border-[#315C96]/15">
             <div>
-              <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-score-royal-600 block">
+              <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#315C96] block">
                 {showcaseItems[activeTab].category}
               </span>
-              <h3 className="text-lg sm:text-xl font-bold font-display text-score-navy-950 mt-0.5">
+              <h3 className="text-lg sm:text-xl font-bold font-display text-[#173F7A] mt-0.5">
                 {showcaseItems[activeTab].title}
               </h3>
-              <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-2xl leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#202124] mt-1 max-w-2xl leading-relaxed">
                 {showcaseItems[activeTab].caption}
               </p>
             </div>
 
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] text-slate-500 max-w-xs sm:text-right">
-              <span className="font-semibold text-slate-700 block mb-0.5">Note:</span>
+            <div className="bg-[#F1E4D2]/60 border border-[#315C96]/20 rounded-xl p-3 text-[11px] text-[#202124]/80 max-w-xs sm:text-right">
+              <span className="font-bold text-[#173F7A] block mb-0.5">Note:</span>
               {showcaseItems[activeTab].disclaimer}
             </div>
           </div>

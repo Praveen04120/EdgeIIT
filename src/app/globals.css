@@ -3,11 +3,19 @@
 @tailwind utilities;
 
 :root {
-  --color-navy: #0A1D37;
-  --color-royal: #2563EB;
-  --color-cyan: #06B6D4;
-  --color-ice: #F0F6FD;
-  --color-ice-subtle: #F8FAFD;
+  --color-sand-bg: #E5CBA9;
+  --color-sand-soft: #F1E4D2;
+  --color-surface-warm: #FFFDF9;
+  --color-blue-deep: #173F7A;
+  --color-blue-accent: #315C96;
+  --color-text-dark: #202124;
+
+  /* Legacy aliases for components */
+  --color-navy: #173F7A;
+  --color-royal: #173F7A;
+  --color-cyan: #315C96;
+  --color-ice: #F1E4D2;
+  --color-ice-subtle: #FFFDF9;
 }
 
 html {
@@ -17,25 +25,30 @@ html {
 }
 
 body {
-  color: #1E293B;
-  background-color: #FFFFFF;
+  color: #202124;
+  background-color: #E5CBA9;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   overflow-x: hidden;
 }
 
-/* Custom scrollbar */
+/* Headings default to Deep Blue */
+h1, h2, h3, h4, h5, h6 {
+  color: #173F7A;
+}
+
+/* Custom scrollbar matching Sand Beige & Deep Blue */
 ::-webkit-scrollbar {
   width: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: #F1F5F9;
+  background: #F1E4D2;
 }
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+  background: #C49E72;
   border-radius: 5px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: #173F7A;
 }
 
 /* Subtle decorative animations */
@@ -44,18 +57,18 @@ body {
     transform: translateY(0px) rotate(0deg);
   }
   50% {
-    transform: translateY(-8px) rotate(1deg);
+    transform: translateY(-6px) rotate(0.5deg);
   }
 }
 
 @keyframes pulse-subtle {
   0%, 100% {
-    opacity: 0.8;
+    opacity: 0.85;
     transform: scale(1);
   }
   50% {
     opacity: 1;
-    transform: scale(1.03);
+    transform: scale(1.02);
   }
 }
 
@@ -67,53 +80,57 @@ body {
   animation: pulse-subtle 4s ease-in-out infinite;
 }
 
-/* Reference site decorative concentric circles */
+/* Reference decorative concentric circles */
 .decorative-rings {
   pointer-events: none;
   position: absolute;
 }
 
-/* Subtle, Professional Scroll Reveal Animations */
+/* 
+ * Robust Progressive Enhancement Scroll Reveal Animations:
+ * Elements are ALWAYS 100% visible and interactive by default.
+ * Only when JavaScript is fully hydrated and running do we apply
+ * the smooth entrance transition. This guarantees NO DISAPPEARING
+ * CONTENT or unreachable buttons even on slow networks or failures.
+ */
 .reveal-on-scroll {
+  opacity: 1;
+  transform: none;
+}
+
+.js-animations-active .reveal-on-scroll:not(.is-revealed) {
   opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1), transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateY(14px);
+  transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: opacity, transform;
 }
 
-.reveal-on-scroll.reveal-left {
-  transform: translateX(-16px);
-}
-
-.reveal-on-scroll.reveal-right {
-  transform: translateX(16px);
-}
-
-.reveal-on-scroll.is-revealed {
+.js-animations-active .reveal-on-scroll.is-revealed {
   opacity: 1 !important;
   transform: translate(0, 0) !important;
 }
 
 /* Stagger delays for grid cards */
 .stagger-1 {
-  transition-delay: 70ms;
+  transition-delay: 60ms;
 }
 
 .stagger-2 {
-  transition-delay: 140ms;
+  transition-delay: 120ms;
 }
 
 .stagger-3 {
-  transition-delay: 210ms;
+  transition-delay: 180ms;
 }
 
 .stagger-4 {
-  transition-delay: 280ms;
+  transition-delay: 240ms;
 }
 
 /* Respect User's Reduced Motion Preferences */
 @media (prefers-reduced-motion: reduce) {
-  .reveal-on-scroll {
+  .reveal-on-scroll,
+  .js-animations-active .reveal-on-scroll {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;

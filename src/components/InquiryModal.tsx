@@ -97,20 +97,20 @@ export default function InquiryModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-score-navy-950/75 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#0C1E38]/80 backdrop-blur-sm animate-fadeIn"
       role="dialog"
       aria-modal="true"
       aria-labelledby="inquiry-modal-title"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-100 animate-scaleUp max-h-[92vh] flex flex-col"
+        className="relative w-full max-w-lg bg-[#FFFDF9] rounded-2xl shadow-2xl overflow-hidden border border-[#315C96]/30 animate-scaleUp max-h-[92vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header bar with high-contrast close button */}
-        <div className="bg-gradient-to-r from-score-navy-900 to-score-royal-700 px-5 sm:px-6 py-4 sm:py-5 text-white flex items-center justify-between flex-shrink-0">
+        <div className="bg-gradient-to-r from-[#173F7A] to-[#315C96] px-5 sm:px-6 py-4 sm:py-5 text-white flex items-center justify-between flex-shrink-0">
           <div>
-            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-score-cyan-300">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#E5CBA9]">
               JEE & NEET Mentorship
             </span>
             <h3 id="inquiry-modal-title" className="text-lg sm:text-xl font-bold font-display mt-0.5">
@@ -294,7 +294,7 @@ export default function InquiryModal({
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-6 py-2.5 rounded-xl bg-score-royal-600 hover:bg-score-royal-700 text-white text-sm font-semibold flex items-center gap-2 transition-colors shadow-sm disabled:opacity-60 min-h-[44px]"
+                  className="px-6 py-2.5 rounded-xl bg-[#173F7A] hover:bg-[#315C96] text-white text-sm font-semibold flex items-center gap-2 transition-colors shadow-sm disabled:opacity-60 min-h-[44px]"
                 >
                   {isSubmitting ? (
                     <>

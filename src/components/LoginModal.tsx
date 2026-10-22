@@ -54,24 +54,24 @@ export default function LoginModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-score-navy-950/75 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#0C1E38]/80 backdrop-blur-sm animate-fadeIn"
       role="dialog"
       aria-modal="true"
       aria-labelledby="login-modal-title"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-100 max-h-[92vh] flex flex-col"
+        className="relative w-full max-w-md bg-[#FFFDF9] rounded-2xl shadow-2xl border border-[#315C96]/30 max-h-[92vh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header with prominent, high-contrast close button */}
-        <div className="bg-gradient-to-r from-score-navy-900 to-score-royal-800 px-5 sm:px-6 py-4 sm:py-5 text-white flex items-center justify-between flex-shrink-0">
+        <div className="bg-gradient-to-r from-[#173F7A] to-[#315C96] px-5 sm:px-6 py-4 sm:py-5 text-white flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-white/10 text-score-cyan-300">
+            <div className="p-2 rounded-xl bg-white/10 text-[#E5CBA9]">
               <Lock className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-score-cyan-300">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#E5CBA9]">
                 ScoreGrade Portal
               </span>
               <h3 id="login-modal-title" className="text-base sm:text-lg font-bold font-display">
@@ -90,13 +90,13 @@ export default function LoginModal({
 
         {/* Scrollable Modal Content */}
         <div className="p-5 sm:p-6 space-y-4 overflow-y-auto">
-          <div className="bg-sky-50 border border-sky-200 rounded-xl p-3.5 flex items-start gap-3 text-xs text-slate-700">
-            <Info className="w-5 h-5 text-score-royal-600 flex-shrink-0 mt-0.5" />
+          <div className="bg-[#F1E4D2]/50 border border-[#315C96]/20 rounded-xl p-3.5 flex items-start gap-3 text-xs text-[#202124]">
+            <Info className="w-5 h-5 text-[#315C96] flex-shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <span className="font-semibold text-score-navy-900 block">
+              <span className="font-semibold text-[#173F7A] block">
                 For Enrolled Students
               </span>
-              <p className="leading-relaxed text-slate-600">
+              <p className="leading-relaxed text-[#202124]/80">
                 Sign in using the Student ID and Password provided upon your enrollment confirmation.
               </p>
             </div>
@@ -104,7 +104,7 @@ export default function LoginModal({
 
           <form onSubmit={handleLoginSubmit} className="space-y-4 pt-1">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#173F7A] mb-1">
                 Student ID
               </label>
               <input
@@ -112,12 +112,12 @@ export default function LoginModal({
                 value={studentId}
                 onChange={(e) => setStudentId(e.target.value)}
                 placeholder="e.g. SG-2026-XXXX"
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:border-score-royal-500 focus:ring-2 focus:ring-score-royal-100 focus:outline-none transition-all"
+                className="w-full px-4 py-2.5 rounded-xl border border-[#315C96]/30 text-sm text-[#202124] focus:border-[#315C96] focus:ring-2 focus:ring-[#E5CBA9]/40 focus:outline-none transition-all bg-white"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#173F7A] mb-1">
                 Password
               </label>
               <div className="relative">
@@ -126,9 +126,9 @@ export default function LoginModal({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your account password"
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:border-score-royal-500 focus:ring-2 focus:ring-score-royal-100 focus:outline-none transition-all"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#315C96]/30 text-sm text-[#202124] focus:border-[#315C96] focus:ring-2 focus:ring-[#E5CBA9]/40 focus:outline-none transition-all bg-white"
                 />
-                <KeyRound className="absolute right-3.5 top-2.5 w-4 h-4 text-slate-400" />
+                <KeyRound className="absolute right-3.5 top-2.5 w-4 h-4 text-[#315C96]/60" />
               </div>
             </div>
 
@@ -148,7 +148,7 @@ export default function LoginModal({
                   <span className="font-semibold text-slate-700">Need help?</span>
                   <a
                     href="tel:+917836829289"
-                    className="inline-flex items-center gap-1 font-bold text-score-royal-700 hover:underline"
+                    className="inline-flex items-center gap-1 font-bold text-[#173F7A] hover:underline"
                   >
                     <Phone className="w-3 h-3" />
                     <span>+91 78368 29289</span>
@@ -159,15 +159,15 @@ export default function LoginModal({
 
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-score-navy-900 hover:bg-score-royal-700 text-white font-semibold text-sm transition-colors shadow-sm flex items-center justify-center gap-2 min-h-[44px]"
+              className="w-full py-2.5 rounded-xl bg-[#173F7A] hover:bg-[#315C96] text-white font-semibold text-sm transition-colors shadow-sm flex items-center justify-center gap-2 min-h-[44px]"
             >
               <ShieldCheck className="w-4 h-4" />
               <span>Verify & Access Student Portal</span>
             </button>
           </form>
 
-          <div className="pt-2 border-t border-slate-100 text-center space-y-2">
-            <p className="text-xs text-slate-500">
+          <div className="pt-2 border-t border-[#315C96]/15 text-center space-y-2">
+            <p className="text-xs text-[#202124]/70">
               Not yet enrolled or have questions about our programs?
             </p>
             <button
@@ -175,7 +175,7 @@ export default function LoginModal({
                 onClose();
                 onOpenInquiry();
               }}
-              className="text-xs font-semibold text-score-royal-600 hover:text-score-royal-700 hover:underline"
+              className="text-xs font-semibold text-[#173F7A] hover:text-[#315C96] hover:underline"
             >
               Submit a Program Inquiry &rarr;
             </button>

@@ -5,15 +5,15 @@ import { Check, Target, Compass, Layers } from "lucide-react";
 
 export default function IntroSection() {
   return (
-    <section className="relative py-20 md:py-28 bg-white overflow-hidden border-b border-slate-100">
+    <section className="relative py-20 md:py-28 bg-[#FFFDF9] overflow-hidden border-b border-[#315C96]/20">
       {/* Subtle background decoration */}
-      <div className="absolute top-0 right-1/4 w-80 h-80 bg-blue-50/50 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-0 right-1/4 w-80 h-80 bg-[#E5CBA9]/30 rounded-full blur-3xl pointer-events-none" />
 
       {/* Interlocking Rings (Reference Motif) */}
       <div className="absolute bottom-6 left-8 hidden lg:block pointer-events-none opacity-30">
         <svg width="100" height="70" viewBox="0 0 100 70" fill="none">
-          <circle cx="35" cy="35" r="28" stroke="#38BDF8" strokeWidth="2.5" />
-          <circle cx="65" cy="35" r="28" stroke="#F472B6" strokeWidth="2.5" />
+          <circle cx="35" cy="35" r="28" stroke="#315C96" strokeWidth="2.5" />
+          <circle cx="65" cy="35" r="28" stroke="#C49E72" strokeWidth="2.5" />
         </svg>
       </div>
 
@@ -22,16 +22,16 @@ export default function IntroSection() {
           
           {/* Main Editorial Statement (7 cols) */}
           <div className="lg:col-span-7 space-y-6 reveal-on-scroll">
-            <span className="text-xs font-bold uppercase tracking-widest text-score-royal-600 block">
+            <span className="text-xs font-bold uppercase tracking-widest text-[#315C96] block">
               The Preparation Perspective
             </span>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold font-display text-score-navy-950 tracking-tight leading-tight">
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold font-display text-[#173F7A] tracking-tight leading-tight">
               Your IITian Mentor Is Your Biggest Advantage.
             </h2>
-            <div className="w-16 h-1 bg-score-royal-600 rounded-full" />
-            <p className="text-lg sm:text-xl text-slate-600 leading-relaxed font-normal">
+            <div className="w-16 h-1 bg-[#173F7A] rounded-full" />
+            <p className="text-lg sm:text-xl text-[#202124] leading-relaxed font-normal">
               Coaching alone cannot tell you which backlog to tackle first or how to rebuild a
-              failing study schedule. ScoreGrade pairs you with IITian mentors who have been
+              failing study schedule. ScoreGrade pairs you with IIT Delhi mentors who have been
               exactly where you are — and combines that guidance with structured test series and
               visual revision resources to keep your preparation on track.
             </p>
@@ -39,43 +39,43 @@ export default function IntroSection() {
 
           {/* Side Pillar Cards (5 cols) */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="p-5 rounded-2xl bg-[#F8FAFD] border border-slate-200/70 hover:border-score-royal-300 transition-all shadow-xs reveal-on-scroll stagger-1">
+            <div className="p-5 rounded-2xl bg-[#F1E4D2]/60 border border-[#315C96]/25 hover:border-[#315C96] transition-all shadow-xs reveal-on-scroll stagger-1">
               <div className="flex items-start gap-4">
-                <div className="p-2.5 rounded-xl bg-score-royal-600 text-white flex-shrink-0">
+                <div className="p-2.5 rounded-xl bg-[#173F7A] text-[#FFFDF9] flex-shrink-0">
                   <Target className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-score-navy-900 text-base">Structured Test Series</h3>
-                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  <h3 className="font-bold text-[#173F7A] text-base">Structured Test Series</h3>
+                  <p className="text-xs text-[#202124]/80 mt-1 leading-relaxed">
                     Exam-oriented practice tests with authentic timing discipline and detailed performance analytics.
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-[#F8FAFD] border border-slate-200/70 hover:border-score-cyan-400 transition-all shadow-xs reveal-on-scroll stagger-2">
+            <div className="p-5 rounded-2xl bg-[#F1E4D2]/60 border border-[#315C96]/25 hover:border-[#315C96] transition-all shadow-xs reveal-on-scroll stagger-2">
               <div className="flex items-start gap-4">
-                <div className="p-2.5 rounded-xl bg-score-cyan-600 text-white flex-shrink-0">
+                <div className="p-2.5 rounded-xl bg-[#315C96] text-[#FFFDF9] flex-shrink-0">
                   <Layers className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-score-navy-900 text-base">Visual Learning Resources</h3>
-                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  <h3 className="font-bold text-[#173F7A] text-base">Visual Learning Resources</h3>
+                  <p className="text-xs text-[#202124]/80 mt-1 leading-relaxed">
                     Chapter-wise mind maps organizing complex formulas and multi-step derivations.
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-[#F8FAFD] border border-slate-200/70 hover:border-score-royal-300 transition-all shadow-xs reveal-on-scroll stagger-3">
+            <div className="p-5 rounded-2xl bg-[#F1E4D2]/60 border border-[#315C96]/25 hover:border-[#315C96] transition-all shadow-xs reveal-on-scroll stagger-3">
               <div className="flex items-start gap-4">
-                <div className="p-2.5 rounded-xl bg-score-navy-900 text-white flex-shrink-0">
+                <div className="p-2.5 rounded-xl bg-[#173F7A] text-[#FFFDF9] flex-shrink-0">
                   <Compass className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-score-navy-900 text-base">IITian Mentorship</h3>
-                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                    Unlimited guidance from IITian mentors — for backlog prioritization, study planning, and exam mindset.
+                  <h3 className="font-bold text-[#173F7A] text-base">IIT Delhi Mentorship</h3>
+                  <p className="text-xs text-[#202124]/80 mt-1 leading-relaxed">
+                    Unlimited guidance from IIT Delhi mentors — for backlog prioritization, study planning, and exam mindset.
                   </p>
                 </div>
               </div>

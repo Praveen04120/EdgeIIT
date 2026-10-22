@@ -2,8 +2,9 @@
 
 import React from "react";
 import Link from "next/link";
-import { LogIn, Phone, ArrowRight, ShieldCheck } from "lucide-react";
+import { LogIn, Phone, ArrowRight, ShieldCheck, Calendar } from "lucide-react";
 import ScoreGradeLogo from "./ScoreGradeLogo";
+import { BOOKING_URL, CONTACT_PHONE, CONTACT_PHONE_TEL } from "@/data/config";
 
 interface FooterProps {
   onOpenLogin: () => void;
@@ -12,28 +13,28 @@ interface FooterProps {
 
 export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
   return (
-    <footer className="bg-score-navy-950 text-slate-300 pt-16 pb-12 border-t border-slate-800">
+    <footer className="bg-[#0C1E38] text-slate-300 pt-16 pb-12 border-t border-[#315C96]/30">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-12 pb-14 border-b border-slate-800/80">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-12 pb-14 border-b border-[#315C96]/30">
           
           {/* Brand Info (4 cols) */}
           <div className="lg:col-span-4 space-y-4">
             <ScoreGradeLogo variant="footer" />
-            <p className="text-xs sm:text-sm text-slate-400 leading-relaxed pt-2">
+            <p className="text-xs sm:text-sm text-slate-300/80 leading-relaxed pt-2">
               An education and exam-preparation platform dedicated to JEE and NEET aspirants. Built
-              around unlimited 1-on-1 IITian mentorship, structured mock test series, and chapter-wise visual mind maps.
+              around 1-on-1 IIT Delhi mentorship, structured mock test series, and chapter-wise visual mind maps.
             </p>
             <div className="pt-2 flex flex-col gap-2">
-              <div className="flex items-center gap-2 text-xs text-slate-400">
-                <ShieldCheck className="w-4 h-4 text-score-cyan-400" />
-                <span>Mentored by IITians &middot; Focused on Exam Rigor</span>
+              <div className="flex items-center gap-2 text-xs text-[#E5CBA9]">
+                <ShieldCheck className="w-4 h-4 text-[#E5CBA9]" />
+                <span>Mentored by IIT Delhi Scholars &middot; Exam Rigor</span>
               </div>
               <a
-                href="tel:+917836829289"
-                className="inline-flex items-center gap-2 text-xs font-semibold text-score-cyan-300 hover:text-white transition-colors pt-1"
+                href={CONTACT_PHONE_TEL}
+                className="inline-flex items-center gap-2 text-xs font-semibold text-slate-200 hover:text-white transition-colors pt-1"
               >
-                <Phone className="w-3.5 h-3.5" />
-                <span>Call Admissions: +91 78368 29289</span>
+                <Phone className="w-3.5 h-3.5 text-[#E5CBA9]" />
+                <span>Call Admissions: {CONTACT_PHONE}</span>
               </a>
             </div>
           </div>
@@ -43,34 +44,39 @@ export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
             <h4 className="text-xs font-bold uppercase tracking-wider text-white">
               Navigation
             </h4>
-            <ul className="space-y-2.5 text-xs">
+            <ul className="space-y-2.5 text-xs text-slate-300">
               <li>
-                <a href="#programs" className="hover:text-white transition-colors">
+                <a href="#mentors" className="hover:text-[#E5CBA9] transition-colors">
+                  IIT Mentors
+                </a>
+              </li>
+              <li>
+                <a href="#programs" className="hover:text-[#E5CBA9] transition-colors">
                   Programs
                 </a>
               </li>
               <li>
-                <a href="#how-it-works" className="hover:text-white transition-colors">
+                <a href="#how-it-works" className="hover:text-[#E5CBA9] transition-colors">
                   How It Works
                 </a>
               </li>
               <li>
-                <a href="#mentorship" className="hover:text-white transition-colors">
+                <a href="#mentorship" className="hover:text-[#E5CBA9] transition-colors">
                   Mentorship
                 </a>
               </li>
               <li>
-                <a href="#why-scoregrade" className="hover:text-white transition-colors">
+                <a href="#why-scoregrade" className="hover:text-[#E5CBA9] transition-colors">
                   Why ScoreGrade
                 </a>
               </li>
               <li>
-                <a href="#about" className="hover:text-white transition-colors">
+                <a href="#about" className="hover:text-[#E5CBA9] transition-colors">
                   About Us
                 </a>
               </li>
               <li>
-                <a href="#faq" className="hover:text-white transition-colors">
+                <a href="#faq" className="hover:text-[#E5CBA9] transition-colors">
                   FAQ
                 </a>
               </li>
@@ -82,11 +88,11 @@ export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
             <h4 className="text-xs font-bold uppercase tracking-wider text-white">
               Our Programs
             </h4>
-            <ul className="space-y-2 text-xs text-slate-400">
+            <ul className="space-y-2 text-xs text-slate-300">
               <li>
                 <button
                   onClick={() => onOpenInquiry("JEE — Class 11")}
-                  className="hover:text-white text-left transition-colors"
+                  className="hover:text-[#E5CBA9] text-left transition-colors"
                 >
                   JEE &mdash; Class 11 Batch
                 </button>
@@ -94,7 +100,7 @@ export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
               <li>
                 <button
                   onClick={() => onOpenInquiry("JEE — Class 12")}
-                  className="hover:text-white text-left transition-colors"
+                  className="hover:text-[#E5CBA9] text-left transition-colors"
                 >
                   JEE &mdash; Class 12 Batch
                 </button>
@@ -102,7 +108,7 @@ export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
               <li>
                 <button
                   onClick={() => onOpenInquiry("JEE — Dropper")}
-                  className="hover:text-white text-left transition-colors"
+                  className="hover:text-[#E5CBA9] text-left transition-colors"
                 >
                   JEE &mdash; Dropper Batch
                 </button>
@@ -110,7 +116,7 @@ export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
               <li>
                 <button
                   onClick={() => onOpenInquiry("NEET — Class 11")}
-                  className="hover:text-white text-left transition-colors"
+                  className="hover:text-[#E5CBA9] text-left transition-colors"
                 >
                   NEET &mdash; Class 11 Batch
                 </button>
@@ -118,7 +124,7 @@ export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
               <li>
                 <button
                   onClick={() => onOpenInquiry("NEET — Class 12")}
-                  className="hover:text-white text-left transition-colors"
+                  className="hover:text-[#E5CBA9] text-left transition-colors"
                 >
                   NEET &mdash; Class 12 Batch
                 </button>
@@ -126,7 +132,7 @@ export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
               <li>
                 <button
                   onClick={() => onOpenInquiry("NEET — Dropper")}
-                  className="hover:text-white text-left transition-colors"
+                  className="hover:text-[#E5CBA9] text-left transition-colors"
                 >
                   NEET &mdash; Dropper Batch
                 </button>
@@ -137,40 +143,44 @@ export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
           {/* Portal & Contact (3 cols) */}
           <div className="lg:col-span-3 space-y-3">
             <h4 className="text-xs font-bold uppercase tracking-wider text-white">
-              Student Portal & Contact
+              Student Portal & Free Counselling
             </h4>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Enrolled students can log in with their Student ID and password to access scheduled test series and mind maps.
+            <p className="text-xs text-slate-300/80 leading-relaxed">
+              Book a free counselling session or log in to access scheduled test series and mind maps.
             </p>
             <div className="space-y-2.5 pt-1">
+              <a
+                href={BOOKING_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-2.5 px-4 rounded-xl bg-[#E5CBA9] hover:bg-[#F1E4D2] text-[#173F7A] text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-xs"
+              >
+                <Calendar className="w-3.5 h-3.5" />
+                <span>Book Free Counselling</span>
+              </a>
+
               <button
                 onClick={onOpenLogin}
-                className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors border border-slate-700 shadow-xs"
+                className="w-full py-2.5 px-4 rounded-xl bg-[#173F7A] hover:bg-[#315C96] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors border border-[#315C96]/50 shadow-xs"
               >
-                <LogIn className="w-3.5 h-3.5 text-score-cyan-300" />
+                <LogIn className="w-3.5 h-3.5 text-[#E5CBA9]" />
                 <span>Student Portal Login</span>
               </button>
+
               <button
                 onClick={() => onOpenInquiry("General Guidance Inquiry")}
-                className="w-full py-2.5 px-4 rounded-xl bg-score-royal-700 hover:bg-score-royal-600 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors shadow-xs"
+                className="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors border border-white/10 shadow-xs"
               >
                 <span>Submit Program Inquiry</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
-              <a
-                href="tel:+917836829289"
-                className="w-full py-2 px-3 rounded-xl bg-transparent hover:bg-white/5 text-slate-300 hover:text-white text-xs font-medium flex items-center justify-center gap-2 transition-colors border border-slate-800"
-              >
-                <Phone className="w-3.5 h-3.5 text-emerald-400" />
-                <span>+91 78368 29289</span>
-              </a>
             </div>
           </div>
 
         </div>
 
         {/* Bottom Legal Bar with Direct Page Links */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
           <div>
             &copy; {new Date().getFullYear()} ScoreGrade. All rights reserved.
           </div>
@@ -178,13 +188,13 @@ export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
           <div className="flex items-center gap-6">
             <Link
               href="/privacy-policy"
-              className="hover:text-slate-300 transition-colors"
+              className="hover:text-white transition-colors"
             >
               Privacy Policy
             </Link>
             <Link
               href="/terms-and-conditions"
-              className="hover:text-slate-300 transition-colors"
+              className="hover:text-white transition-colors"
             >
               Terms & Conditions
             </Link>

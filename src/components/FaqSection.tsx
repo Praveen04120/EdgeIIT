@@ -9,15 +9,19 @@ export default function FaqSection() {
   const faqs = [
     {
       q: "What is ScoreGrade?",
-      a: "ScoreGrade is an education and exam-preparation platform focused on JEE and NEET. Its core offering is unlimited 1-on-1 mentorship from IITian mentors, combined with structured mock test series and chapter-wise visual mind maps.",
+      a: "ScoreGrade is an education and exam-preparation platform focused on JEE and NEET. Its core offering is structured 1-on-1 academic mentorship and study planning from experienced IIT Delhi mentors, combined with full-syllabus mock test series and chapter-wise visual mind maps.",
     },
     {
       q: "Which programs are available?",
       a: "ScoreGrade offers batch-based programs for both JEE and NEET, across Class 11, Class 12, and Dropper batches. Each is tailored to the specific syllabus scope and exam requirements of that stage.",
     },
     {
-      q: "How does IITian mentorship work?",
-      a: "Every enrolled student gets access to IITian mentors who provide unlimited academic guidance. This includes backlog prioritization, personalized study schedules, subject strategy, and exam-day mindset support — from mentors who have cracked these exams themselves.",
+      q: "How does IIT Delhi mentorship work?",
+      a: "Every enrolled student is paired with an IIT Delhi mentor who provides dedicated academic guidance. This includes backlog prioritization, personalized study schedules, subject strategy, and exam-day mindset support — from mentors who have cracked these exams themselves.",
+    },
+    {
+      q: "How do I book a free counselling session?",
+      a: "You can book a 1-on-1 counselling session with an IIT Delhi mentor directly through our website by clicking any 'Book Free Counselling' button. You'll be able to pick a convenient date and time on our calendar.",
     },
     {
       q: "What is included in the test series?",
@@ -33,7 +37,7 @@ export default function FaqSection() {
     },
     {
       q: "How can I enroll?",
-      a: "Students can submit a program inquiry directly through this website or contact our academic help desk at +91 78368 29289. Our team will guide you through batch selection and enrollment.",
+      a: "Students can submit a program inquiry directly through this website, book a free counselling session, or contact our academic help desk at +91 78368 29289. Our team will guide you through batch selection and enrollment.",
     },
     {
       q: "When will I receive my login credentials?",
@@ -50,19 +54,19 @@ export default function FaqSection() {
   };
 
   return (
-    <section id="faq" className="py-16 sm:py-20 md:py-28 bg-white border-b border-slate-100">
+    <section id="faq" className="py-16 sm:py-20 md:py-28 bg-[#FFFDF9] border-b border-[#315C96]/20">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Heading */}
         <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-16 space-y-3 sm:space-y-4 reveal-on-scroll">
-          <span className="text-xs font-bold uppercase tracking-widest text-score-royal-600 block">
+          <span className="text-xs font-bold uppercase tracking-widest text-[#315C96] block">
             FREQUENTLY ASKED QUESTIONS
           </span>
-          <h2 className="text-3xl sm:text-4xl font-extrabold font-display text-score-navy-950">
+          <h2 className="text-3xl sm:text-4xl font-extrabold font-display text-[#173F7A]">
             Frequently Asked Questions
           </h2>
-          <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-normal">
-            Everything you need to know about ScoreGrade programs, test windows, mind maps, and enrollment.
+          <p className="text-sm sm:text-base text-[#202124] leading-relaxed font-normal">
+            Everything you need to know about ScoreGrade programs, IIT Delhi mentorship, test windows, and free counselling.
           </p>
         </div>
 
@@ -75,8 +79,8 @@ export default function FaqSection() {
                 key={index}
                 className={`rounded-2xl border transition-all duration-200 overflow-hidden reveal-on-scroll stagger-${(index % 4) + 1} ${
                   isOpen
-                    ? "bg-[#F8FAFD] border-score-royal-300 shadow-sm"
-                    : "bg-white border-slate-200/80 hover:border-slate-300"
+                    ? "bg-[#F1E4D2]/40 border-[#315C96] shadow-sm"
+                    : "bg-[#FFFDF9] border-[#315C96]/20 hover:border-[#315C96]/50"
                 }`}
               >
                 <button
@@ -86,14 +90,14 @@ export default function FaqSection() {
                   aria-expanded={isOpen}
                   id={`faq-btn-${index}`}
                 >
-                  <span className="text-sm sm:text-base font-bold text-score-navy-950 pr-2 leading-snug">
+                  <span className="text-sm sm:text-base font-bold text-[#173F7A] pr-2 leading-snug">
                     {faq.q}
                   </span>
                   <div
                     className={`p-1.5 rounded-full transition-transform duration-300 flex-shrink-0 ${
                       isOpen
-                        ? "rotate-180 bg-score-royal-100 text-score-royal-700"
-                        : "bg-slate-100 text-slate-400 hover:text-slate-600"
+                        ? "rotate-180 bg-[#173F7A] text-white"
+                        : "bg-[#F1E4D2] text-[#173F7A] hover:bg-[#E5CBA9]"
                     }`}
                   >
                     <ChevronDown className="w-4 h-4" />
@@ -102,7 +106,7 @@ export default function FaqSection() {
 
                 {isOpen && (
                   <div
-                    className="px-4 sm:px-6 pb-5 sm:pb-6 pt-1 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100/60 animate-fadeIn"
+                    className="px-4 sm:px-6 pb-5 sm:pb-6 pt-1 text-xs sm:text-sm text-[#202124]/90 leading-relaxed border-t border-[#315C96]/15 animate-fadeIn"
                     role="region"
                     aria-labelledby={`faq-btn-${index}`}
                   >
