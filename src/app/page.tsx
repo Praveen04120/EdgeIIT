@@ -20,6 +20,7 @@ import Footer from "@/components/Footer";
 import InquiryModal from "@/components/InquiryModal";
 import LoginModal from "@/components/LoginModal";
 import DraggableCounsellingWidget from "@/components/DraggableCounsellingWidget";
+import FloatingActionBar from "@/components/FloatingActionBar";
 import ScrollObserver from "@/components/ScrollObserver";
 
 export default function Home() {
@@ -118,6 +119,12 @@ export default function Home() {
         isOpen={loginModalOpen}
         onClose={() => setLoginModalOpen(false)}
         onOpenInquiry={() => handleOpenInquiry("General Guidance Inquiry")}
+      />
+
+      {/* Floating Quick Navigation Bar */}
+      <FloatingActionBar
+        onOpenInquiry={handleOpenInquiry}
+        onExplorePrograms={handleScrollToPrograms}
       />
 
       {/* Single Consistent Floating Counselling Widget */}
