@@ -9,14 +9,27 @@ interface InquiryModalProps {
   initialProgram?: string;
 }
 
+function normalizeProgram(val?: string): string {
+  if (!val) return "";
+  const trimmed = val.trim();
+  if (trimmed === "JEE — Class 11" || trimmed === "JEE — Class 11 Batch") return "JEE — Class 11";
+  if (trimmed === "JEE — Class 12" || trimmed === "JEE — Class 12 Batch") return "JEE — Class 12";
+  if (trimmed === "JEE — Dropper" || trimmed === "JEE — Dropper Batch") return "JEE — Dropper";
+  if (trimmed === "NEET — Class 11" || trimmed === "NEET — Class 11 Batch") return "NEET — Class 11";
+  if (trimmed === "NEET — Class 12" || trimmed === "NEET — Class 12 Batch") return "NEET — Class 12";
+  if (trimmed === "NEET — Dropper" || trimmed === "NEET — Dropper Batch") return "NEET — Dropper";
+  if (trimmed === "General Guidance Inquiry") return "General Guidance Inquiry";
+  return "";
+}
+
 export default function InquiryModal({
   isOpen,
   onClose,
-  initialProgram = "JEE — Class 11",
+  initialProgram = "",
 }: InquiryModalProps) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [program, setProgram] = useState(initialProgram);
+  const [program, setProgram] = useState(normalizeProgram(initialProgram));
   const [currentClass, setCurrentClass] = useState("");
   const [message, setMessage] = useState("");
 
@@ -26,10 +39,8 @@ export default function InquiryModal({
   const [isSubmitted, setIsSubmitted] = useState(false);
 
   useEffect(() => {
-    if (initialProgram) {
-      setProgram(initialProgram);
-    }
-  }, [initialProgram]);
+    setProgram(normalizeProgram(initialProgram));
+  }, [initialProgram, isOpen]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -65,8 +76,8 @@ export default function InquiryModal({
       newErrors.phone = "Please enter a valid 10-digit mobile number";
     }
 
-    if (!program) {
-      newErrors.program = "Please select a program category";
+    if (!program || program.trim() === "") {
+      newErrors.program = "Please select a target program";
     }
 
     setErrors(newErrors);
@@ -113,6 +124,7 @@ export default function InquiryModal({
   const resetForm = () => {
     setName("");
     setPhone("");
+    setProgram("");
     setCurrentClass("");
     setMessage("");
     setErrors({});
@@ -269,10 +281,16 @@ export default function InquiryModal({
                   value={program}
                   onChange={(e) => {
                     setProgram(e.target.value);
+                    if (errors.program) setErrors({ ...errors, program: "" });
                     if (serverError) setServerError(null);
                   }}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 bg-white focus:border-score-royal-500 focus:ring-2 focus:ring-score-royal-100 focus:outline-none transition-all"
+                  className={`w-full px-4 py-2.5 rounded-xl border text-sm text-slate-800 bg-white focus:outline-none transition-all ${
+                    errors.program
+                      ? "border-red-400 bg-red-50/30 focus:ring-2 focus:ring-red-400"
+                      : "border-slate-200 focus:border-score-royal-500 focus:ring-2 focus:ring-score-royal-100"
+                  }`}
                 >
+                  <option value="">Select Target Program</option>
                   <optgroup label="JEE Programs">
                     <option value="JEE — Class 11">JEE — Class 11 Batch</option>
                     <option value="JEE — Class 12">JEE — Class 12 Batch</option>
@@ -287,6 +305,11 @@ export default function InquiryModal({
                     <option value="General Guidance Inquiry">1-on-1 Mentorship & Backlog Planning</option>
                   </optgroup>
                 </select>
+                {errors.program && (
+                  <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5" /> {errors.program}
+                  </p>
+                )}
               </div>
 
               {/* Optional Current School / Grade */}

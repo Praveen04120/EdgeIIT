@@ -25,12 +25,18 @@ import ScrollObserver from "@/components/ScrollObserver";
 
 export default function Home() {
   const [inquiryModalOpen, setInquiryModalOpen] = useState(false);
-  const [selectedProgram, setSelectedProgram] = useState("JEE — Class 11");
+  const [selectedProgram, setSelectedProgram] = useState("");
   const [loginModalOpen, setLoginModalOpen] = useState(false);
 
   const handleOpenInquiry = (programName?: string) => {
-    if (programName) {
+    if (
+      programName &&
+      programName !== "Program Inquiry" &&
+      programName !== "General Enrollment Journey"
+    ) {
       setSelectedProgram(programName);
+    } else {
+      setSelectedProgram("");
     }
     setInquiryModalOpen(true);
   };
@@ -49,7 +55,7 @@ export default function Home() {
       {/* SECTION A — Header and navigation */}
       <Navbar
         onOpenLogin={() => setLoginModalOpen(true)}
-        onOpenInquiry={() => handleOpenInquiry("Program Inquiry")}
+        onOpenInquiry={() => handleOpenInquiry()}
       />
 
       <main className="flex-1">
@@ -81,7 +87,7 @@ export default function Home() {
         <WhyScoreGrade />
 
         {/* SECTION K — How It Works */}
-        <HowItWorks onStartInquiry={() => handleOpenInquiry("General Enrollment Journey")} />
+        <HowItWorks onStartInquiry={() => handleOpenInquiry()} />
 
         {/* SECTION L — Original visual showcase */}
         <VisualShowcase />

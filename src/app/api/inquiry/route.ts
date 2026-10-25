@@ -1,15 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 
-// Allowed program options directly matching InquiryModal.tsx
-const ALLOWED_PROGRAMS = [
-  "JEE — Class 11",
-  "JEE — Class 12",
-  "JEE — Dropper",
-  "NEET — Class 11",
-  "NEET — Class 12",
-  "NEET — Dropper",
-  "General Guidance Inquiry",
-];
+// Allowed program options directly matching InquiryModal.tsx (supports both canonical and batch display names)
+const CANONICAL_PROGRAMS: Record<string, string> = {
+  "JEE — Class 11": "JEE — Class 11",
+  "JEE — Class 11 Batch": "JEE — Class 11",
+  "JEE — Class 12": "JEE — Class 12",
+  "JEE — Class 12 Batch": "JEE — Class 12",
+  "JEE — Dropper": "JEE — Dropper",
+  "JEE — Dropper Batch": "JEE — Dropper",
+  "NEET — Class 11": "NEET — Class 11",
+  "NEET — Class 11 Batch": "NEET — Class 11",
+  "NEET — Class 12": "NEET — Class 12",
+  "NEET — Class 12 Batch": "NEET — Class 12",
+  "NEET — Dropper": "NEET — Dropper",
+  "NEET — Dropper Batch": "NEET — Dropper",
+  "General Guidance Inquiry": "General Guidance Inquiry",
+};
 
 // Simple in-memory deduplication cache for preventing rapid repeat clicks (15 seconds window)
 const recentSubmissions = new Map<string, number>();
@@ -39,7 +45,7 @@ export async function POST(request: NextRequest) {
 
     const name = String(body.name || body.fullName || "").trim();
     const phone = String(body.phone || body.mobileNumber || "").replace(/\D/g, "");
-    const program = String(body.program || body.targetProgram || "").trim();
+    const rawProgram = String(body.program || body.targetProgram || "").trim();
     const currentSchool = String(body.currentClass || body.currentSchool || "").trim();
     const specificQuestions = String(body.message || body.specificQuestions || "").trim();
 
@@ -66,7 +72,8 @@ export async function POST(request: NextRequest) {
     }
 
     // 3. Validate Target Program
-    if (!program || !ALLOWED_PROGRAMS.includes(program)) {
+    const program = CANONICAL_PROGRAMS[rawProgram];
+    if (!program) {
       return NextResponse.json(
         { success: false, error: "Please select a valid program option from the list." },
         { status: 400 }
