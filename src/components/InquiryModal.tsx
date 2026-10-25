@@ -21,6 +21,7 @@ export default function InquiryModal({
   const [message, setMessage] = useState("");
 
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
+  const [serverError, setServerError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
@@ -72,17 +73,41 @@ export default function InquiryModal({
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
 
     setIsSubmitting(true);
+    setServerError(null);
 
-    // Reliable client-side submission simulation
-    setTimeout(() => {
+    try {
+      const res = await fetch("/api/inquiry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          phone: phone.replace(/\D/g, ""),
+          program,
+          currentClass: currentClass.trim(),
+          message: message.trim(),
+        }),
+      });
+
+      const data = await res.json().catch(() => null);
+
+      if (res.ok && data?.success) {
+        setIsSubmitted(true);
+      } else {
+        setServerError(
+          data?.error ||
+            "Unable to submit inquiry at this moment. Please try again or call us at +91 78368 29289."
+        );
+      }
+    } catch {
+      setServerError("Network error. Please check your connection and try again.");
+    } finally {
       setIsSubmitting(false);
-      setIsSubmitted(true);
-    }, 500);
+    }
   };
 
   const resetForm = () => {
@@ -91,6 +116,7 @@ export default function InquiryModal({
     setCurrentClass("");
     setMessage("");
     setErrors({});
+    setServerError(null);
     setIsSubmitted(false);
     onClose();
   };
@@ -185,6 +211,7 @@ export default function InquiryModal({
                   onChange={(e) => {
                     setName(e.target.value);
                     if (errors.name) setErrors({ ...errors, name: "" });
+                    if (serverError) setServerError(null);
                   }}
                   placeholder="e.g. Aryan Sharma"
                   className={`w-full px-4 py-2.5 rounded-xl border text-sm text-slate-800 focus:outline-none transition-all ${
@@ -216,6 +243,7 @@ export default function InquiryModal({
                     onChange={(e) => {
                       setPhone(e.target.value);
                       if (errors.phone) setErrors({ ...errors, phone: "" });
+                      if (serverError) setServerError(null);
                     }}
                     placeholder="9876543210"
                     className={`w-full pl-12 pr-4 py-2.5 rounded-xl border text-sm text-slate-800 focus:outline-none transition-all ${
@@ -239,7 +267,10 @@ export default function InquiryModal({
                 </label>
                 <select
                   value={program}
-                  onChange={(e) => setProgram(e.target.value)}
+                  onChange={(e) => {
+                    setProgram(e.target.value);
+                    if (serverError) setServerError(null);
+                  }}
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 bg-white focus:border-score-royal-500 focus:ring-2 focus:ring-score-royal-100 focus:outline-none transition-all"
                 >
                   <optgroup label="JEE Programs">
@@ -266,7 +297,10 @@ export default function InquiryModal({
                 <input
                   type="text"
                   value={currentClass}
-                  onChange={(e) => setCurrentClass(e.target.value)}
+                  onChange={(e) => {
+                    setCurrentClass(e.target.value);
+                    if (serverError) setServerError(null);
+                  }}
                   placeholder="e.g. Class 11 / Class 12 / Dropper"
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:border-score-royal-500 focus:ring-2 focus:ring-score-royal-100 focus:outline-none transition-all"
                 />
@@ -280,11 +314,22 @@ export default function InquiryModal({
                 <textarea
                   rows={2}
                   value={message}
-                  onChange={(e) => setMessage(e.target.value)}
+                  onChange={(e) => {
+                    setMessage(e.target.value);
+                    if (serverError) setServerError(null);
+                  }}
                   placeholder="Tell us any specific weak topics, backlogs, or study goals..."
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:border-score-royal-500 focus:ring-2 focus:ring-score-royal-100 focus:outline-none transition-all resize-none"
                 />
               </div>
+
+              {/* Server Error Message */}
+              {serverError && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-600 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
+                  <span className="leading-relaxed">{serverError}</span>
+                </div>
+              )}
 
               {/* Action Buttons */}
               <div className="pt-2 flex items-center justify-end gap-3">
