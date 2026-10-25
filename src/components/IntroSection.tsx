@@ -31,7 +31,7 @@ export default function IntroSection() {
             <div className="w-16 h-1 bg-[#173F7A] rounded-full" />
             <p className="text-lg sm:text-xl text-[#202124] leading-relaxed font-normal">
               Coaching alone cannot tell you which backlog to tackle first or how to rebuild a
-              failing study schedule. ScoreGrade pairs you with IITian mentors who have been
+              failing study schedule. EdgeIIT pairs you with IITian mentors who have been
               exactly where you are — and combines that guidance with structured test series and
               visual revision resources to keep your preparation on track.
             </p>

@@ -151,7 +151,7 @@ export default function InquiryModal({
                   What Happens Next:
                 </p>
                 <p>
-                  A ScoreGrade academic counselor will contact you on your registered mobile number to discuss batch schedules, IITian mentor pairing, and next steps.
+                  An EdgeIIT academic counselor will contact you on your registered mobile number to discuss batch schedules, IITian mentor pairing, and next steps.
                 </p>
                 <div className="pt-2 border-t border-blue-200/60 flex items-center gap-2">
                   <span className="font-semibold text-slate-700">Immediate assistance:</span>

@@ -10,7 +10,7 @@ export default function PerspectiveSection() {
       badge: "Clarity & Pacing",
       icon: GraduationCap,
       description:
-        "What you can expect from your ScoreGrade journey throughout your preparation:",
+        "What you can expect from your EdgeIIT journey throughout your preparation:",
       points: [
         "Predictable 24-hour test windows that build authentic exam temperament without undue stress",
         "Visual chapter mind maps to make revisitation fast and mentally organized",
@@ -25,7 +25,7 @@ export default function PerspectiveSection() {
       badge: "Transparency & Balance",
       icon: HeartHandshake,
       description:
-        "How ScoreGrade supports your child's academic well-being and competitive ambitions:",
+        "How EdgeIIT supports your child's academic well-being and competitive ambitions:",
       points: [
         "A balanced model that respects regular schooling and self-study rather than replacing it",
         "Affordable batch pricing (~₹750 planned) designed for accessible, high-quality practice",
@@ -40,7 +40,7 @@ export default function PerspectiveSection() {
       badge: "IITian Mentorship",
       icon: Compass,
       description:
-        "The standard of mentorship every enrolled ScoreGrade student receives:",
+        "The standard of mentorship every enrolled EdgeIIT student receives:",
       points: [
         "Direct guidance from IITian mentors who have personally mastered the JEE/NEET syllabus",
         "Actionable backlog prioritization tailored to your individual weak chapters",
@@ -64,7 +64,7 @@ export default function PerspectiveSection() {
               STAKEHOLDER PERSPECTIVE
             </span>
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold font-display text-[#173F7A]">
-              What You Can Expect From ScoreGrade
+              What You Can Expect From EdgeIIT
             </h2>
             <p className="text-sm sm:text-base md:text-lg text-[#202124] leading-relaxed font-normal">
               An honest, transparent educational partnership designed around the shared goals of
@@ -116,7 +116,7 @@ export default function PerspectiveSection() {
                   </div>
 
                   <div className="pt-6 mt-6 border-t border-[#315C96]/15 text-[11px] text-[#173F7A]/70 font-semibold">
-                    ScoreGrade Educational Commitment
+                    EdgeIIT Educational Commitment
                   </div>
                 </div>
               );

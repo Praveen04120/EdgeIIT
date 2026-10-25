@@ -14,7 +14,7 @@ export default function FeaturePreviews() {
       title: "Mentorship from an IITian",
       shortDesc: "Get 100+ hours with an IITian every month on backlogs, study plans, and exam mindset.",
       fullDetails:
-        "Most students know what to study. The harder question is what to study first, and why. ScoreGrade's IITian mentors have navigated the exact pressures of JEE and NEET prep and provide direct, no-fluff guidance: which chapters to clear first, how to structure study time around daily classes and routines, and how to approach exam day with composure.",
+        "Most students know what to study. The harder question is what to study first, and why. EdgeIIT's IITian mentors have navigated the exact pressures of JEE and NEET prep and provide direct, no-fluff guidance: which chapters to clear first, how to structure study time around daily classes and routines, and how to approach exam day with composure.",
       bullets: [
         "Backlog prioritization from someone who cracked the exam",
         "Personalized study plans, not generic timetables",
@@ -29,7 +29,7 @@ export default function FeaturePreviews() {
       title: "Structured Test Series",
       shortDesc: "Practice with exam-pattern mock tests designed to build accuracy, speed, and real test-day discipline.",
       fullDetails:
-        "Regular, full-syllabus mock tests are the most effective way to measure where you actually stand. ScoreGrade's practice tests replicate authentic exam timing discipline and provide detailed section-wise analytics to show exactly where to improve.",
+        "Regular, full-syllabus mock tests are the most effective way to measure where you actually stand. EdgeIIT's practice tests replicate authentic exam timing discipline and provide detailed section-wise analytics to show exactly where to improve.",
       bullets: [
         "Exam-oriented full-syllabus mock tests",
         "Authentic timing discipline and test conditions",
@@ -87,7 +87,7 @@ export default function FeaturePreviews() {
             Mentorship, Tests, and Visual Resources — All Together
           </h2>
           <p className="text-sm sm:text-base text-[#202124] leading-relaxed">
-            ScoreGrade combines mentorship from an IITian, structured exam-pattern practice, and visual
+            EdgeIIT combines mentorship from an IITian, structured exam-pattern practice, and visual
             revision resources so you can build clarity and confidence for JEE & NEET.
           </p>
         </div>

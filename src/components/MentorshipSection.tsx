@@ -36,7 +36,7 @@ export default function MentorshipSection() {
                 <div className="relative h-[240px] sm:h-[300px] md:h-[350px] w-full">
                   <Image
                     src="/images/mentor-study-plan.jpg"
-                    alt="ScoreGrade mentor helping student with study plan and prioritization"
+                    alt="EdgeIIT mentor helping student with study plan and prioritization"
                     fill
                     className="object-cover object-center"
                     sizes="(max-width: 1024px) 100vw, 500px"
@@ -72,7 +72,7 @@ export default function MentorshipSection() {
                 </h3>
                 <p className="text-xs sm:text-sm text-[#202124] leading-relaxed">
                   Get access to 100+ hours of mentorship from an IITian every month, helping you understand concepts,
-                  improve your preparation strategy, and identify areas for improvement. ScoreGrade mentors provide
+                  improve your preparation strategy, and identify areas for improvement. EdgeIIT mentors provide
                   personalised 1-on-1 guidance to help you figure out exactly what to do next.
                 </p>
               </div>

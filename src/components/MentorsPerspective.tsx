@@ -94,7 +94,7 @@ export default function MentorsPerspective() {
       {/* Supporting Clarification with Primary Navigation Link */}
       <div className="mt-8 sm:mt-10 text-center space-y-2 max-w-2xl mx-auto reveal-on-scroll">
         <p className="text-xs text-[#202124]/80">
-          100+ hours with an IITian every month. ScoreGrade provides personalised 1-on-1 mentorship
+          100+ hours with an IITian every month. EdgeIIT provides personalised 1-on-1 mentorship
           and strategy guidance, focused entirely on your individual syllabus progress.
         </p>
         <div>

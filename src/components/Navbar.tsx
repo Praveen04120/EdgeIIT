@@ -27,7 +27,7 @@ export default function Navbar({ onOpenLogin, onOpenInquiry }: NavbarProps) {
     { name: "Programs", href: "#programs" },
     { name: "Mentorship", href: "#mentorship" },
     { name: "How It Works", href: "#how-it-works" },
-    { name: "Why ScoreGrade", href: "#why-scoregrade" },
+    { name: "Why EdgeIIT", href: "#why-edgeiit" },
     { name: "About Us", href: "#about" },
     { name: "FAQ", href: "#faq" },
   ];

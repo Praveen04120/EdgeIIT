@@ -13,7 +13,7 @@ export default function WhyScoreGrade() {
       title: "Mentorship from an IITian",
       subtitle: "Personalised academic guidance from IITian mentors who conquered JEE themselves.",
       detail:
-        "This is ScoreGrade's strongest differentiator. Our IITian mentors have experienced the exact emotional and cognitive pressures of JEE/NEET. They help students diagnose study bottlenecks, clear syllabus backlogs with a plan, and walk into exam day with clarity instead of panic.",
+        "This is EdgeIIT's strongest differentiator. Our IITian mentors have experienced the exact emotional and cognitive pressures of JEE/NEET. They help students diagnose study bottlenecks, clear syllabus backlogs with a plan, and walk into exam day with clarity instead of panic.",
       image: "/images/concept-discussion.jpg",
       icon: Compass,
       highlight: "100+ Hours with an IITian / Month",
@@ -23,7 +23,7 @@ export default function WhyScoreGrade() {
       title: "Structured Test Series",
       subtitle: "Exam-pattern mock tests that build accuracy, speed, and real test-day discipline.",
       detail:
-        "Rather than endless uncurated question banks, ScoreGrade focuses on high-fidelity full-syllabus tests. Each exam enforces disciplined timing conditions, teaching students time-allocation and negative-marking control under realistic exam constraints.",
+        "Rather than endless uncurated question banks, EdgeIIT focuses on high-fidelity full-syllabus tests. Each exam enforces disciplined timing conditions, teaching students time-allocation and negative-marking control under realistic exam constraints.",
       image: "/images/student-exam-focus.jpg",
       icon: Target,
       highlight: "Authentic Exam-Pattern Practice",
@@ -43,7 +43,7 @@ export default function WhyScoreGrade() {
       title: "Continuous Progress Tracking",
       subtitle: "A holistic preparation system that tracks accuracy, weak zones, and study pacing.",
       detail:
-        "ScoreGrade tracks performance chapter by chapter across your mock tests. Your IITian mentor uses this diagnostic data to refine your revision strategy, focus on high-yield improvement areas, and ensure steady progress every week.",
+        "EdgeIIT tracks performance chapter by chapter across your mock tests. Your IITian mentor uses this diagnostic data to refine your revision strategy, focus on high-yield improvement areas, and ensure steady progress every week.",
       image: "/images/student-study.jpg",
       icon: BarChart3,
       highlight: "Data-Driven Preparation",
@@ -51,16 +51,17 @@ export default function WhyScoreGrade() {
   ];
 
   return (
-    <section id="why-scoregrade" className="py-16 sm:py-20 md:py-28 bg-[#F1E4D2]/40 border-b border-[#315C96]/20 overflow-hidden scroll-mt-24">
+    <section id="why-edgeiit" className="py-16 sm:py-20 md:py-28 bg-[#F1E4D2]/40 border-b border-[#315C96]/20 overflow-hidden scroll-mt-24">
+      <span id="why-scoregrade" className="sr-only" />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16 space-y-3 sm:space-y-4 reveal-on-scroll">
           <span className="text-xs font-bold uppercase tracking-widest text-[#315C96] block">
-            THE SCOREGRADE DIFFERENCE
+            THE EDGEIIT DIFFERENCE
           </span>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold font-display text-[#173F7A]">
-            Why ScoreGrade?
+            Why EdgeIIT?
           </h2>
           <p className="text-sm sm:text-base md:text-lg text-[#202124] leading-relaxed font-normal">
             Mentorship from an IITian at the core, backed by structured test practice, visual resources, and continuous progress tracking.

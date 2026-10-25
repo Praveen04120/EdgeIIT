@@ -82,7 +82,7 @@ export default function FloatingActionBar({
           <a
             href={`tel:${CONTACT_PHONE_TEL}`}
             className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-[11px] sm:text-xs transition-colors flex items-center gap-1 whitespace-nowrap min-h-[30px]"
-            title={`Call ScoreGrade admissions at ${CONTACT_PHONE_TEL}`}
+            title={`Call EdgeIIT admissions at ${CONTACT_PHONE_TEL}`}
           >
             <Phone className="w-3 h-3 text-[#E5CBA9]" />
             <span>Call Us</span>

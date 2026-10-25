@@ -4,8 +4,8 @@ import { FileText, ArrowLeft, ShieldCheck, AlertCircle, Phone, BookOpen } from "
 import ScoreGradeLogo from "@/components/ScoreGradeLogo";
 
 export const metadata = {
-  title: "Terms and Conditions — ScoreGrade",
-  description: "ScoreGrade Terms and Conditions for website use, student enrollment, test series, and mentorship services.",
+  title: "Terms and Conditions — EdgeIIT",
+  description: "EdgeIIT Terms and Conditions for website use, student enrollment, test series, and mentorship services.",
 };
 
 export default function TermsAndConditionsPage() {
@@ -44,7 +44,7 @@ export default function TermsAndConditionsPage() {
               Last Updated: October 2026 &middot; Draft Version for Public Review
             </p>
             <div className="pt-2 text-xs sm:text-sm text-[#202124]/90 leading-relaxed border-t border-[#315C96]/15">
-              Welcome to ScoreGrade. Please read these Terms and Conditions (&ldquo;Terms&rdquo;) carefully before accessing our website, submitting an inquiry, enrolling in a batch program, or utilizing our test series and mentorship services. By using ScoreGrade, you agree to comply with and be bound by these Terms.
+              Welcome to EdgeIIT. Please read these Terms and Conditions (&ldquo;Terms&rdquo;) carefully before accessing our website, submitting an inquiry, enrolling in a batch program, or utilizing our test series and mentorship services. By using EdgeIIT, you agree to comply with and be bound by these Terms.
             </div>
           </div>
 
@@ -57,10 +57,10 @@ export default function TermsAndConditionsPage() {
                 <span className="text-[#315C96]">1.</span> Platform Overview & Scope of Services
               </h2>
               <p>
-                ScoreGrade provides educational resources, computer-based mock assessments, chapter-wise visual mind maps, and academic guidance from IITian mentors specifically tailored for students preparing for competitive entrance examinations (including JEE and NEET).
+                EdgeIIT provides educational resources, computer-based mock assessments, chapter-wise visual mind maps, and academic guidance from IITian mentors specifically tailored for students preparing for competitive entrance examinations (including JEE and NEET).
               </p>
               <p className="text-[#202124]/80">
-                All platform materials, test interfaces, and mentor sessions are designed to supplement independent study. ScoreGrade does not replace formal schooling or curriculum boards.
+                All platform materials, test interfaces, and mentor sessions are designed to supplement independent study. EdgeIIT does not replace formal schooling or curriculum boards.
               </p>
             </section>
 
@@ -77,7 +77,7 @@ export default function TermsAndConditionsPage() {
                   <strong className="text-[#173F7A]">Account Confidentiality:</strong> Students and guardians are responsible for maintaining the confidentiality of their credentials. Sharing account access with third parties is strictly prohibited.
                 </li>
                 <li>
-                  <strong className="text-[#173F7A]">No Open Self-Registration:</strong> To maintain authenticated cohort management and disciplined testing integrity, ScoreGrade does not support open unverified public self-registration.
+                  <strong className="text-[#173F7A]">No Open Self-Registration:</strong> To maintain authenticated cohort management and disciplined testing integrity, EdgeIIT does not support open unverified public self-registration.
                 </li>
               </ul>
             </section>
@@ -92,7 +92,7 @@ export default function TermsAndConditionsPage() {
               </p>
               <ul className="list-disc pl-5 space-y-1.5 text-[#202124]/80">
                 <li>Mock tests must be attempted independently under realistic test conditions to ensure authentic diagnostic value.</li>
-                <li>ScoreGrade reserves the right to adjust test schedules, question formats, and chapter coverage to align with updated exam patterns.</li>
+                <li>EdgeIIT reserves the right to adjust test schedules, question formats, and chapter coverage to align with updated exam patterns.</li>
                 <li>Assessment scores and analytics represent simulated performance feedback and are provided for diagnostic and strategic purposes only.</li>
               </ul>
             </section>
@@ -108,10 +108,10 @@ export default function TermsAndConditionsPage() {
                   <span>Important Academic Disclaimer</span>
                 </div>
                 <p className="text-xs leading-relaxed text-[#202124]/90">
-                  ScoreGrade provides structured practice, analytical insights, and experienced mentorship. However, exam outcomes depend fundamentally on individual student effort, consistency, retention, and examination-day factors.
+                  EdgeIIT provides structured practice, analytical insights, and experienced mentorship. However, exam outcomes depend fundamentally on individual student effort, consistency, retention, and examination-day factors.
                 </p>
                 <p className="text-xs leading-relaxed text-[#173F7A] font-semibold">
-                  ScoreGrade does not make any guaranteed claims regarding exam scores, percentiles, all-India ranks, or college admissions.
+                  EdgeIIT does not make any guaranteed claims regarding exam scores, percentiles, all-India ranks, or college admissions.
                 </p>
               </div>
             </section>
@@ -122,10 +122,10 @@ export default function TermsAndConditionsPage() {
                 <span className="text-[#315C96]">5.</span> Intellectual Property Rights
               </h2>
               <p>
-                All content published or provided by ScoreGrade—including but not limited to mock test questions, answer rationales, chapter mind maps, visual diagrams, logos, user interfaces, branding, and written materials—is the proprietary intellectual property of ScoreGrade and is protected by copyright and intellectual property laws.
+                All content published or provided by EdgeIIT—including but not limited to mock test questions, answer rationales, chapter mind maps, visual diagrams, logos, user interfaces, branding, and written materials—is the proprietary intellectual property of EdgeIIT and is protected by copyright and intellectual property laws.
               </p>
               <p className="text-[#202124]/80">
-                Users are granted a limited, personal, non-exclusive, non-transferable license to access materials solely for their own preparation. Downloading, copying, redistributing, publishing, or selling ScoreGrade materials without prior written consent is strictly prohibited and grounds for immediate termination of access.
+                Users are granted a limited, personal, non-exclusive, non-transferable license to access materials solely for their own preparation. Downloading, copying, redistributing, publishing, or selling EdgeIIT materials without prior written consent is strictly prohibited and grounds for immediate termination of access.
               </p>
             </section>
 
@@ -135,7 +135,7 @@ export default function TermsAndConditionsPage() {
                 <span className="text-[#315C96]">6.</span> Service Availability & Technical Support
               </h2>
               <p>
-                While we strive for high service uptime and seamless portal operation, occasional technical maintenance, network outages, or updates may temporarily affect availability. ScoreGrade will make commercially reasonable efforts to restore services promptly and reschedule affected mock test windows where practical.
+                While we strive for high service uptime and seamless portal operation, occasional technical maintenance, network outages, or updates may temporarily affect availability. EdgeIIT will make commercially reasonable efforts to restore services promptly and reschedule affected mock test windows where practical.
               </p>
             </section>
 
@@ -145,7 +145,7 @@ export default function TermsAndConditionsPage() {
                 <span className="text-[#315C96]">7.</span> Account Misuse & Suspension
               </h2>
               <p>
-                ScoreGrade reserves the right to suspend or terminate portal access for any user found engaging in unauthorized activities, including attempting to reverse-engineer software, unauthorized extraction of question banks, harassment of mentors, or sharing credentials.
+                EdgeIIT reserves the right to suspend or terminate portal access for any user found engaging in unauthorized activities, including attempting to reverse-engineer software, unauthorized extraction of question banks, harassment of mentors, or sharing credentials.
               </p>
             </section>
 
@@ -182,7 +182,7 @@ export default function TermsAndConditionsPage() {
               className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#173F7A] hover:bg-[#315C96] text-white font-semibold text-xs sm:text-sm transition-colors shadow-sm"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Return to ScoreGrade Homepage</span>
+              <span>Return to EdgeIIT Homepage</span>
             </Link>
           </div>
 
@@ -192,7 +192,7 @@ export default function TermsAndConditionsPage() {
       {/* Simplified Footer */}
       <footer className="bg-[#0C1E38] text-slate-400 py-6 border-t border-[#315C96]/30 text-center text-xs">
         <div className="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <span>&copy; {new Date().getFullYear()} ScoreGrade. All rights reserved.</span>
+          <span>&copy; {new Date().getFullYear()} EdgeIIT. All rights reserved.</span>
           <div className="flex items-center gap-4">
             <Link href="/privacy-policy" className="hover:text-white transition-colors">Privacy Policy</Link>
             <Link href="/terms-and-conditions" className="text-white hover:underline">Terms & Conditions</Link>

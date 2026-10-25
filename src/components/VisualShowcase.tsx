@@ -13,7 +13,7 @@ export default function VisualShowcase() {
       title: "Assessment Environment Preview",
       category: "Computer-Based Testing",
       image: "/images/mock-test-preview.jpg",
-      caption: "Illustrative design preview of the ScoreGrade mock test interface with question palette, timer, and chapter progress indicators.",
+      caption: "Illustrative design preview of the EdgeIIT mock test interface with question palette, timer, and chapter progress indicators.",
       disclaimer: "Design demonstration. Active test engine accessible via student portal during scheduled 24-hr windows.",
       icon: Monitor,
     },
@@ -56,7 +56,7 @@ export default function VisualShowcase() {
             VISUAL SHOWCASE
           </span>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold font-display text-[#173F7A]">
-            Inside the ScoreGrade Experience
+            Inside the EdgeIIT Experience
           </h2>
           <p className="text-xs sm:text-sm md:text-base text-[#202124] leading-relaxed font-normal">
             Take a closer look at the resources, visual revision tools, and guided learning environment

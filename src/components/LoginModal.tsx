@@ -48,7 +48,7 @@ export default function LoginModal({
     setError("");
     // Clear friendly error message explaining account could not be verified
     setStatusNotice(
-      "The Student ID or password could not be verified, or your account could not be found. Please check your credentials or contact ScoreGrade for assistance."
+      "The Student ID or password could not be verified, or your account could not be found. Please check your credentials or contact EdgeIIT for assistance."
     );
   };
 
@@ -72,7 +72,7 @@ export default function LoginModal({
             </div>
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#E5CBA9]">
-                ScoreGrade Portal
+                EdgeIIT Portal
               </span>
               <h3 id="login-modal-title" className="text-base sm:text-lg font-bold font-display">
                 Student Portal Login
@@ -111,7 +111,7 @@ export default function LoginModal({
                 type="text"
                 value={studentId}
                 onChange={(e) => setStudentId(e.target.value)}
-                placeholder="e.g. SG-2026-XXXX"
+                placeholder="e.g. EDGE-2026-XXXX"
                 className="w-full px-4 py-2.5 rounded-xl border border-[#315C96]/30 text-sm text-[#202124] focus:border-[#315C96] focus:ring-2 focus:ring-[#E5CBA9]/40 focus:outline-none transition-all bg-white"
               />
             </div>

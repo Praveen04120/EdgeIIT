@@ -66,11 +66,13 @@ export default function ProgramsSection({ onEnquire }: ProgramsSectionProps) {
       }
     };
     window.addEventListener("scoregrade:select-program", onSelectProgram);
+    window.addEventListener("edgeiit:select-program", onSelectProgram);
 
     return () => {
       window.removeEventListener("hashchange", onHashChange);
       window.removeEventListener("popstate", onHashChange);
       window.removeEventListener("scoregrade:select-program", onSelectProgram);
+      window.removeEventListener("edgeiit:select-program", onSelectProgram);
     };
   }, []);
 
@@ -190,7 +192,7 @@ export default function ProgramsSection({ onEnquire }: ProgramsSectionProps) {
         {/* Section Heading */}
         <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14 space-y-3 sm:space-y-4 reveal-on-scroll">
           <span className="text-xs font-bold uppercase tracking-widest text-[#173F7A] block">
-            SCOREGRADE BATCH PROGRAMS
+            EDGEIIT BATCH PROGRAMS
           </span>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold font-display text-[#173F7A]">
             Structured Practice & Mentorship

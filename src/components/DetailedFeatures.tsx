@@ -38,7 +38,7 @@ export default function DetailedFeatures() {
               </h2>
 
               <p className="text-xs sm:text-sm md:text-base text-[#202124] leading-relaxed font-normal">
-                ScoreGrade mock tests simulate authentic CBT exam conditions. Scheduled test windows train your pacing, decision-making, and negative-marking control before the actual exam day.
+                EdgeIIT mock tests simulate authentic CBT exam conditions. Scheduled test windows train your pacing, decision-making, and negative-marking control before the actual exam day.
               </p>
 
               <div className="space-y-2.5 pt-1">
@@ -74,7 +74,7 @@ export default function DetailedFeatures() {
                 <div className="relative h-[220px] sm:h-[280px] md:h-[320px] w-full">
                   <Image
                     src="/images/student-exam-focus.jpg"
-                    alt="Student taking ScoreGrade computer-based test interface"
+                    alt="Student taking EdgeIIT computer-based test interface"
                     fill
                     className="object-cover object-center"
                     sizes="(max-width: 1024px) 100vw, 450px"
@@ -111,7 +111,7 @@ export default function DetailedFeatures() {
                 <div className="relative h-[220px] sm:h-[280px] md:h-[320px] w-full">
                   <Image
                     src="/images/concept-discussion.jpg"
-                    alt="ScoreGrade IITian mentor discussing concepts and strategy with student"
+                    alt="EdgeIIT IITian mentor discussing concepts and strategy with student"
                     fill
                     className="object-cover object-center"
                     sizes="(max-width: 1024px) 100vw, 450px"

@@ -4,8 +4,8 @@ import { Shield, ArrowLeft, Lock, FileText, Phone, CheckCircle2 } from "lucide-r
 import ScoreGradeLogo from "@/components/ScoreGradeLogo";
 
 export const metadata = {
-  title: "Privacy Policy — ScoreGrade",
-  description: "ScoreGrade Privacy Policy regarding student information, test data, and user privacy.",
+  title: "Privacy Policy — EdgeIIT",
+  description: "EdgeIIT Privacy Policy regarding student information, test data, and user privacy.",
 };
 
 export default function PrivacyPolicyPage() {
@@ -44,7 +44,7 @@ export default function PrivacyPolicyPage() {
               Last Updated: October 2026 &middot; Draft Version for Public Review
             </p>
             <div className="pt-2 text-xs sm:text-sm text-[#202124]/90 leading-relaxed border-t border-[#315C96]/15">
-              ScoreGrade (&ldquo;ScoreGrade&rdquo;, &ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;us&rdquo;) is committed to protecting the privacy and personal data of students, parents, and visitors. This Privacy Policy describes how we collect, handle, store, and safeguard information when you use our website, program inquiry features, test series, and student portal.
+              EdgeIIT (&ldquo;EdgeIIT&rdquo;, &ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;us&rdquo;) is committed to protecting the privacy and personal data of students, parents, and visitors. This Privacy Policy describes how we collect, handle, store, and safeguard information when you use our website, program inquiry features, test series, and student portal.
             </div>
           </div>
 
@@ -125,7 +125,7 @@ export default function PrivacyPolicyPage() {
                 <span className="text-[#315C96]">4.</span> Information Sharing Policy
               </h2>
               <p>
-                <strong className="text-[#173F7A]">ScoreGrade does not sell, rent, or trade student personal data to third-party marketers or advertisers under any circumstances.</strong>
+                <strong className="text-[#173F7A]">EdgeIIT does not sell, rent, or trade student personal data to third-party marketers or advertisers under any circumstances.</strong>
               </p>
               <p>
                 Information is only shared under the following limited conditions:
@@ -133,7 +133,7 @@ export default function PrivacyPolicyPage() {
               <ul className="list-disc pl-5 space-y-1.5 text-[#202124]/80">
                 <li>With infrastructure service providers (such as hosting and database vendors) under strict confidentiality agreements.</li>
                 <li>When required by applicable legal statutes, court orders, or governmental directives.</li>
-                <li>To protect the safety, security, and intellectual property rights of ScoreGrade and our community.</li>
+                <li>To protect the safety, security, and intellectual property rights of EdgeIIT and our community.</li>
               </ul>
             </section>
 
@@ -183,7 +183,7 @@ export default function PrivacyPolicyPage() {
               className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#173F7A] hover:bg-[#315C96] text-white font-semibold text-xs sm:text-sm transition-colors shadow-sm"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Return to ScoreGrade Homepage</span>
+              <span>Return to EdgeIIT Homepage</span>
             </Link>
           </div>
 
@@ -193,7 +193,7 @@ export default function PrivacyPolicyPage() {
       {/* Simplified Footer */}
       <footer className="bg-[#0C1E38] text-slate-400 py-6 border-t border-[#315C96]/30 text-center text-xs">
         <div className="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <span>&copy; {new Date().getFullYear()} ScoreGrade. All rights reserved.</span>
+          <span>&copy; {new Date().getFullYear()} EdgeIIT. All rights reserved.</span>
           <div className="flex items-center gap-4">
             <Link href="/privacy-policy" className="text-white hover:underline">Privacy Policy</Link>
             <Link href="/terms-and-conditions" className="hover:text-white transition-colors">Terms & Conditions</Link>

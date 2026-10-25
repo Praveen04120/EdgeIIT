@@ -66,8 +66,8 @@ export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
                 </Link>
               </li>
               <li>
-                <Link href="/#why-scoregrade" className="hover:text-[#E5CBA9] transition-colors">
-                  Why ScoreGrade
+                <Link href="/#why-edgeiit" className="hover:text-[#E5CBA9] transition-colors">
+                  Why EdgeIIT
                 </Link>
               </li>
               <li>
@@ -212,7 +212,7 @@ export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
         {/* Bottom Legal Bar with Direct Page Links */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
           <div>
-            &copy; {new Date().getFullYear()} ScoreGrade. All rights reserved.
+            &copy; {new Date().getFullYear()} EdgeIIT. All rights reserved.
           </div>
 
           <div className="flex items-center gap-6">

@@ -8,12 +8,12 @@ export default function FaqSection() {
 
   const faqs = [
     {
-      q: "What is ScoreGrade?",
-      a: "ScoreGrade is an education and exam-preparation platform focused on JEE and NEET. Its core offering is structured 1-on-1 academic mentorship and study planning from experienced IITian mentors, combined with full-syllabus mock test series and chapter-wise visual mind maps.",
+      q: "What is EdgeIIT?",
+      a: "EdgeIIT is an education and exam-preparation platform focused on JEE and NEET. Its core offering is structured 1-on-1 academic mentorship and study planning from experienced IITian mentors, combined with full-syllabus mock test series and chapter-wise visual mind maps.",
     },
     {
       q: "Which programs are available?",
-      a: "ScoreGrade offers batch-based programs for both JEE and NEET, across Class 11, Class 12, and Dropper batches. Each is tailored to the specific syllabus scope and exam requirements of that stage.",
+      a: "EdgeIIT offers batch-based programs for both JEE and NEET, across Class 11, Class 12, and Dropper batches. Each is tailored to the specific syllabus scope and exam requirements of that stage.",
     },
     {
       q: "How does mentorship from an IITian work?",
@@ -45,7 +45,7 @@ export default function FaqSection() {
     },
     {
       q: "Can I create an account without enrolling?",
-      a: "Not at this time. ScoreGrade operates through verified student enrollments to ensure that test series, personalized analytics, and mentor sessions are properly scheduled and supported.",
+      a: "Not at this time. EdgeIIT operates through verified student enrollments to ensure that test series, personalized analytics, and mentor sessions are properly scheduled and supported.",
     },
   ];
 
@@ -66,7 +66,7 @@ export default function FaqSection() {
             Frequently Asked Questions
           </h2>
           <p className="text-sm sm:text-base text-[#202124] leading-relaxed font-normal">
-            Everything you need to know about ScoreGrade programs, mentorship from IITians, test windows, and free counselling.
+            Everything you need to know about EdgeIIT programs, mentorship from IITians, test windows, and free counselling.
           </p>
         </div>
 

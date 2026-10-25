@@ -8,11 +8,11 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "ScoreGrade — Structured JEE & NEET Exam Preparation & Mentorship",
+  title: "EdgeIIT — Structured JEE & NEET Exam Preparation & Mentorship",
   description:
     "Prepare for JEE and NEET with structured full-syllabus mock tests, chapter-wise visual mind maps, and 100+ hours with an IITian every month.",
   keywords: [
-    "ScoreGrade",
+    "EdgeIIT",
     "JEE Preparation",
     "NEET Preparation",
     "IIT JEE Mock Tests",

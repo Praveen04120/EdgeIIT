@@ -21,7 +21,7 @@ export default function AboutSection() {
             <div className="w-16 h-1 bg-[#173F7A] rounded-full" />
             
             <p className="text-sm sm:text-base md:text-lg text-[#202124] leading-relaxed font-normal">
-              ScoreGrade was created to help students navigate competitive-exam preparation
+              EdgeIIT was created to help students navigate competitive-exam preparation
               through structured practice, visual revision resources, and grounded 1-on-1 mentor guidance.
             </p>
 
@@ -32,7 +32,7 @@ export default function AboutSection() {
             </p>
 
             <p className="text-xs sm:text-sm md:text-base text-[#202124]/85 leading-relaxed">
-              ScoreGrade connects these needs through full-syllabus mock assessments, curated
+              EdgeIIT connects these needs through full-syllabus mock assessments, curated
               chapter-wise mind maps, and a student-centered support model led by experienced IITian mentors.
             </p>
 
@@ -91,7 +91,7 @@ export default function AboutSection() {
               </div>
 
               <div className="p-4 rounded-xl bg-[#F1E4D2]/60 border border-[#315C96]/20 text-xs text-[#202124]/85 leading-relaxed">
-                ScoreGrade is actively expanding its mentorship network and mock test series for JEE and NEET aspirants across India.
+                EdgeIIT is actively expanding its mentorship network and mock test series for JEE and NEET aspirants across India.
               </div>
             </div>
           </div>

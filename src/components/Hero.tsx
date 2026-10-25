@@ -113,7 +113,7 @@ export default function Hero({ onExplorePrograms, onTalkToTeam }: HeroProps) {
               <div className="relative w-full h-full rounded-full overflow-hidden shadow-2xl border-4 border-[#FFFDF9] bg-[#E5CBA9]/30">
                 <Image
                   src="/images/hero-student.jpg"
-                  alt="Student preparing for JEE and NEET with ScoreGrade"
+                  alt="Student preparing for JEE and NEET with EdgeIIT"
                   fill
                   className="object-cover object-center"
                   sizes="(max-width: 640px) 240px, (max-width: 1024px) 340px, 400px"

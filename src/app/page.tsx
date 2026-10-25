@@ -77,7 +77,7 @@ export default function Home() {
         {/* SECTION I — Mentorship and student support */}
         <MentorshipSection />
 
-        {/* SECTION J — Why ScoreGrade */}
+        {/* SECTION J — Why EdgeIIT */}
         <WhyScoreGrade />
 
         {/* SECTION K — How It Works */}
@@ -89,7 +89,7 @@ export default function Home() {
         {/* SECTION M — Student and parent perspective */}
         <PerspectiveSection />
 
-        {/* SECTION N — About ScoreGrade */}
+        {/* SECTION N — About EdgeIIT */}
         <AboutSection />
 
         {/* SECTION O — FAQ accordion */}
