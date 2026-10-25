@@ -30,14 +30,14 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { label: "Overview", href: ADMIN_BASE, icon: LayoutDashboard, phase: "Phase 1" },
-  { label: "Students & Access", href: `${ADMIN_BASE}/students`, icon: Users, phase: "Phase 2" },
-  { label: "Courses & Batches", href: `${ADMIN_BASE}/courses`, icon: GraduationCap, phase: "Phase 2" },
-  { label: "Tests & Question Bank", href: `${ADMIN_BASE}/tests`, icon: FileQuestion, phase: "Phase 2" },
-  { label: "Mind Maps & Sheets", href: `${ADMIN_BASE}/mind-maps`, icon: BrainCircuit, phase: "Phase 2" },
-  { label: "Resource Assignments", href: `${ADMIN_BASE}/resources`, icon: FolderTree, phase: "Phase 2" },
-  { label: "Counselling Links", href: `${ADMIN_BASE}/counselling`, icon: CalendarCheck, phase: "Phase 2" },
-  { label: "Settings", href: `${ADMIN_BASE}/settings`, icon: Settings, phase: "Phase 1" },
+  { label: "Overview", href: ADMIN_BASE, icon: LayoutDashboard },
+  { label: "Students & Access", href: `${ADMIN_BASE}/students`, icon: Users },
+  { label: "Courses & Batches", href: `${ADMIN_BASE}/courses`, icon: GraduationCap },
+  { label: "Tests & Question Bank", href: `${ADMIN_BASE}/tests`, icon: FileQuestion },
+  { label: "Mind Maps & Sheets", href: `${ADMIN_BASE}/mind-maps`, icon: BrainCircuit },
+  { label: "Resource Assignments", href: `${ADMIN_BASE}/resources`, icon: FolderTree },
+  { label: "Counselling Links", href: `${ADMIN_BASE}/counselling`, icon: CalendarCheck },
+  { label: "Settings", href: `${ADMIN_BASE}/settings`, icon: Settings },
 ];
 
 export default function AdminSidebar() {

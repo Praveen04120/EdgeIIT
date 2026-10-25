@@ -1,0 +1,203 @@
+import { NextRequest, NextResponse } from "next/server";
+import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
+import { getSupabaseServerClient } from "@/lib/supabaseServer";
+
+function isValidDriveUrl(url: string): boolean {
+  if (!url || typeof url !== "string") return false;
+  try {
+    const parsed = new URL(url.trim());
+    return (
+      parsed.hostname === "drive.google.com" ||
+      parsed.hostname === "docs.google.com" ||
+      parsed.hostname.endsWith(".google.com")
+    );
+  } catch {
+    return false;
+  }
+}
+
+export async function GET(request: NextRequest) {
+  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
+  if (!verifyAdminSessionToken(token)) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
+  const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json({ success: false, error: "Database not configured" }, { status: 500 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const folderId = searchParams.get("folder_id")?.trim();
+  const resourceType = searchParams.get("resource_type")?.trim();
+  const examCategory = searchParams.get("exam_category")?.trim();
+  const subject = searchParams.get("subject")?.trim();
+
+  try {
+    let query = supabase
+      .from("study_resources")
+      .select(
+        `
+        id,
+        folder_id,
+        title,
+        resource_type,
+        google_drive_url,
+        exam_category,
+        subject,
+        chapter,
+        description,
+        display_order,
+        is_active,
+        created_at,
+        resource_folders (
+          id,
+          name
+        )
+      `
+      )
+      .order("created_at", { ascending: false });
+
+    if (folderId) query = query.eq("folder_id", folderId);
+    if (resourceType) query = query.eq("resource_type", resourceType);
+    if (examCategory) query = query.eq("exam_category", examCategory);
+    if (subject) query = query.eq("subject", subject);
+
+    const { data: resources, error } = await query;
+
+    if (error) {
+      return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    }
+
+    return NextResponse.json({ success: true, resources: resources || [] });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Internal error";
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
+  if (!verifyAdminSessionToken(token)) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
+  const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json({ success: false, error: "Database not configured" }, { status: 500 });
+  }
+
+  try {
+    const body = await request.json();
+    const title = String(body.title || "").trim();
+    const resourceType = String(body.resourceType || "MIND_MAP").toUpperCase();
+    const googleDriveUrl = String(body.googleDriveUrl || "").trim();
+    const examCategory = String(body.examCategory || "JEE").toUpperCase();
+    const subject = String(body.subject || "").trim();
+    const chapter = String(body.chapter || "").trim();
+    const folderId = body.folderId || null;
+    const description = String(body.description || "").trim();
+
+    if (!title) {
+      return NextResponse.json({ success: false, error: "Resource title is required" }, { status: 400 });
+    }
+
+    if (!googleDriveUrl) {
+      return NextResponse.json({ success: false, error: "Google Drive URL is required" }, { status: 400 });
+    }
+
+    if (!isValidDriveUrl(googleDriveUrl)) {
+      return NextResponse.json(
+        { success: false, error: "Please enter a valid Google Drive URL (e.g. drive.google.com/...)" },
+        { status: 400 }
+      );
+    }
+
+    if (!subject || !chapter) {
+      return NextResponse.json({ success: false, error: "Subject and Chapter are required" }, { status: 400 });
+    }
+
+    const { data: newResource, error } = await supabase
+      .from("study_resources")
+      .insert({
+        folder_id: folderId,
+        title,
+        resource_type: resourceType,
+        google_drive_url: googleDriveUrl,
+        exam_category: examCategory,
+        subject,
+        chapter,
+        description: description || null,
+        is_active: true,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+    }
+
+    await supabase.from("admin_audit_logs").insert({
+      action: "CREATE_RESOURCE",
+      entity_type: "study_resources",
+      entity_id: newResource.id,
+      details: { title, resource_type: resourceType, subject, chapter },
+    });
+
+    return NextResponse.json({ success: true, resource: newResource });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to add resource";
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}
+
+export async function PUT(request: NextRequest) {
+  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
+  if (!verifyAdminSessionToken(token)) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
+  const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json({ success: false, error: "Database not configured" }, { status: 500 });
+  }
+
+  try {
+    const body = await request.json();
+    const id = body.id;
+    if (!id) {
+      return NextResponse.json({ success: false, error: "Resource ID required" }, { status: 400 });
+    }
+
+    const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (body.title) updates.title = body.title.trim();
+    if (body.resource_type) updates.resource_type = body.resource_type;
+    if (body.google_drive_url) {
+      if (!isValidDriveUrl(body.google_drive_url)) {
+        return NextResponse.json({ success: false, error: "Invalid Google Drive URL" }, { status: 400 });
+      }
+      updates.google_drive_url = body.google_drive_url.trim();
+    }
+    if (body.subject) updates.subject = body.subject.trim();
+    if (body.chapter) updates.chapter = body.chapter.trim();
+    if (body.folder_id !== undefined) updates.folder_id = body.folder_id;
+    if (body.description !== undefined) updates.description = body.description.trim();
+    if (body.is_active !== undefined) updates.is_active = Boolean(body.is_active);
+
+    const { data: updatedResource, error } = await supabase
+      .from("study_resources")
+      .update(updates)
+      .eq("id", id)
+      .select()
+      .single();
+
+    if (error) {
+      return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+    }
+
+    return NextResponse.json({ success: true, resource: updatedResource });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to update resource";
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}

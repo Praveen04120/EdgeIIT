@@ -1,0 +1,274 @@
+import { NextRequest, NextResponse } from "next/server";
+import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
+import { getSupabaseServerClient } from "@/lib/supabaseServer";
+
+export async function GET(request: NextRequest) {
+  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
+  if (!verifyAdminSessionToken(token)) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
+  const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json({ success: false, error: "Database not configured" }, { status: 500 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const folderId = searchParams.get("folder_id")?.trim();
+  const examType = searchParams.get("exam_type")?.trim();
+  const status = searchParams.get("status")?.trim();
+
+  try {
+    let query = supabase
+      .from("tests")
+      .select(
+        `
+        id,
+        folder_id,
+        title,
+        description,
+        instructions,
+        exam_type,
+        duration_minutes,
+        total_marks,
+        default_positive_marks,
+        default_negative_marks,
+        status,
+        is_published,
+        created_at,
+        test_folders (
+          id,
+          name,
+          exam_category
+        ),
+        test_questions (
+          id
+        )
+      `
+      )
+      .order("created_at", { ascending: false });
+
+    if (folderId) query = query.eq("folder_id", folderId);
+    if (examType) query = query.eq("exam_type", examType);
+    if (status) query = query.eq("status", status);
+
+    const { data: tests, error } = await query;
+
+    if (error) {
+      return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    }
+
+    const formatted = (tests || []).map((t) => ({
+      ...t,
+      question_count: t.test_questions?.length || 0,
+    }));
+
+    return NextResponse.json({ success: true, tests: formatted });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Internal error";
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
+  if (!verifyAdminSessionToken(token)) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
+  const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json({ success: false, error: "Database not configured" }, { status: 500 });
+  }
+
+  try {
+    const body = await request.json();
+    const title = String(body.title || "").trim();
+    const folderId = body.folderId || null;
+    const examType = String(body.examType || "JEE").toUpperCase();
+    const durationMinutes = parseInt(body.durationMinutes, 10) || 180;
+    const totalMarks = parseInt(body.totalMarks, 10) || 300;
+    const positiveMarks = parseFloat(body.positiveMarks) || 4.0;
+    const negativeMarks = parseFloat(body.negativeMarks) || 1.0;
+    const description = String(body.description || "").trim();
+    const instructions = String(body.instructions || "").trim();
+
+    if (!title) {
+      return NextResponse.json({ success: false, error: "Test title is required" }, { status: 400 });
+    }
+
+    const { data: newTest, error } = await supabase
+      .from("tests")
+      .insert({
+        folder_id: folderId,
+        title,
+        exam_type: examType,
+        duration_minutes: durationMinutes,
+        total_marks: totalMarks,
+        default_positive_marks: positiveMarks,
+        default_negative_marks: negativeMarks,
+        description: description || null,
+        instructions: instructions || null,
+        status: "draft",
+        is_published: false,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+    }
+
+    await supabase.from("admin_audit_logs").insert({
+      action: "CREATE_TEST",
+      entity_type: "tests",
+      entity_id: newTest.id,
+      details: { title, exam_type: examType, duration_minutes: durationMinutes },
+    });
+
+    return NextResponse.json({ success: true, test: newTest });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to create test";
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}
+
+export async function PUT(request: NextRequest) {
+  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
+  if (!verifyAdminSessionToken(token)) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
+  const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json({ success: false, error: "Database not configured" }, { status: 500 });
+  }
+
+  try {
+    const body = await request.json();
+    const id = body.id;
+    if (!id) {
+      return NextResponse.json({ success: false, error: "Test ID required" }, { status: 400 });
+    }
+
+    const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+
+    // If publishing, perform strict validation:
+    if (body.status === "published") {
+      // 1. Must have at least 1 question
+      const { data: testQuestions, error: tqError } = await supabase
+        .from("test_questions")
+        .select(
+          `
+          id,
+          question_order,
+          questions (
+            id,
+            question_type,
+            question_text,
+            question_image_url,
+            correct_numerical_value,
+            question_options (
+              id,
+              is_correct
+            )
+          )
+        `
+        )
+        .eq("test_id", id);
+
+      if (tqError || !testQuestions || testQuestions.length === 0) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Cannot publish test: This test has no questions. Please add questions before publishing.",
+          },
+          { status: 400 }
+        );
+      }
+
+      // 2. Validate every question has valid content and correct answer
+      for (const tq of testQuestions) {
+        const q = tq.questions as unknown as {
+          id: string;
+          question_type: string;
+          question_text?: string;
+          question_image_url?: string;
+          correct_numerical_value?: number | null;
+          question_options?: Array<{ is_correct: boolean }>;
+        } | null;
+
+        if (!q) {
+          return NextResponse.json(
+            { success: false, error: `Question #${tq.question_order} reference is missing.` },
+            { status: 400 }
+          );
+        }
+
+        if (!q.question_text && !q.question_image_url) {
+          return NextResponse.json(
+            { success: false, error: `Question #${tq.question_order} has neither text nor an image.` },
+            { status: 400 }
+          );
+        }
+
+        if (q.question_type === "MCQ_SINGLE") {
+          const hasCorrect = q.question_options?.some((opt) => opt.is_correct);
+          if (!hasCorrect) {
+            return NextResponse.json(
+              {
+                success: false,
+                error: `Question #${tq.question_order} (MCQ) does not have a designated correct option.`,
+              },
+              { status: 400 }
+            );
+          }
+        } else if (q.question_type === "NUMERICAL") {
+          if (q.correct_numerical_value === null || q.correct_numerical_value === undefined) {
+            return NextResponse.json(
+              {
+                success: false,
+                error: `Question #${tq.question_order} (Numerical) has no correct answer value specified.`,
+              },
+              { status: 400 }
+            );
+          }
+        }
+      }
+
+      updates.status = "published";
+      updates.is_published = true;
+    } else if (body.status) {
+      updates.status = body.status;
+      if (body.status === "draft" || body.status === "archived") {
+        updates.is_published = false;
+      }
+    }
+
+    if (body.title) updates.title = body.title.trim();
+    if (body.exam_type) updates.exam_type = body.exam_type;
+    if (body.duration_minutes !== undefined) updates.duration_minutes = parseInt(body.duration_minutes, 10);
+    if (body.total_marks !== undefined) updates.total_marks = parseInt(body.total_marks, 10);
+    if (body.default_positive_marks !== undefined) updates.default_positive_marks = parseFloat(body.default_positive_marks);
+    if (body.default_negative_marks !== undefined) updates.default_negative_marks = parseFloat(body.default_negative_marks);
+    if (body.folder_id !== undefined) updates.folder_id = body.folder_id;
+    if (body.description !== undefined) updates.description = body.description.trim();
+    if (body.instructions !== undefined) updates.instructions = body.instructions.trim();
+
+    const { data: updatedTest, error: updateError } = await supabase
+      .from("tests")
+      .update(updates)
+      .eq("id", id)
+      .select()
+      .single();
+
+    if (updateError) {
+      return NextResponse.json({ success: false, error: updateError.message }, { status: 400 });
+    }
+
+    return NextResponse.json({ success: true, test: updatedTest, message: "Test updated successfully." });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to update test";
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}

@@ -87,52 +87,58 @@ export default function AdminOverview() {
       icon: Users,
       color: "border-blue-200 bg-blue-50/50 text-[#173F7A]",
       iconBg: "bg-blue-100 text-[#173F7A]",
-      phase: "Phase 1 / 2",
+      link: "/AB/BC/CD/admin/students",
+      status: "Active",
     },
     {
-      title: "Active Student Accounts",
+      title: "Active Accounts",
       value: stats.activeStudents,
-      subtext: "Eligible for CBT & mentorship",
+      subtext: "Eligible for CBT & materials",
       icon: UserCheck,
       color: "border-emerald-200 bg-emerald-50/50 text-emerald-800",
       iconBg: "bg-emerald-100 text-emerald-700",
-      phase: "Phase 1 / 2",
+      link: "/AB/BC/CD/admin/students",
+      status: "Active",
     },
     {
       title: "Courses & Batches",
       value: `${stats.totalCourses} / ${stats.totalBatches}`,
-      subtext: "Active JEE & NEET programs",
+      subtext: "Configured JEE & NEET cohorts",
       icon: GraduationCap,
       color: "border-amber-200 bg-amber-50/50 text-amber-900",
       iconBg: "bg-amber-100 text-amber-800",
-      phase: "Phase 1 Schema",
+      link: "/AB/BC/CD/admin/courses",
+      status: "Active",
     },
     {
-      title: "Tests Created",
+      title: "Tests Configured",
       value: stats.totalTests,
-      subtext: "Phase 2 Question Bank & CBT",
+      subtext: "CBT tests in Question Bank",
       icon: FileQuestion,
       color: "border-purple-200 bg-purple-50/50 text-purple-900",
       iconBg: "bg-purple-100 text-purple-800",
-      phase: "Coming in Phase 2",
+      link: "/AB/BC/CD/admin/tests",
+      status: "Active",
     },
     {
-      title: "Resources Available",
+      title: "Study Resources",
       value: stats.totalResources,
-      subtext: "Mind maps & formula sheets",
+      subtext: "Google Drive mind maps & sheets",
       icon: BrainCircuit,
       color: "border-indigo-200 bg-indigo-50/50 text-indigo-900",
       iconBg: "bg-indigo-100 text-indigo-800",
-      phase: "Coming in Phase 2",
+      link: "/AB/BC/CD/admin/mind-maps",
+      status: "Active",
     },
     {
-      title: "Upcoming Counselling",
-      value: stats.upcomingCounselling,
-      subtext: "Scheduled 1-on-1 IITian sessions",
+      title: "Counselling Cohorts",
+      value: stats.totalBatches,
+      subtext: "Batch Calendly links configured",
       icon: CalendarCheck,
       color: "border-teal-200 bg-teal-50/50 text-teal-900",
       iconBg: "bg-teal-100 text-teal-800",
-      phase: "Phase 1 Schema",
+      link: "/AB/BC/CD/admin/counselling",
+      status: "Active",
     },
   ];
 
@@ -143,13 +149,13 @@ export default function AdminOverview() {
         <div>
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#173F7A]">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span>Admin Management System — Phase 1</span>
+            <span>Admin Management Suite — Phase 2 Live</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#202124] tracking-tight mt-1">
             Dashboard Overview
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Real-time management metrics, database status, and operational controls.
+            Real-time management metrics, Supabase relational sync, and academic administration.
           </p>
         </div>
 
@@ -226,13 +232,14 @@ export default function AdminOverview() {
         {statCards.map((card, idx) => {
           const Icon = card.icon;
           return (
-            <div
+            <Link
               key={idx}
-              className={`p-5 rounded-2xl border shadow-xs bg-white flex flex-col justify-between hover:shadow-md transition-shadow relative overflow-hidden`}
+              href={card.link}
+              className={`p-5 rounded-2xl border shadow-xs bg-white flex flex-col justify-between hover:shadow-md hover:border-[#173F7A]/40 transition-all relative overflow-hidden group`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500 group-hover:text-[#173F7A] transition-colors">
                     {card.title}
                   </span>
                   <div className="text-3xl font-extrabold text-[#202124] tracking-tight">
@@ -240,18 +247,18 @@ export default function AdminOverview() {
                   </div>
                 </div>
 
-                <div className={`p-3 rounded-xl ${card.iconBg}`}>
+                <div className={`p-3 rounded-xl ${card.iconBg} group-hover:scale-105 transition-transform`}>
                   <Icon className="w-5 h-5" />
                 </div>
               </div>
 
               <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
                 <span className="text-slate-500 font-medium">{card.subtext}</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                  {card.phase}
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
+                  {card.status}
                 </span>
               </div>
-            </div>
+            </Link>
           );
         })}
       </div>
@@ -291,35 +298,35 @@ export default function AdminOverview() {
           </ul>
         </div>
 
-        {/* Phase 2 Coming Next */}
+        {/* Phase 2 Complete Card */}
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-blue-700 uppercase tracking-wider bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">
-              Roadmap
+            <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+              Active & Deployed
             </span>
             <span className="text-xs text-slate-400 font-semibold">Phase 2</span>
           </div>
 
           <h3 className="text-base font-bold text-[#173F7A]">
-            Academic & Management Tools
+            Academic & Management Suite
           </h3>
 
           <ul className="space-y-2 text-xs text-slate-600">
             <li className="flex items-center gap-2">
-              <Layers className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
-              <span>Student ID & password credential issuing</span>
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+              <span>Student ID & scrypt password generator</span>
             </li>
             <li className="flex items-center gap-2">
-              <Layers className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
               <span>Manual payment verification & batch assignments</span>
             </li>
             <li className="flex items-center gap-2">
-              <Layers className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
-              <span>Question bank creation (JEE & NEET formats)</span>
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+              <span>CBT test folders, MCQs & Numerical questions</span>
             </li>
             <li className="flex items-center gap-2">
-              <Layers className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
-              <span>Google Drive mind map folder linking</span>
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+              <span>Google Drive mind map links & Calendly routing</span>
             </li>
           </ul>
         </div>

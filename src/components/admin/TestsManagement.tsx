@@ -1,0 +1,1666 @@
+"use client";
+
+import React, { useState, useEffect, useCallback } from "react";
+import {
+  FileQuestion,
+  FolderPlus,
+  Plus,
+  Search,
+  Filter,
+  CheckCircle2,
+  AlertCircle,
+  Archive,
+  RefreshCw,
+  Folder,
+  Layers,
+  Clock,
+  Award,
+  Upload,
+  Image as ImageIcon,
+  Check,
+  Send,
+  Eye,
+  Trash2,
+  GraduationCap,
+  Users,
+  Share2,
+} from "lucide-react";
+
+interface TestFolder {
+  id: string;
+  name: string;
+  description?: string;
+  exam_category: string;
+  test_count: number;
+}
+
+interface TestItem {
+  id: string;
+  folder_id?: string;
+  title: string;
+  description?: string;
+  instructions?: string;
+  exam_type: "JEE" | "NEET";
+  duration_minutes: number;
+  total_marks: number;
+  default_positive_marks: number;
+  default_negative_marks: number;
+  status: "draft" | "published" | "archived";
+  is_published: boolean;
+  question_count: number;
+  created_at: string;
+  test_folders?: { id: string; name: string };
+}
+
+interface QuestionOption {
+  id?: string;
+  letter: string;
+  text: string;
+  imageUrl?: string;
+  isCorrect: boolean;
+}
+
+interface QuestionItem {
+  id: string;
+  subject: string;
+  chapter: string;
+  question_type: "MCQ_SINGLE" | "NUMERICAL";
+  question_text?: string;
+  question_image_url?: string;
+  correct_numerical_value?: number;
+  numerical_tolerance?: number;
+  detailed_solution_text?: string;
+  detailed_solution_image_url?: string;
+  difficulty_level: string;
+  is_active: boolean;
+  question_options?: {
+    id: string;
+    option_letter: string;
+    option_text?: string;
+    option_image_url?: string;
+    is_correct: boolean;
+  }[];
+}
+
+interface TestAssignmentItem {
+  id: string;
+  assignment_type: "FOLDER" | "TEST";
+  target_type: "BATCH" | "STUDENT";
+  status: "active" | "revoked";
+  assigned_at: string;
+  tests?: { title: string; exam_type: string };
+  test_folders?: { name: string };
+  batches?: { name: string };
+  students?: { full_name: string; student_id: string };
+}
+
+interface BatchOption {
+  id: string;
+  name: string;
+}
+
+interface StudentOption {
+  id: string;
+  student_id: string;
+  full_name: string;
+}
+
+export default function TestsManagement() {
+  const [activeTab, setActiveTab] = useState<"tests" | "bank" | "folders" | "assignments">("tests");
+  const [tests, setTests] = useState<TestItem[]>([]);
+  const [folders, setFolders] = useState<TestFolder[]>([]);
+  const [questions, setQuestions] = useState<QuestionItem[]>([]);
+  const [assignments, setAssignments] = useState<TestAssignmentItem[]>([]);
+  const [batches, setBatches] = useState<BatchOption[]>([]);
+  const [students, setStudents] = useState<StudentOption[]>([]);
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  // Filters
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedExam, setSelectedExam] = useState("all");
+  const [selectedSubject, setSelectedSubject] = useState("all");
+
+  // Modals
+  const [showTestModal, setShowTestModal] = useState(false);
+  const [showFolderModal, setShowFolderModal] = useState(false);
+  const [showQuestionModal, setShowQuestionModal] = useState(false);
+  const [showAssignModal, setShowAssignModal] = useState(false);
+  const [selectedTestForQuestions, setSelectedTestForQuestions] = useState<TestItem | null>(null);
+  const [viewQuestionsModal, setViewQuestionsModal] = useState(false);
+  const [testQuestionsList, setTestQuestionsList] = useState<any[]>([]);
+
+  // Test form
+  const [testForm, setTestForm] = useState({
+    title: "",
+    folderId: "",
+    examType: "JEE",
+    durationMinutes: 180,
+    totalMarks: 300,
+    positiveMarks: 4.0,
+    negativeMarks: 1.0,
+    description: "",
+    instructions: "Standard NTA marking scheme applies. Negative marking for incorrect MCQs.",
+  });
+
+  // Folder form
+  const [folderForm, setFolderForm] = useState({
+    name: "",
+    examCategory: "JEE",
+    description: "",
+  });
+
+  // Question form
+  const [questionForm, setQuestionForm] = useState({
+    subject: "Physics",
+    chapter: "",
+    questionType: "MCQ_SINGLE" as "MCQ_SINGLE" | "NUMERICAL",
+    questionText: "",
+    questionImageUrl: "",
+    difficultyLevel: "medium",
+    correctNumericalValue: "",
+    numericalTolerance: "0",
+    solutionText: "",
+    solutionImageUrl: "",
+    targetTestId: "",
+    options: [
+      { letter: "A", text: "", imageUrl: "", isCorrect: true },
+      { letter: "B", text: "", imageUrl: "", isCorrect: false },
+      { letter: "C", text: "", imageUrl: "", isCorrect: false },
+      { letter: "D", text: "", imageUrl: "", isCorrect: false },
+    ],
+  });
+
+  // Assignment form
+  const [assignForm, setAssignForm] = useState({
+    assignmentType: "TEST" as "FOLDER" | "TEST",
+    targetType: "BATCH" as "BATCH" | "STUDENT",
+    testId: "",
+    folderId: "",
+    batchId: "",
+    studentIds: [] as string[],
+    notes: "",
+  });
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+
+  const fetchData = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const [tRes, fRes, qRes, aRes, bRes, sRes] = await Promise.all([
+        fetch("/api/admin/tests"),
+        fetch("/api/admin/tests/folders"),
+        fetch("/api/admin/questions"),
+        fetch("/api/admin/tests/assignments"),
+        fetch("/api/admin/batches"),
+        fetch("/api/admin/students?limit=200"),
+      ]);
+
+      const tData = await tRes.json();
+      const fData = await fRes.json();
+      const qData = await qRes.json();
+      const aData = await aRes.json();
+      const bData = await bRes.json();
+      const sData = await sRes.json();
+
+      if (tData.success) setTests(tData.tests);
+      if (fData.success) setFolders(fData.folders);
+      if (qData.success) setQuestions(qData.questions);
+      if (aData.success) setAssignments(aData.assignments);
+      if (bData.success) setBatches(bData.batches);
+      if (sData.success) setStudents(sData.students);
+    } catch {
+      setError("Failed to fetch test data from server");
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  // Image Upload Handler
+  const handleUploadFile = async (
+    file: File,
+    target: "question" | "solution" | number
+  ) => {
+    setUploadingImage(true);
+    setError(null);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await fetch("/api/admin/upload-image", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        if (target === "question") {
+          setQuestionForm((prev) => ({ ...prev, questionImageUrl: data.url }));
+        } else if (target === "solution") {
+          setQuestionForm((prev) => ({ ...prev, solutionImageUrl: data.url }));
+        } else if (typeof target === "number") {
+          // option index
+          setQuestionForm((prev) => {
+            const newOpts = [...prev.options];
+            newOpts[target].imageUrl = data.url;
+            return { ...prev, options: newOpts };
+          });
+        }
+        setSuccessMessage("Image uploaded successfully!");
+      } else {
+        setError(data.error);
+      }
+    } catch {
+      setError("Image upload failed");
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  // Create Test
+  const handleCreateTest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/tests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(testForm),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSuccessMessage(`Test "${testForm.title}" created successfully as draft.`);
+        setShowTestModal(false);
+        setTestForm({
+          title: "",
+          folderId: "",
+          examType: "JEE",
+          durationMinutes: 180,
+          totalMarks: 300,
+          positiveMarks: 4.0,
+          negativeMarks: 1.0,
+          description: "",
+          instructions: "Standard NTA marking scheme applies.",
+        });
+        fetchData();
+      } else {
+        setError(data.error);
+      }
+    } catch {
+      setError("Failed to save test");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Publish / Unpublish Test (strictly validated server-side)
+  const handleTogglePublish = async (test: TestItem) => {
+    const newStatus = test.status === "published" ? "draft" : "published";
+    try {
+      const res = await fetch("/api/admin/tests", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: test.id, status: newStatus }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSuccessMessage(
+          newStatus === "published"
+            ? `Test "${test.title}" is now PUBLISHED and available for assignments!`
+            : `Test returned to DRAFT.`
+        );
+        fetchData();
+      } else {
+        setError(data.error);
+      }
+    } catch {
+      setError("Failed to change test status");
+    }
+  };
+
+  // Create Question
+  const handleCreateQuestion = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setError(null);
+
+    if (!questionForm.questionText && !questionForm.questionImageUrl) {
+      setError("Question must have either text or an uploaded image.");
+      setIsSubmitting(false);
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/admin/questions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          subject: questionForm.subject,
+          chapter: questionForm.chapter,
+          questionType: questionForm.questionType,
+          questionText: questionForm.questionText,
+          questionImageUrl: questionForm.questionImageUrl,
+          difficultyLevel: questionForm.difficultyLevel,
+          correctNumericalValue: questionForm.correctNumericalValue,
+          numericalTolerance: questionForm.numericalTolerance,
+          solutionText: questionForm.solutionText,
+          solutionImageUrl: questionForm.solutionImageUrl,
+          testId: questionForm.targetTestId || null,
+          options: questionForm.options,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSuccessMessage(data.message || "Question created!");
+        setShowQuestionModal(false);
+        setQuestionForm({
+          subject: "Physics",
+          chapter: "",
+          questionType: "MCQ_SINGLE",
+          questionText: "",
+          questionImageUrl: "",
+          difficultyLevel: "medium",
+          correctNumericalValue: "",
+          numericalTolerance: "0",
+          solutionText: "",
+          solutionImageUrl: "",
+          targetTestId: "",
+          options: [
+            { letter: "A", text: "", imageUrl: "", isCorrect: true },
+            { letter: "B", text: "", imageUrl: "", isCorrect: false },
+            { letter: "C", text: "", imageUrl: "", isCorrect: false },
+            { letter: "D", text: "", imageUrl: "", isCorrect: false },
+          ],
+        });
+        fetchData();
+        if (selectedTestForQuestions) {
+          openTestQuestions(selectedTestForQuestions);
+        }
+      } else {
+        setError(data.error);
+      }
+    } catch {
+      setError("Failed to create question");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // View questions in a specific test
+  const openTestQuestions = async (test: TestItem) => {
+    setSelectedTestForQuestions(test);
+    setViewQuestionsModal(true);
+    try {
+      const res = await fetch(`/api/admin/questions?test_id=${test.id}`);
+      const data = await res.json();
+      if (data.success) {
+        setTestQuestionsList(data.questions);
+      }
+    } catch {
+      setError("Failed to load test questions");
+    }
+  };
+
+  // Remove question from test
+  const handleRemoveQuestionFromTest = async (testQuestionId: string) => {
+    try {
+      const res = await fetch(
+        `/api/admin/questions?test_question_id=${testQuestionId}`,
+        { method: "DELETE" }
+      );
+      const data = await res.json();
+      if (data.success) {
+        setSuccessMessage("Question removed from test.");
+        if (selectedTestForQuestions) {
+          openTestQuestions(selectedTestForQuestions);
+        }
+        fetchData();
+      }
+    } catch {
+      setError("Failed to remove question");
+    }
+  };
+
+  // Create Folder
+  const handleCreateFolder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/tests/folders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(folderForm),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSuccessMessage(`Test folder "${folderForm.name}" created!`);
+        setShowFolderModal(false);
+        setFolderForm({ name: "", examCategory: "JEE", description: "" });
+        fetchData();
+      } else {
+        setError(data.error);
+      }
+    } catch {
+      setError("Failed to create test folder");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Create Assignment
+  const handleCreateAssignment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/tests/assignments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(assignForm),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSuccessMessage(data.message || "Test successfully assigned!");
+        setShowAssignModal(false);
+        fetchData();
+      } else {
+        setError(data.error);
+      }
+    } catch {
+      setError("Failed to assign test");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Filtered
+  const filteredTests = tests.filter((t) => {
+    const matchSearch = t.title.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchExam = selectedExam === "all" || t.exam_type === selectedExam;
+    return matchSearch && matchExam;
+  });
+
+  const filteredQuestions = questions.filter((q) => {
+    const matchSearch =
+      (q.question_text && q.question_text.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      q.chapter.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchSubject = selectedSubject === "all" || q.subject === selectedSubject;
+    return matchSearch && matchSubject;
+  });
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/40 pb-5">
+        <div>
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-500 text-xs font-semibold mb-2">
+            <FileQuestion className="w-3.5 h-3.5" />
+            Computer Based Test (CBT) Authoring
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            Tests & Question Bank
+          </h1>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            Configure JEE & NEET tests, author MCQs and numerical questions, upload diagrams, and manage assignments.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => {
+              setQuestionForm((prev) => ({ ...prev, targetTestId: "" }));
+              setShowQuestionModal(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-border/80 bg-card hover:bg-muted/50 text-foreground transition-all shadow-sm"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Add Question
+          </button>
+          <button
+            onClick={() => setShowFolderModal(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-border/80 bg-card hover:bg-muted/50 text-foreground transition-all shadow-sm"
+          >
+            <FolderPlus className="w-3.5 h-3.5" />
+            New Folder
+          </button>
+          <button
+            onClick={() => setShowTestModal(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-all shadow-md shadow-primary/20"
+          >
+            <Plus className="w-4 h-4" />
+            Create Test
+          </button>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex items-center gap-2 border-b border-border/40 overflow-x-auto">
+        <button
+          onClick={() => setActiveTab("tests")}
+          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 whitespace-nowrap transition-colors ${
+            activeTab === "tests"
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Award className="w-4 h-4" />
+          Configured Tests ({tests.length})
+        </button>
+        <button
+          onClick={() => setActiveTab("bank")}
+          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 whitespace-nowrap transition-colors ${
+            activeTab === "bank"
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <FileQuestion className="w-4 h-4" />
+          Question Bank ({questions.length})
+        </button>
+        <button
+          onClick={() => setActiveTab("folders")}
+          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 whitespace-nowrap transition-colors ${
+            activeTab === "folders"
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Folder className="w-4 h-4" />
+          Test Folders ({folders.length})
+        </button>
+        <button
+          onClick={() => setActiveTab("assignments")}
+          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 whitespace-nowrap transition-colors ${
+            activeTab === "assignments"
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Share2 className="w-4 h-4" />
+          Test Assignments ({assignments.length})
+        </button>
+      </div>
+
+      {/* Notifications */}
+      {error && (
+        <div className="flex items-center justify-between p-3.5 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-sm">
+          <div className="flex items-center gap-2.5">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button onClick={() => setError(null)} className="text-xs hover:underline">
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {successMessage && (
+        <div className="flex items-center justify-between p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-sm">
+          <div className="flex items-center gap-2.5">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{successMessage}</span>
+          </div>
+          <button onClick={() => setSuccessMessage(null)} className="text-xs hover:underline">
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Filter toolbar */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 rounded-2xl bg-card border border-border/60 shadow-sm">
+        <div className="relative w-full sm:w-72">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={`Search in ${activeTab}...`}
+            className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl bg-muted/40 border border-border/50 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          {activeTab === "tests" && (
+            <select
+              value={selectedExam}
+              onChange={(e) => setSelectedExam(e.target.value)}
+              className="px-2.5 py-1.5 text-xs rounded-xl bg-muted/40 border border-border/50 text-foreground focus:outline-none"
+            >
+              <option value="all">All Exam Formats</option>
+              <option value="JEE">JEE (Main/Adv)</option>
+              <option value="NEET">NEET</option>
+            </select>
+          )}
+
+          {activeTab === "bank" && (
+            <select
+              value={selectedSubject}
+              onChange={(e) => setSelectedSubject(e.target.value)}
+              className="px-2.5 py-1.5 text-xs rounded-xl bg-muted/40 border border-border/50 text-foreground focus:outline-none"
+            >
+              <option value="all">All Subjects</option>
+              <option value="Physics">Physics</option>
+              <option value="Chemistry">Chemistry</option>
+              <option value="Mathematics">Mathematics</option>
+              <option value="Biology">Biology</option>
+            </select>
+          )}
+
+          <button
+            onClick={fetchData}
+            title="Refresh"
+            className="p-1.5 rounded-xl border border-border/50 bg-card hover:bg-muted/50 text-muted-foreground transition-colors"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
+          </button>
+        </div>
+      </div>
+
+      {/* Tab 1: Tests */}
+      {isLoading ? (
+        <div className="flex flex-col items-center justify-center py-16 text-center text-muted-foreground">
+          <RefreshCw className="w-7 h-7 animate-spin text-primary mb-3" />
+          <p className="text-sm font-medium">Loading test records from Supabase...</p>
+        </div>
+      ) : activeTab === "tests" ? (
+        filteredTests.length === 0 ? (
+          <div className="p-12 text-center rounded-2xl border border-dashed border-border/70 bg-card/40">
+            <Award className="w-10 h-10 mx-auto text-muted-foreground/50 mb-3" />
+            <h3 className="text-base font-semibold text-foreground">No tests created yet</h3>
+            <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
+              Create your first JEE or NEET test, configure the positive/negative marking rules, and attach questions.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredTests.map((test) => (
+              <div
+                key={test.id}
+                className="p-5 rounded-2xl border border-border/60 bg-card hover:border-border transition-all shadow-sm flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                        test.exam_type === "JEE"
+                          ? "bg-amber-500/10 text-amber-500 border border-amber-500/20"
+                          : "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
+                      }`}
+                    >
+                      {test.exam_type} Format
+                    </span>
+
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                        test.status === "published"
+                          ? "bg-emerald-500/10 text-emerald-500"
+                          : "bg-amber-500/10 text-amber-500"
+                      }`}
+                    >
+                      {test.status === "published" ? "Published" : "Draft"}
+                    </span>
+                  </div>
+
+                  <h3 className="text-base font-bold text-foreground line-clamp-1">
+                    {test.title}
+                  </h3>
+
+                  {test.test_folders && (
+                    <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5">
+                      <Folder className="w-3 h-3 text-muted-foreground/70" />
+                      <span>{test.test_folders.name}</span>
+                    </p>
+                  )}
+
+                  <div className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-border/40 text-xs">
+                    <div>
+                      <span className="text-[10px] uppercase text-muted-foreground block font-medium">
+                        Duration
+                      </span>
+                      <span className="font-semibold text-foreground flex items-center gap-1 mt-0.5">
+                        <Clock className="w-3 h-3 text-muted-foreground" />
+                        {test.duration_minutes}m
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className="text-[10px] uppercase text-muted-foreground block font-medium">
+                        Total Marks
+                      </span>
+                      <span className="font-semibold text-foreground mt-0.5 block">
+                        {test.total_marks} pts
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className="text-[10px] uppercase text-muted-foreground block font-medium">
+                        Questions
+                      </span>
+                      <span className="font-semibold text-foreground mt-0.5 block">
+                        {test.question_count} Qs
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 p-2 rounded-xl bg-muted/30 text-[11px] text-muted-foreground flex items-center justify-between">
+                    <span>
+                      Marking:{" "}
+                      <strong className="text-emerald-500">+{test.default_positive_marks}</strong> /{" "}
+                      <strong className="text-destructive">-{test.default_negative_marks}</strong>
+                    </span>
+                    <span>No negative for unattempted</span>
+                  </div>
+                </div>
+
+                <div className="mt-4 pt-3 border-t border-border/40 flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    onClick={() => openTestQuestions(test)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    Manage Questions ({test.question_count})
+                  </button>
+
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => {
+                        setAssignForm({
+                          assignmentType: "TEST",
+                          targetType: "BATCH",
+                          testId: test.id,
+                          folderId: "",
+                          batchId: batches[0]?.id || "",
+                          studentIds: [],
+                          notes: "",
+                        });
+                        setShowAssignModal(true);
+                      }}
+                      className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors text-xs"
+                      title="Assign Test"
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                    </button>
+
+                    <button
+                      onClick={() => handleTogglePublish(test)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                        test.status === "published"
+                          ? "bg-amber-500/10 text-amber-500 hover:bg-amber-500/20"
+                          : "bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20"
+                      }`}
+                      title={
+                        test.status === "published"
+                          ? "Unpublish test"
+                          : "Publish test (strict validation applied)"
+                      }
+                    >
+                      {test.status === "published" ? "Unpublish" : "Publish Test"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      ) : activeTab === "bank" ? (
+        /* Tab 2: Question Bank */
+        filteredTests.length === 0 ? null : (
+          <div className="space-y-4">
+            {filteredQuestions.length === 0 ? (
+              <div className="p-12 text-center rounded-2xl border border-dashed border-border/70 bg-card/40">
+                <FileQuestion className="w-10 h-10 mx-auto text-muted-foreground/50 mb-3" />
+                <h3 className="text-base font-semibold text-foreground">No questions found</h3>
+                <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
+                  Click &ldquo;Add Question&rdquo; to author MCQs or Numerical questions with formulas and diagrams.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {filteredQuestions.map((q, idx) => (
+                  <div
+                    key={q.id}
+                    className="p-5 rounded-2xl border border-border/60 bg-card hover:border-border transition-all shadow-sm space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-lg bg-muted text-foreground">
+                          Q#{idx + 1}
+                        </span>
+                        <span className="text-xs font-semibold text-foreground">
+                          {q.subject} • {q.chapter}
+                        </span>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-primary/10 text-primary">
+                        {q.question_type === "MCQ_SINGLE" ? "MCQ" : "Numerical"}
+                      </span>
+                    </div>
+
+                    {q.question_text && (
+                      <p className="text-xs text-foreground font-medium whitespace-pre-wrap">
+                        {q.question_text}
+                      </p>
+                    )}
+
+                    {q.question_image_url && (
+                      <div className="rounded-xl overflow-hidden border border-border/50 max-h-48 bg-muted/20 p-2">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={q.question_image_url}
+                          alt="Question Diagram"
+                          className="max-h-44 object-contain mx-auto"
+                        />
+                      </div>
+                    )}
+
+                    {/* Options if MCQ */}
+                    {q.question_type === "MCQ_SINGLE" && q.question_options && (
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        {q.question_options.map((opt) => (
+                          <div
+                            key={opt.id}
+                            className={`p-2 rounded-xl border text-[11px] flex items-center justify-between ${
+                              opt.is_correct
+                                ? "border-emerald-500/50 bg-emerald-500/10 font-bold text-emerald-500"
+                                : "border-border/50 bg-muted/20 text-muted-foreground"
+                            }`}
+                          >
+                            <span className="truncate">
+                              {opt.option_letter}. {opt.option_text || "[Diagram Option]"}
+                            </span>
+                            {opt.is_correct && <Check className="w-3.5 h-3.5 shrink-0" />}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Numerical answer */}
+                    {q.question_type === "NUMERICAL" && (
+                      <div className="p-2 rounded-xl bg-muted/30 text-xs flex items-center justify-between">
+                        <span className="text-muted-foreground">Correct Numerical Value:</span>
+                        <span className="font-mono font-bold text-foreground">
+                          {q.correct_numerical_value} (±{q.numerical_tolerance})
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Solution */}
+                    {q.detailed_solution_text && (
+                      <div className="p-2.5 rounded-xl bg-blue-500/5 border border-blue-500/15 text-[11px] text-muted-foreground">
+                        <strong className="text-foreground block mb-0.5">Solution:</strong>
+                        {q.detailed_solution_text}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )
+      ) : activeTab === "folders" ? (
+        /* Tab 3: Folders */
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {folders.map((f) => (
+            <div
+              key={f.id}
+              className="p-5 rounded-2xl border border-border/60 bg-card hover:border-border transition-all shadow-sm flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-500/10 text-amber-500">
+                    {f.exam_category}
+                  </span>
+                  <Folder className="w-4 h-4 text-muted-foreground/60" />
+                </div>
+                <h3 className="text-base font-bold text-foreground">{f.name}</h3>
+                {f.description && (
+                  <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
+                    {f.description}
+                  </p>
+                )}
+                <div className="mt-4 pt-3 border-t border-border/40 text-xs text-muted-foreground flex items-center justify-between">
+                  <span>Tests inside:</span>
+                  <span className="font-semibold text-foreground">{f.test_count} Tests</span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        /* Tab 4: Assignments */
+        assignments.length === 0 ? (
+          <div className="p-12 text-center rounded-2xl border border-dashed border-border/70 bg-card/40">
+            <Share2 className="w-10 h-10 mx-auto text-muted-foreground/50 mb-3" />
+            <h3 className="text-base font-semibold text-foreground">No test assignments</h3>
+            <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
+              Assign tests to cohorts or specific students from the Tests view.
+            </p>
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-border/60 bg-card overflow-hidden shadow-sm">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-muted/30 border-b border-border/50 text-muted-foreground font-semibold">
+                <tr>
+                  <th className="py-3 px-4">Test Series</th>
+                  <th className="py-3 px-4">Assigned Target</th>
+                  <th className="py-3 px-4">Scope</th>
+                  <th className="py-3 px-4">Date</th>
+                  <th className="py-3 px-4">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/40">
+                {assignments.map((a) => (
+                  <tr key={a.id} className="hover:bg-muted/20">
+                    <td className="py-3 px-4 font-semibold text-foreground">
+                      {a.assignment_type === "FOLDER"
+                        ? a.test_folders?.name
+                        : a.tests?.title}
+                    </td>
+                    <td className="py-3 px-4 text-foreground">
+                      {a.target_type === "BATCH"
+                        ? a.batches?.name
+                        : a.students?.full_name}
+                    </td>
+                    <td className="py-3 px-4 uppercase text-[10px] font-semibold text-muted-foreground">
+                      {a.target_type}
+                    </td>
+                    <td className="py-3 px-4 text-muted-foreground">
+                      {new Date(a.assigned_at).toLocaleDateString()}
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-500">
+                        {a.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      )}
+
+      {/* Modal: Create Test */}
+      {showTestModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-card border border-border shadow-2xl p-6">
+            <h2 className="text-lg font-bold text-foreground">Create New Test</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Set exam structure, duration, and default positive/negative marking rules.
+            </p>
+
+            <form onSubmit={handleCreateTest} className="mt-4 space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-foreground mb-1">
+                  Test Title *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={testForm.title}
+                  onChange={(e) => setTestForm({ ...testForm, title: e.target.value })}
+                  placeholder="e.g. JEE Main Mock Test 01 — Full Syllabus"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-foreground mb-1">
+                    Exam Format *
+                  </label>
+                  <select
+                    value={testForm.examType}
+                    onChange={(e) =>
+                      setTestForm({ ...testForm, examType: e.target.value as "JEE" | "NEET" })
+                    }
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  >
+                    <option value="JEE">JEE (Main / Advanced)</option>
+                    <option value="NEET">NEET (Medical)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-foreground mb-1">
+                    Test Folder
+                  </label>
+                  <select
+                    value={testForm.folderId}
+                    onChange={(e) => setTestForm({ ...testForm, folderId: e.target.value })}
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  >
+                    <option value="">(No folder / General)</option>
+                    {folders.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-foreground mb-1">
+                    Duration (Minutes) *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min={15}
+                    max={360}
+                    value={testForm.durationMinutes}
+                    onChange={(e) =>
+                      setTestForm({ ...testForm, durationMinutes: parseInt(e.target.value, 10) })
+                    }
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-foreground mb-1">
+                    Total Marks *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    value={testForm.totalMarks}
+                    onChange={(e) =>
+                      setTestForm({ ...testForm, totalMarks: parseInt(e.target.value, 10) })
+                    }
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                </div>
+              </div>
+
+              {/* Marking configuration */}
+              <div className="p-3 rounded-xl bg-muted/30 border border-border/50">
+                <p className="text-xs font-bold text-foreground mb-2">Marking Scheme (Configurable)</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] text-muted-foreground mb-1">
+                      Positive Marks (Correct)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      value={testForm.positiveMarks}
+                      onChange={(e) =>
+                        setTestForm({ ...testForm, positiveMarks: parseFloat(e.target.value) })
+                      }
+                      className="w-full px-3 py-1.5 text-xs rounded-lg bg-card border border-border/60 text-foreground font-semibold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-muted-foreground mb-1">
+                      Negative Marks (Incorrect)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.25"
+                      value={testForm.negativeMarks}
+                      onChange={(e) =>
+                        setTestForm({ ...testForm, negativeMarks: parseFloat(e.target.value) })
+                      }
+                      className="w-full px-3 py-1.5 text-xs rounded-lg bg-card border border-border/60 text-foreground font-semibold"
+                    />
+                  </div>
+                </div>
+                <span className="text-[10px] text-muted-foreground mt-1.5 block">
+                  Unanswered questions receive 0 marks automatically without penalty.
+                </span>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-foreground mb-1">
+                  Instructions
+                </label>
+                <textarea
+                  rows={2}
+                  value={testForm.instructions}
+                  onChange={(e) => setTestForm({ ...testForm, instructions: e.target.value })}
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-border/40">
+                <button
+                  type="button"
+                  onClick={() => setShowTestModal(false)}
+                  className="px-3.5 py-2 text-xs font-medium rounded-xl border border-border/70 hover:bg-muted/40 text-foreground transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 text-xs font-semibold rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm disabled:opacity-50"
+                >
+                  {isSubmitting ? "Creating..." : "Create Test (Draft)"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Add Question (MCQ / Numerical with Image upload) */}
+      {showQuestionModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-2xl rounded-2xl bg-card border border-border shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
+            <h2 className="text-lg font-bold text-foreground">Author Question</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Support text or diagram-based equations for JEE/NEET questions with full solution explanations.
+            </p>
+
+            <form onSubmit={handleCreateQuestion} className="mt-4 space-y-4">
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-foreground mb-1">Subject *</label>
+                  <select
+                    value={questionForm.subject}
+                    onChange={(e) => setQuestionForm({ ...questionForm, subject: e.target.value })}
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  >
+                    <option value="Physics">Physics</option>
+                    <option value="Chemistry">Chemistry</option>
+                    <option value="Mathematics">Mathematics</option>
+                    <option value="Biology">Biology</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-foreground mb-1">Chapter *</label>
+                  <input
+                    type="text"
+                    required
+                    value={questionForm.chapter}
+                    onChange={(e) => setQuestionForm({ ...questionForm, chapter: e.target.value })}
+                    placeholder="e.g. Thermodynamics"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-foreground mb-1">
+                    Question Type *
+                  </label>
+                  <select
+                    value={questionForm.questionType}
+                    onChange={(e) =>
+                      setQuestionForm({
+                        ...questionForm,
+                        questionType: e.target.value as "MCQ_SINGLE" | "NUMERICAL",
+                      })
+                    }
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  >
+                    <option value="MCQ_SINGLE">Single-Correct MCQ</option>
+                    <option value="NUMERICAL">Numerical / Integer</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Attach directly to test? */}
+              <div>
+                <label className="block text-xs font-semibold text-foreground mb-1">
+                  Attach Directly to Test (Optional)
+                </label>
+                <select
+                  value={questionForm.targetTestId}
+                  onChange={(e) => setQuestionForm({ ...questionForm, targetTestId: e.target.value })}
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                >
+                  <option value="">(Save to Question Bank Only)</option>
+                  {tests.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.title} ({t.exam_type})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Question Text */}
+              <div>
+                <label className="block text-xs font-semibold text-foreground mb-1">
+                  Question Text (Supports equations or markdown)
+                </label>
+                <textarea
+                  rows={3}
+                  value={questionForm.questionText}
+                  onChange={(e) =>
+                    setQuestionForm({ ...questionForm, questionText: e.target.value })
+                  }
+                  placeholder="Enter problem statement here... (or leave empty if question is diagram-only)"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+
+              {/* Question Image Upload */}
+              <div className="p-3 rounded-xl bg-muted/30 border border-border/50">
+                <label className="block text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
+                  <ImageIcon className="w-3.5 h-3.5 text-primary" />
+                  Question Diagram / Equation Image (Optional)
+                </label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                    disabled={uploadingImage}
+                    onChange={(e) => {
+                      if (e.target.files && e.target.files[0]) {
+                        handleUploadFile(e.target.files[0], "question");
+                      }
+                    }}
+                    className="text-xs text-muted-foreground file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
+                  />
+                  {uploadingImage && (
+                    <span className="text-xs text-primary animate-pulse">Uploading...</span>
+                  )}
+                </div>
+                {questionForm.questionImageUrl && (
+                  <div className="mt-2 p-2 rounded-lg bg-card border border-border/40 inline-flex items-center gap-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={questionForm.questionImageUrl}
+                      alt="Question Preview"
+                      className="h-14 w-auto object-contain rounded"
+                    />
+                    <span className="text-[10px] text-emerald-500 font-semibold">Image Attached</span>
+                  </div>
+                )}
+              </div>
+
+              {/* MCQ Options vs Numerical Answer */}
+              {questionForm.questionType === "MCQ_SINGLE" ? (
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold text-foreground">
+                    Multiple Choice Options (Select radio for Correct Answer) *
+                  </label>
+                  {questionForm.options.map((opt, idx) => (
+                    <div
+                      key={opt.letter}
+                      className={`flex items-center gap-2 p-2 rounded-xl border transition-all ${
+                        opt.isCorrect
+                          ? "border-emerald-500 bg-emerald-500/10"
+                          : "border-border/60 bg-muted/20"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="correct_option"
+                        checked={opt.isCorrect}
+                        onChange={() => {
+                          setQuestionForm((prev) => ({
+                            ...prev,
+                            options: prev.options.map((o, i) => ({
+                              ...o,
+                              isCorrect: i === idx,
+                            })),
+                          }));
+                        }}
+                        className="w-4 h-4 text-emerald-500"
+                      />
+                      <span className="font-bold text-xs w-4">{opt.letter}</span>
+                      <input
+                        type="text"
+                        value={opt.text}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setQuestionForm((prev) => {
+                            const newOpts = [...prev.options];
+                            newOpts[idx].text = val;
+                            return { ...prev, options: newOpts };
+                          });
+                        }}
+                        placeholder={`Option ${opt.letter} content`}
+                        className="flex-1 px-3 py-1.5 text-xs rounded-lg bg-card border border-border/50 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                      />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-3 rounded-xl bg-muted/30 border border-border/50 grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-foreground mb-1">
+                      Correct Numerical Value *
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      required
+                      value={questionForm.correctNumericalValue}
+                      onChange={(e) =>
+                        setQuestionForm({
+                          ...questionForm,
+                          correctNumericalValue: e.target.value,
+                        })
+                      }
+                      placeholder="e.g. 24.5 or -3"
+                      className="w-full px-3 py-1.5 text-xs rounded-lg bg-card border border-border/50 text-foreground font-mono focus:outline-none focus:ring-1 focus:ring-primary"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-foreground mb-1">
+                      Acceptable Tolerance (±)
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      value={questionForm.numericalTolerance}
+                      onChange={(e) =>
+                        setQuestionForm({
+                          ...questionForm,
+                          numericalTolerance: e.target.value,
+                        })
+                      }
+                      placeholder="0"
+                      className="w-full px-3 py-1.5 text-xs rounded-lg bg-card border border-border/50 text-foreground font-mono focus:outline-none focus:ring-1 focus:ring-primary"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Solution text */}
+              <div>
+                <label className="block text-xs font-semibold text-foreground mb-1">
+                  Detailed Solution & Step-by-Step Explanation
+                </label>
+                <textarea
+                  rows={2}
+                  value={questionForm.solutionText}
+                  onChange={(e) =>
+                    setQuestionForm({ ...questionForm, solutionText: e.target.value })
+                  }
+                  placeholder="Explain formula, derivation, or common student pitfalls..."
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+
+              {/* Solution Image Upload */}
+              <div className="p-3 rounded-xl bg-muted/30 border border-border/50">
+                <label className="block text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
+                  <Upload className="w-3.5 h-3.5 text-primary" />
+                  Solution Diagram / Handwritten Steps Image
+                </label>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  disabled={uploadingImage}
+                  onChange={(e) => {
+                    if (e.target.files && e.target.files[0]) {
+                      handleUploadFile(e.target.files[0], "solution");
+                    }
+                  }}
+                  className="text-xs text-muted-foreground file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
+                />
+                {questionForm.solutionImageUrl && (
+                  <div className="mt-2 p-2 rounded-lg bg-card border border-border/40 inline-flex items-center gap-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={questionForm.solutionImageUrl}
+                      alt="Solution Preview"
+                      className="h-14 w-auto object-contain rounded"
+                    />
+                    <span className="text-[10px] text-emerald-500 font-semibold">Solution Image Attached</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-border/40">
+                <button
+                  type="button"
+                  onClick={() => setShowQuestionModal(false)}
+                  className="px-3.5 py-2 text-xs font-medium rounded-xl border border-border/70 hover:bg-muted/40 text-foreground transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting || uploadingImage}
+                  className="px-4 py-2 text-xs font-semibold rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm disabled:opacity-50"
+                >
+                  {isSubmitting ? "Saving..." : "Save Question"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: View & Manage Questions inside a specific Test */}
+      {viewQuestionsModal && selectedTestForQuestions && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-3xl rounded-2xl bg-card border border-border shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-border/40 pb-3">
+              <div>
+                <h2 className="text-lg font-bold text-foreground">
+                  Questions in &ldquo;{selectedTestForQuestions.title}&rdquo;
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Total Questions: {testQuestionsList.length} • Format: {selectedTestForQuestions.exam_type}
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  setQuestionForm((prev) => ({
+                    ...prev,
+                    targetTestId: selectedTestForQuestions.id,
+                  }));
+                  setShowQuestionModal(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-primary text-primary-foreground"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add Question to Test
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-3">
+              {testQuestionsList.length === 0 ? (
+                <div className="p-8 text-center rounded-xl border border-dashed border-border/70 text-muted-foreground text-xs">
+                  No questions attached to this test yet. Click &ldquo;Add Question to Test&rdquo; above.
+                </div>
+              ) : (
+                testQuestionsList.map((tq, idx) => {
+                  const q = tq.questions;
+                  return (
+                    <div
+                      key={tq.id}
+                      className="p-3.5 rounded-xl border border-border/60 bg-muted/20 flex items-start justify-between gap-3 text-xs"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-foreground font-mono">
+                            #{idx + 1}
+                          </span>
+                          <span className="font-semibold text-primary">
+                            {q?.subject} • {q?.chapter}
+                          </span>
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-muted text-muted-foreground uppercase">
+                            {q?.question_type === "MCQ_SINGLE" ? "MCQ" : "Numerical"}
+                          </span>
+                        </div>
+                        <p className="text-foreground">{q?.question_text || "[Image-based problem]"}</p>
+                        {q?.question_image_url && (
+                          <div className="p-1 max-w-xs">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={q.question_image_url}
+                              alt="diagram"
+                              className="max-h-24 rounded border border-border/50"
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      <button
+                        onClick={() => handleRemoveQuestionFromTest(tq.id)}
+                        className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                        title="Remove from test"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="flex items-center justify-end pt-4 border-t border-border/40 mt-4">
+              <button
+                onClick={() => setViewQuestionsModal(false)}
+                className="px-4 py-2 text-xs font-semibold rounded-xl border border-border hover:bg-muted/40 text-foreground"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Create Folder */}
+      {showFolderModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-card border border-border shadow-2xl p-6">
+            <h2 className="text-lg font-bold text-foreground">Create Test Folder</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Organize multiple tests for batch distribution.
+            </p>
+
+            <form onSubmit={handleCreateFolder} className="mt-4 space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-foreground mb-1">
+                  Folder Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={folderForm.name}
+                  onChange={(e) => setFolderForm({ ...folderForm, name: e.target.value })}
+                  placeholder="e.g. JEE Class 11 — Part Test Series"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-foreground mb-1">
+                  Exam Category *
+                </label>
+                <select
+                  value={folderForm.examCategory}
+                  onChange={(e) => setFolderForm({ ...folderForm, examCategory: e.target.value })}
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                >
+                  <option value="JEE">JEE</option>
+                  <option value="NEET">NEET</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-foreground mb-1">
+                  Description
+                </label>
+                <textarea
+                  rows={2}
+                  value={folderForm.description}
+                  onChange={(e) => setFolderForm({ ...folderForm, description: e.target.value })}
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-border/40">
+                <button
+                  type="button"
+                  onClick={() => setShowFolderModal(false)}
+                  className="px-3.5 py-2 text-xs font-medium rounded-xl border border-border/70 hover:bg-muted/40 text-foreground"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 text-xs font-semibold rounded-xl bg-primary text-primary-foreground hover:bg-primary/90"
+                >
+                  {isSubmitting ? "Saving..." : "Create Folder"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Test Assignment */}
+      {showAssignModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-card border border-border shadow-2xl p-6">
+            <h2 className="text-lg font-bold text-foreground">Assign Test / Series</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Unlock CBT tests for cohorts or individual students.
+            </p>
+
+            <form onSubmit={handleCreateAssignment} className="mt-4 space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-foreground mb-1">
+                  Target Batch *
+                </label>
+                <select
+                  required
+                  value={assignForm.batchId}
+                  onChange={(e) => setAssignForm({ ...assignForm, batchId: e.target.value })}
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                >
+                  {batches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-foreground mb-1">
+                  Assignment Notes
+                </label>
+                <input
+                  type="text"
+                  value={assignForm.notes}
+                  onChange={(e) => setAssignForm({ ...assignForm, notes: e.target.value })}
+                  placeholder="e.g. Scheduled for Sunday 9 AM"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-border/40">
+                <button
+                  type="button"
+                  onClick={() => setShowAssignModal(false)}
+                  className="px-3.5 py-2 text-xs font-medium rounded-xl border border-border/70 hover:bg-muted/40 text-foreground"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 text-xs font-semibold rounded-xl bg-primary text-primary-foreground hover:bg-primary/90"
+                >
+                  {isSubmitting ? "Assigning..." : "Confirm Assignment"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

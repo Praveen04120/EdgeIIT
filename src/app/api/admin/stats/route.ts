@@ -19,8 +19,8 @@ export async function GET(request: NextRequest) {
   let activeStudents = 0;
   let totalCourses = 0;
   let totalBatches = 0;
-  const totalTests = 0; // Phase 2/3 Feature
-  const totalResources = 0; // Phase 2/3 Feature
+  let totalTests = 0;
+  let totalResources = 0;
   let upcomingCounselling = 0;
 
   const dbConfigured = isSupabaseConfigured();
@@ -64,6 +64,22 @@ export async function GET(request: NextRequest) {
           .select("*", { count: "exact", head: true });
         if (!bErr && typeof batchesCount === "number") {
           totalBatches = batchesCount;
+        }
+
+        // Query genuine tests count
+        const { count: testsCount, error: tErr } = await supabase
+          .from("tests")
+          .select("*", { count: "exact", head: true });
+        if (!tErr && typeof testsCount === "number") {
+          totalTests = testsCount;
+        }
+
+        // Query genuine study resources count
+        const { count: resCount, error: rErr } = await supabase
+          .from("study_resources")
+          .select("*", { count: "exact", head: true });
+        if (!rErr && typeof resCount === "number") {
+          totalResources = resCount;
         }
 
         // Query genuine upcoming counselling sessions
