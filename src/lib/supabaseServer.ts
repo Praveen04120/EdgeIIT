@@ -14,17 +14,28 @@ export function isSupabaseConfigured(): boolean {
   return Boolean(url && key && url.trim() !== "" && key.trim() !== "");
 }
 
+function cleanSupabaseUrl(url: string): string {
+  let cleaned = url.trim();
+  // Strip trailing /rest/v1/ or /rest/v1 if provided
+  cleaned = cleaned.replace(/\/rest\/v1\/?$/, "");
+  // Strip trailing slash
+  cleaned = cleaned.replace(/\/+$/, "");
+  return cleaned;
+}
+
 export function getSupabaseServerClient(): SupabaseClient | null {
   if (cachedClient) {
     return cachedClient;
   }
 
-  const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const rawUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-  if (!supabaseUrl || !supabaseServiceKey || supabaseUrl.trim() === "" || supabaseServiceKey.trim() === "") {
+  if (!rawUrl || !supabaseServiceKey || rawUrl.trim() === "" || supabaseServiceKey.trim() === "") {
     return null;
   }
+
+  const supabaseUrl = cleanSupabaseUrl(rawUrl);
 
   try {
     cachedClient = createClient(supabaseUrl, supabaseServiceKey, {
