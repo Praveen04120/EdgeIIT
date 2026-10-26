@@ -15,7 +15,7 @@ export default function StudentPortalRootPage() {
       setLoading(true);
       const res = await fetch("/api/student/session");
       const data = await res.json();
-      if (data.authenticated && data.student) {
+      if ((data.authenticated || data.success) && data.student) {
         setStudent(data.student);
       } else {
         setStudent(null);
@@ -31,6 +31,13 @@ export default function StudentPortalRootPage() {
     checkSession();
   }, []);
 
+  const handleLoginSuccess = (studentData?: any) => {
+    if (studentData) {
+      setStudent(studentData);
+    }
+    checkSession();
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-[#FFFDF9] flex items-center justify-center">
@@ -41,7 +48,7 @@ export default function StudentPortalRootPage() {
 
   // If unauthenticated, show dedicated student login gate
   if (!student) {
-    return <StudentLoginGate onLoginSuccess={checkSession} />;
+    return <StudentLoginGate onLoginSuccess={handleLoginSuccess} />;
   }
 
   // If authenticated, show full student portal layout

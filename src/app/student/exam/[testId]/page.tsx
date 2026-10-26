@@ -42,7 +42,7 @@ export default function StudentExamPage({ params }: ExamPageProps) {
         const sessionRes = await fetch("/api/student/session");
         const sessionData = await sessionRes.json();
 
-        if (!sessionData.authenticated || !sessionData.student) {
+        if (!sessionData?.student || (!sessionData.authenticated && !sessionData.success)) {
           router.replace("/student");
           return;
         }

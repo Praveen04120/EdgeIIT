@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Lock, ShieldCheck, AlertCircle, Phone, ArrowLeft, KeyRound, User } from "lucide-react";
 
 interface StudentLoginGateProps {
-  onLoginSuccess?: () => void;
+  onLoginSuccess?: (student?: any) => void;
 }
 
 export default function StudentLoginGate({ onLoginSuccess }: StudentLoginGateProps) {
@@ -38,7 +38,7 @@ export default function StudentLoginGate({ onLoginSuccess }: StudentLoginGatePro
       const data = await res.json();
       if (data.success) {
         if (onLoginSuccess) {
-          onLoginSuccess();
+          onLoginSuccess(data.student);
         } else {
           window.location.reload();
         }

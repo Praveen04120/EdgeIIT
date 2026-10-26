@@ -17,7 +17,7 @@ export default function StudentFormulaSheetsPage() {
       try {
         const res = await fetch("/api/student/session");
         const data = await res.json();
-        if (!data.authenticated || !data.student) {
+        if (!data?.student || (!data.authenticated && !data.success)) {
           router.replace("/student");
           return;
         }

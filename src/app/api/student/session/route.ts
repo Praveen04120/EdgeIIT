@@ -6,13 +6,14 @@ export async function GET(request: NextRequest) {
 
   if (!student) {
     return NextResponse.json(
-      { success: false, error: "Unauthorized student session" },
+      { success: false, authenticated: false, error: "Unauthorized student session" },
       { status: 401 }
     );
   }
 
   return NextResponse.json({
     success: true,
+    authenticated: true,
     student: {
       id: student.id,
       studentId: student.student_id,
@@ -32,3 +33,4 @@ export async function GET(request: NextRequest) {
     },
   });
 }
+

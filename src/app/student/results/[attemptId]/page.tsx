@@ -34,7 +34,7 @@ export default function StudentResultPage({ params }: ResultPageProps) {
         // 1. Session check
         const sRes = await fetch("/api/student/session");
         const sData = await sRes.json();
-        if (!sData.authenticated || !sData.student) {
+        if (!sData?.student || (!sData.authenticated && !sData.success)) {
           router.replace("/student");
           return;
         }
