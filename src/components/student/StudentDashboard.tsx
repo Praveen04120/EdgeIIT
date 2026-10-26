@@ -96,7 +96,7 @@ export default function StudentDashboard({ student }: StudentDashboardProps) {
               <Sparkles className="w-3.5 h-3.5" />
               <span>EdgeIIT Candidate Portal</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight text-white !text-white">
               Welcome back, {student.fullName}!
             </h1>
             <p className="text-xs sm:text-sm text-white/80 max-w-xl leading-relaxed">

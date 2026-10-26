@@ -101,9 +101,9 @@ export default function AdminOverview() {
       status: "Active",
     },
     {
-      title: "Courses & Batches",
-      value: `${stats.totalCourses} / ${stats.totalBatches}`,
-      subtext: "Configured JEE & NEET cohorts",
+      title: "Batches",
+      value: stats.totalBatches,
+      subtext: "Configured student cohorts",
       icon: GraduationCap,
       color: "border-amber-200 bg-amber-50/50 text-amber-900",
       iconBg: "bg-amber-100 text-amber-800",
@@ -149,7 +149,7 @@ export default function AdminOverview() {
         <div>
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#173F7A]">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span>Admin Management Suite — Phase 2 Live</span>
+            <span>Admin Management Suite — Live Relational Sync</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#202124] tracking-tight mt-1">
             Dashboard Overview
@@ -261,108 +261,6 @@ export default function AdminOverview() {
             </Link>
           );
         })}
-      </div>
-
-      {/* Phase Roadmap & Readiness Overview */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        {/* Phase 1 Status Card */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-              Active Foundation
-            </span>
-            <span className="text-xs text-slate-400 font-semibold">Phase 1</span>
-          </div>
-
-          <h3 className="text-base font-bold text-[#173F7A]">
-            Admin Security & Database Foundation
-          </h3>
-
-          <ul className="space-y-2 text-xs text-slate-600">
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-              <span>Password-only server-side authentication</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-              <span>Cryptographic HMAC HTTP-only sessions</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-              <span>Brute-force protection & rate limiting</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-              <span>Supabase relational schema with RLS</span>
-            </li>
-          </ul>
-        </div>
-
-        {/* Phase 2 Complete Card */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-              Active & Deployed
-            </span>
-            <span className="text-xs text-slate-400 font-semibold">Phase 2</span>
-          </div>
-
-          <h3 className="text-base font-bold text-[#173F7A]">
-            Academic & Management Suite
-          </h3>
-
-          <ul className="space-y-2 text-xs text-slate-600">
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-              <span>Student ID & scrypt password generator</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-              <span>Manual payment verification & batch assignments</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-              <span>CBT test folders, MCQs & Numerical questions</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-              <span>Google Drive mind map links & Calendly routing</span>
-            </li>
-          </ul>
-        </div>
-
-        {/* Phase 3 Student Portal & CBT */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-purple-700 uppercase tracking-wider bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200">
-              Future Release
-            </span>
-            <span className="text-xs text-slate-400 font-semibold">Phase 3</span>
-          </div>
-
-          <h3 className="text-base font-bold text-[#173F7A]">
-            Student CBT Portal & Exam Engine
-          </h3>
-
-          <ul className="space-y-2 text-xs text-slate-600">
-            <li className="flex items-center gap-2">
-              <Sparkles className="w-3.5 h-3.5 text-purple-600 flex-shrink-0" />
-              <span>Student login portal at `/student`</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <Sparkles className="w-3.5 h-3.5 text-purple-600 flex-shrink-0" />
-              <span>Timed CBT exam simulation with negative marking</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <Sparkles className="w-3.5 h-3.5 text-purple-600 flex-shrink-0" />
-              <span>Performance analytics, percentiles & solutions</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <Sparkles className="w-3.5 h-3.5 text-purple-600 flex-shrink-0" />
-              <span>Batch-specific 1-on-1 IITian Calendly access</span>
-            </li>
-          </ul>
-        </div>
       </div>
     </div>
   );

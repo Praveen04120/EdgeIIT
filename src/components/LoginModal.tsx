@@ -111,7 +111,7 @@ export default function LoginModal({
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#E5CBA9]">
                 EdgeIIT Portal
               </span>
-              <h3 id="login-modal-title" className="text-base sm:text-lg font-bold font-display">
+              <h3 id="login-modal-title" className="text-base sm:text-lg font-bold font-display text-white !text-white">
                 Student Portal Login
               </h3>
             </div>

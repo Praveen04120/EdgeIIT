@@ -2,6 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 
+const STANDARD_BATCHES_CONFIG = [
+  { name: "JEE 11", courseCode: "JEE_11" },
+  { name: "JEE 12", courseCode: "JEE_12" },
+  { name: "JEE Dropper", courseCode: "JEE_DROPPER" },
+  { name: "NEET 11", courseCode: "NEET_11" },
+  { name: "NEET 12", courseCode: "NEET_12" },
+  { name: "NEET Dropper", courseCode: "NEET_DROPPER" },
+];
+
+const STANDARD_ORDER = ["JEE 11", "JEE 12", "JEE Dropper", "NEET 11", "NEET 12", "NEET Dropper"];
+
 export async function GET(request: NextRequest) {
   const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
   if (!verifyAdminSessionToken(token)) {
@@ -14,7 +25,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const { data: batches, error } = await supabase
+    let { data: batches, error } = await supabase
       .from("batches")
       .select(
         `
@@ -44,11 +55,75 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: error.message }, { status: 500 });
     }
 
-    // Attach student count
+    // Verify all 6 standard batches exist; self-heal if any are missing
+    const existingNames = new Set((batches || []).map((b) => b.name));
+    const missingStandard = STANDARD_BATCHES_CONFIG.filter((s) => !existingNames.has(s.name));
+
+    if (missingStandard.length > 0) {
+      const { data: courses } = await supabase.from("courses").select("id, code");
+      const courseMap = new Map((courses || []).map((c) => [c.code, c.id]));
+
+      for (const std of missingStandard) {
+        const courseId = courseMap.get(std.courseCode);
+        if (courseId) {
+          await supabase.from("batches").insert({
+            course_id: courseId,
+            name: std.name,
+            academic_year: "2026-2027",
+            calendly_link: "https://calendly.com/edgeiit/iitian-couselling-edgeiit",
+            is_active: true,
+          });
+        }
+      }
+
+      // Re-query after inserting missing standard batches
+      const refetched = await supabase
+        .from("batches")
+        .select(
+          `
+          id,
+          course_id,
+          name,
+          academic_year,
+          start_date,
+          calendly_link,
+          is_active,
+          created_at,
+          courses (
+            id,
+            code,
+            name,
+            exam_category
+          ),
+          student_enrollments (
+            id,
+            status
+          )
+        `
+        )
+        .order("created_at", { ascending: false });
+
+      if (refetched.data) {
+        batches = refetched.data;
+      }
+    }
+
+    // Attach enrolled student count
     const formatted = (batches || []).map((b) => ({
       ...b,
-      enrolled_count: b.student_enrollments?.filter((e: { status: string }) => e.status === "active").length || 0,
+      enrolled_count:
+        b.student_enrollments?.filter((e: { status: string }) => e.status === "active").length || 0,
     }));
+
+    // Sort standard batches in exact required order, followed by custom batches
+    formatted.sort((a, b) => {
+      const idxA = STANDARD_ORDER.indexOf(a.name);
+      const idxB = STANDARD_ORDER.indexOf(b.name);
+      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+      if (idxA !== -1) return -1;
+      if (idxB !== -1) return 1;
+      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+    });
 
     return NextResponse.json({ success: true, batches: formatted });
   } catch (err: unknown) {

@@ -51,10 +51,26 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: error.message }, { status: 500 });
     }
 
+    const STANDARD_ORDER = [
+      "JEE 11",
+      "JEE 12",
+      "JEE Dropper",
+      "NEET 11",
+      "NEET 12",
+      "NEET Dropper",
+    ];
+
     const formatted = (batches || []).map((b) => ({
       ...b,
       enrolled_count: b.student_enrollments?.filter((e: { status: string }) => e.status === "active").length || 0,
-    }));
+    })).sort((a, b) => {
+      const idxA = STANDARD_ORDER.indexOf(a.name);
+      const idxB = STANDARD_ORDER.indexOf(b.name);
+      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+      if (idxA !== -1) return -1;
+      if (idxB !== -1) return 1;
+      return a.name.localeCompare(b.name);
+    });
 
     return NextResponse.json({ success: true, batches: formatted });
   } catch (err: unknown) {
