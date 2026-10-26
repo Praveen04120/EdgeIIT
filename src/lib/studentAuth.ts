@@ -1,5 +1,67 @@
 import crypto from "crypto";
+import { NextRequest } from "next/server";
 import { getSupabaseServerClient } from "./supabaseServer";
+
+export const STUDENT_COOKIE_NAME = "edgeiit_student_session";
+export const STUDENT_SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
+
+// In-memory rate limiter for student login
+interface RateLimitRecord {
+  attempts: number;
+  lastAttempt: number;
+  lockedUntil: number;
+}
+
+const studentRateLimitMap = new Map<string, RateLimitRecord>();
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
+
+export function checkStudentRateLimit(ip: string): { allowed: boolean; waitSeconds?: number } {
+  const now = Date.now();
+  const record = studentRateLimitMap.get(ip);
+  if (!record) return { allowed: true };
+
+  if (record.lockedUntil > now) {
+    return {
+      allowed: false,
+      waitSeconds: Math.ceil((record.lockedUntil - now) / 1000),
+    };
+  }
+  return { allowed: true };
+}
+
+export function recordStudentFailedAttempt(ip: string): { attempts: number; isLocked: boolean; waitSeconds?: number } {
+  const now = Date.now();
+  const record = studentRateLimitMap.get(ip) || { attempts: 0, lastAttempt: now, lockedUntil: 0 };
+  record.attempts += 1;
+  record.lastAttempt = now;
+
+  if (record.attempts >= MAX_FAILED_ATTEMPTS) {
+    record.lockedUntil = now + LOCKOUT_DURATION_MS;
+    studentRateLimitMap.set(ip, record);
+    return {
+      attempts: record.attempts,
+      isLocked: true,
+      waitSeconds: Math.ceil(LOCKOUT_DURATION_MS / 1000),
+    };
+  }
+
+  studentRateLimitMap.set(ip, record);
+  return { attempts: record.attempts, isLocked: false };
+}
+
+export function resetStudentRateLimit(ip: string): void {
+  studentRateLimitMap.delete(ip);
+}
+
+function getStudentSigningSecret(): string {
+  return (
+    process.env.STUDENT_SESSION_SECRET ||
+    process.env.ADMIN_SESSION_SECRET ||
+    process.env.ADMIN_PASSWORD ||
+    "edgeiit_student_session_secret_2026_secure"
+  );
+}
 
 /**
  * Generate a cryptographically secure, readable temporary password
@@ -12,7 +74,6 @@ export function generateSecureTempPassword(length = 10): string {
   const special = "!@#$%&*";
   const allChars = upper + lower + digits + special;
 
-  // Guarantee at least one of each required character class
   const passwordArr = [
     upper[crypto.randomInt(0, upper.length)],
     lower[crypto.randomInt(0, lower.length)],
@@ -69,13 +130,11 @@ export async function generateUniqueStudentId(): Promise<string> {
 
   const supabase = getSupabaseServerClient();
   if (!supabase) {
-    // Fallback random 4-digit if DB not connected
     const rand = crypto.randomInt(1000, 9999);
     return `${prefix}${rand}`;
   }
 
   try {
-    // Find highest student_id starting with prefix
     const { data, error } = await supabase
       .from("students")
       .select("student_id")
@@ -101,5 +160,203 @@ export async function generateUniqueStudentId(): Promise<string> {
   } catch {
     const rand = crypto.randomInt(1000, 9999);
     return `${prefix}${rand}`;
+  }
+}
+
+/**
+ * Generate a signed HMAC session token for authenticated student
+ */
+export function createStudentSessionToken(student: {
+  id: string;
+  student_id: string;
+  full_name: string;
+}): string {
+  const secret = getStudentSigningSecret();
+  const now = Date.now();
+  const payload = {
+    role: "student",
+    studentDbId: student.id,
+    studentId: student.student_id,
+    fullName: student.full_name,
+    iat: now,
+    exp: now + STUDENT_SESSION_MAX_AGE_SECONDS * 1000,
+    nonce: crypto.randomBytes(16).toString("hex"),
+  };
+
+  const payloadBase64 = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const hmac = crypto.createHmac("sha256", secret);
+  hmac.update(payloadBase64);
+  const signature = hmac.digest("base64url");
+
+  return `${payloadBase64}.${signature}`;
+}
+
+/**
+ * Verify whether a student session token is valid and unexpired
+ */
+export function verifyStudentSessionToken(token?: string | null): {
+  isValid: boolean;
+  studentDbId?: string;
+  studentId?: string;
+  fullName?: string;
+} {
+  if (!token || typeof token !== "string") {
+    return { isValid: false };
+  }
+
+  const parts = token.split(".");
+  if (parts.length !== 2) {
+    return { isValid: false };
+  }
+
+  const [payloadBase64, signature] = parts;
+  const secret = getStudentSigningSecret();
+
+  const hmac = crypto.createHmac("sha256", secret);
+  hmac.update(payloadBase64);
+  const expectedSignature = hmac.digest("base64url");
+
+  const sigBuffer = Buffer.from(signature);
+  const expectedSigBuffer = Buffer.from(expectedSignature);
+
+  if (sigBuffer.length !== expectedSigBuffer.length) {
+    return { isValid: false };
+  }
+
+  if (!crypto.timingSafeEqual(sigBuffer, expectedSigBuffer)) {
+    return { isValid: false };
+  }
+
+  try {
+    const payloadJson = Buffer.from(payloadBase64, "base64url").toString("utf-8");
+    const payload = JSON.parse(payloadJson);
+    if (!payload || payload.role !== "student" || typeof payload.exp !== "number") {
+      return { isValid: false };
+    }
+    if (Date.now() > payload.exp) {
+      return { isValid: false }; // Expired
+    }
+    return {
+      isValid: true,
+      studentDbId: payload.studentDbId,
+      studentId: payload.studentId,
+      fullName: payload.fullName,
+    };
+  } catch {
+    return { isValid: false };
+  }
+}
+
+export interface AuthenticatedStudentData {
+  id: string;
+  student_id: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  target_exam: string;
+  target_year: string;
+  is_active: boolean;
+  enrollment?: {
+    id: string;
+    course_id: string;
+    batch_id: string;
+    status: string;
+    payment_status: string;
+    courses?: {
+      id: string;
+      code: string;
+      name: string;
+      exam_category: string;
+    };
+    batches?: {
+      id: string;
+      name: string;
+      academic_year: string;
+      calendly_link?: string;
+      is_active: boolean;
+    };
+  };
+}
+
+/**
+ * Server-side helper to verify request cookie and retrieve authenticated student
+ * with full authorization check (verifies student is active and not suspended).
+ */
+export async function getAuthenticatedStudent(
+  requestOrToken: NextRequest | string | null | undefined
+): Promise<AuthenticatedStudentData | null> {
+  let token: string | null | undefined = null;
+
+  if (typeof requestOrToken === "string") {
+    token = requestOrToken;
+  } else if (requestOrToken && typeof requestOrToken === "object" && "cookies" in requestOrToken) {
+    token = requestOrToken.cookies.get(STUDENT_COOKIE_NAME)?.value;
+  }
+
+  const { isValid, studentDbId } = verifyStudentSessionToken(token);
+  if (!isValid || !studentDbId) return null;
+
+  const supabase = getSupabaseServerClient();
+  if (!supabase) return null;
+
+  try {
+    const { data: student, error } = await supabase
+      .from("students")
+      .select(
+        `
+        id,
+        student_id,
+        full_name,
+        email,
+        phone,
+        target_exam,
+        target_year,
+        is_active,
+        student_enrollments (
+          id,
+          batch_id,
+          status,
+          payment_status,
+          batches (
+            id,
+            name,
+            academic_year,
+            calendly_link,
+            is_active,
+            courses (
+              id,
+              code,
+              name,
+              exam_category
+            )
+          )
+        )
+      `
+      )
+      .eq("id", studentDbId)
+      .single();
+
+    if (error || !student || !student.is_active) {
+      return null;
+    }
+
+    // Attach active enrollment
+    const activeEnrollment = (student.student_enrollments as any[])?.find(
+      (e) => e.status === "active"
+    ) || (student.student_enrollments as any[])?.[0];
+
+    return {
+      id: student.id,
+      student_id: student.student_id,
+      full_name: student.full_name,
+      email: student.email,
+      phone: student.phone,
+      target_exam: student.target_exam,
+      target_year: student.target_year,
+      is_active: student.is_active,
+      enrollment: activeEnrollment,
+    };
+  } catch {
+    return null;
   }
 }

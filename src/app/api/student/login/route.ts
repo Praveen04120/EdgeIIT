@@ -1,0 +1,177 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  STUDENT_COOKIE_NAME,
+  STUDENT_SESSION_MAX_AGE_SECONDS,
+  checkStudentRateLimit,
+  recordStudentFailedAttempt,
+  resetStudentRateLimit,
+  verifyStudentPassword,
+  createStudentSessionToken,
+} from "@/lib/studentAuth";
+import { getSupabaseServerClient } from "@/lib/supabaseServer";
+
+export async function POST(request: NextRequest) {
+  // 1. Rate Limiting Check
+  const clientIp =
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip") ||
+    "127.0.0.1";
+
+  const rateCheck = checkStudentRateLimit(clientIp);
+  if (!rateCheck.allowed) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: `Too many login attempts. Please wait ${rateCheck.waitSeconds} seconds before trying again.`,
+      },
+      { status: 429 }
+    );
+  }
+
+  const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json(
+      { success: false, error: "Database service temporarily unavailable" },
+      { status: 500 }
+    );
+  }
+
+  try {
+    const body = await request.json();
+    const studentId = String(body.studentId || "").trim().toUpperCase();
+    const password = String(body.password || "").trim();
+
+    if (!studentId || !password) {
+      return NextResponse.json(
+        { success: false, error: "Please enter your Student ID and Password." },
+        { status: 400 }
+      );
+    }
+
+    // 2. Fetch student by student_id
+    const { data: student, error } = await supabase
+      .from("students")
+      .select(
+        `
+        id,
+        student_id,
+        full_name,
+        email,
+        phone,
+        password_hash,
+        is_active,
+        target_exam,
+        target_year,
+        student_enrollments (
+          id,
+          batch_id,
+          status,
+          payment_status,
+          batches (
+            id,
+            name,
+            academic_year,
+            calendly_link,
+            is_active,
+            courses (
+              id,
+              code,
+              name,
+              exam_category
+            )
+          )
+        )
+      `
+      )
+      .eq("student_id", studentId)
+      .single();
+
+    if (error || !student) {
+      recordStudentFailedAttempt(clientIp);
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Invalid Student ID or Password. Please check your credentials.",
+        },
+        { status: 401 }
+      );
+    }
+
+    // 3. Verify Account Status
+    if (!student.is_active) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Your student account has been suspended. Please contact EdgeIIT administration.",
+        },
+        { status: 403 }
+      );
+    }
+
+    // 4. Verify Password Hash using scrypt
+    const isPasswordValid = verifyStudentPassword(password, student.password_hash || "");
+    if (!isPasswordValid) {
+      const failInfo = recordStudentFailedAttempt(clientIp);
+      if (failInfo.isLocked) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Too many failed attempts. Account locked for 15 minutes.`,
+          },
+          { status: 429 }
+        );
+      }
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Invalid Student ID or Password. Please check your credentials.",
+        },
+        { status: 401 }
+      );
+    }
+
+    // 5. Success: Reset rate limiter and generate session token
+    resetStudentRateLimit(clientIp);
+
+    const sessionToken = createStudentSessionToken({
+      id: student.id,
+      student_id: student.student_id,
+      full_name: student.full_name,
+    });
+
+    const activeEnrollment = (student.student_enrollments as any[])?.find(
+      (e) => e.status === "active"
+    ) || (student.student_enrollments as any[])?.[0];
+
+    const response = NextResponse.json({
+      success: true,
+      message: "Login successful",
+      student: {
+        id: student.id,
+        studentId: student.student_id,
+        fullName: student.full_name,
+        email: student.email,
+        targetExam: student.target_exam,
+        course: activeEnrollment?.batches?.courses?.name || "Unassigned",
+        batch: activeEnrollment?.batches?.name || "Unassigned",
+        paymentStatus: activeEnrollment?.payment_status || "pending",
+      },
+    });
+
+    // 6. Set Secure HTTP-only Cookie
+    response.cookies.set({
+      name: STUDENT_COOKIE_NAME,
+      value: sessionToken,
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: STUDENT_SESSION_MAX_AGE_SECONDS,
+    });
+
+    return response;
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Internal authentication error";
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}

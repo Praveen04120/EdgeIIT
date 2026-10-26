@@ -35,9 +35,9 @@ export default function LoginModal({
     };
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!studentId.trim() || !password.trim()) {
       setError("Please enter both your Student ID and your Password.");
@@ -46,10 +46,36 @@ export default function LoginModal({
     }
 
     setError("");
-    // Clear friendly error message explaining account could not be verified
-    setStatusNotice(
-      "The Student ID or password could not be verified, or your account could not be found. Please check your credentials or contact EdgeIIT for assistance."
-    );
+    setStatusNotice(null);
+    setIsSubmitting(true);
+
+    try {
+      const res = await fetch("/api/student/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          studentId: studentId.trim().toUpperCase(),
+          password: password.trim(),
+        }),
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        onClose();
+        window.location.href = "/student";
+      } else {
+        setStatusNotice(
+          data.error ||
+            "The Student ID or password could not be verified, or your account could not be found. Please check your credentials or contact EdgeIIT for assistance."
+        );
+      }
+    } catch {
+      setStatusNotice(
+        "Network connection error while connecting to student portal. Please check your internet connection."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -159,10 +185,11 @@ export default function LoginModal({
 
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-[#173F7A] hover:bg-[#315C96] text-white font-semibold text-sm transition-colors shadow-sm flex items-center justify-center gap-2 min-h-[44px]"
+              disabled={isSubmitting}
+              className="w-full py-2.5 rounded-xl bg-[#173F7A] hover:bg-[#315C96] text-white font-semibold text-sm transition-colors shadow-sm flex items-center justify-center gap-2 min-h-[44px] disabled:opacity-60"
             >
               <ShieldCheck className="w-4 h-4" />
-              <span>Verify & Access Student Portal</span>
+              <span>{isSubmitting ? "Verifying Credentials..." : "Verify & Access Student Portal"}</span>
             </button>
           </form>
 

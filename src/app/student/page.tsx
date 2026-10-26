@@ -1,0 +1,56 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import StudentNavbar from "@/components/student/StudentNavbar";
+import StudentDashboard from "@/components/student/StudentDashboard";
+import StudentLoginGate from "@/components/student/StudentLoginGate";
+import { Loader2 } from "lucide-react";
+
+export default function StudentPortalRootPage() {
+  const [student, setStudent] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  const checkSession = async () => {
+    try {
+      setLoading(true);
+      const res = await fetch("/api/student/session");
+      const data = await res.json();
+      if (data.authenticated && data.student) {
+        setStudent(data.student);
+      } else {
+        setStudent(null);
+      }
+    } catch {
+      setStudent(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    checkSession();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#FFFDF9] flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-[#173F7A] animate-spin" />
+      </div>
+    );
+  }
+
+  // If unauthenticated, show dedicated student login gate
+  if (!student) {
+    return <StudentLoginGate onLoginSuccess={checkSession} />;
+  }
+
+  // If authenticated, show full student portal layout
+  return (
+    <div className="min-h-screen bg-[#FFFDF9] text-slate-800 flex flex-col font-sans">
+      <StudentNavbar student={student} />
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <StudentDashboard student={student} />
+      </main>
+    </div>
+  );
+}
