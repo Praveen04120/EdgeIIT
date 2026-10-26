@@ -87,6 +87,7 @@ export default function StudentsManagement() {
   });
 
   const [copied, setCopied] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -222,6 +223,7 @@ export default function StudentsManagement() {
         body: JSON.stringify({
           id: selectedStudent.id,
           full_name: selectedStudent.full_name,
+          email: selectedStudent.email,
           phone: selectedStudent.phone,
           parent_phone: selectedStudent.parent_phone,
           target_exam: selectedStudent.target_exam,
@@ -421,13 +423,16 @@ export default function StudentsManagement() {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
                 <tr>
-                  <th className="py-3.5 px-4">Student ID & Name</th>
-                  <th className="py-3.5 px-4">Contact</th>
-                  <th className="py-3.5 px-4">Exam & Year</th>
-                  <th className="py-3.5 px-4">Enrolled Batch</th>
-                  <th className="py-3.5 px-4">Fee Status</th>
-                  <th className="py-3.5 px-4">Account Status</th>
-                  <th className="py-3.5 px-4 text-right">Actions</th>
+                  <th className="py-3.5 px-3 whitespace-nowrap">Student ID</th>
+                  <th className="py-3.5 px-3 whitespace-nowrap">Student Name</th>
+                  <th className="py-3.5 px-3 whitespace-nowrap">Mobile Number</th>
+                  <th className="py-3.5 px-3 whitespace-nowrap">Email Address</th>
+                  <th className="py-3.5 px-3 whitespace-nowrap">Course</th>
+                  <th className="py-3.5 px-3 whitespace-nowrap">Batch</th>
+                  <th className="py-3.5 px-3 whitespace-nowrap">Payment Status</th>
+                  <th className="py-3.5 px-3 whitespace-nowrap">Account Status</th>
+                  <th className="py-3.5 px-3 whitespace-nowrap">Password</th>
+                  <th className="py-3.5 px-3 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -438,33 +443,63 @@ export default function StudentsManagement() {
 
                   return (
                     <tr key={student.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="py-3 px-4">
-                        <div className="font-bold text-[#173F7A] font-mono">{student.student_id}</div>
-                        <div className="font-semibold text-slate-900">{student.full_name}</div>
+                      {/* 1. Student ID */}
+                      <td className="py-3 px-3">
+                        <div className="inline-flex items-center gap-1.5 font-bold text-[#173F7A] font-mono bg-blue-50/60 px-2 py-0.5 rounded border border-blue-100">
+                          <span>{student.student_id}</span>
+                          <button
+                            onClick={() => {
+                              navigator.clipboard.writeText(student.student_id);
+                              setCopiedId(student.student_id);
+                              setTimeout(() => setCopiedId(null), 2000);
+                            }}
+                            className="text-slate-400 hover:text-[#173F7A] transition-colors"
+                            title="Copy Student ID"
+                          >
+                            {copiedId === student.student_id ? (
+                              <Check className="w-3 h-3 text-emerald-600" />
+                            ) : (
+                              <Copy className="w-3 h-3" />
+                            )}
+                          </button>
+                        </div>
                       </td>
 
-                      <td className="py-3 px-4 text-slate-600">
-                        <div className="flex items-center gap-1">
-                          <Phone className="w-3 h-3 text-slate-400" />
+                      {/* 2. Student Name */}
+                      <td className="py-3 px-3 font-semibold text-slate-900 whitespace-nowrap">
+                        {student.full_name}
+                      </td>
+
+                      {/* 3. Mobile Number */}
+                      <td className="py-3 px-3 text-slate-700 whitespace-nowrap font-mono">
+                        <div className="flex items-center gap-1.5">
+                          <Phone className="w-3 h-3 text-slate-400 shrink-0" />
                           <span>{student.phone}</span>
                         </div>
-                        <div className="flex items-center gap-1 text-[11px] text-slate-500">
-                          <Mail className="w-3 h-3 text-slate-400" />
+                      </td>
+
+                      {/* 4. Email Address */}
+                      <td className="py-3 px-3 text-slate-600 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          <Mail className="w-3 h-3 text-slate-400 shrink-0" />
                           <span>{student.email}</span>
                         </div>
                       </td>
 
-                      <td className="py-3 px-4">
+                      {/* 5. Course */}
+                      <td className="py-3 px-3 whitespace-nowrap">
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold text-[10px] bg-blue-50 text-blue-700 border border-blue-200">
-                          {student.target_exam} {student.target_year}
+                          {student.target_exam} ({student.target_year})
                         </span>
                       </td>
 
-                      <td className="py-3 px-4 text-slate-700 font-medium">
+                      {/* 6. Batch */}
+                      <td className="py-3 px-3 text-slate-700 font-medium whitespace-nowrap">
                         {batchName}
                       </td>
 
-                      <td className="py-3 px-4">
+                      {/* 7. Payment Status */}
+                      <td className="py-3 px-3 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             paymentStatus === "verified"
@@ -485,7 +520,8 @@ export default function StudentsManagement() {
                         </span>
                       </td>
 
-                      <td className="py-3 px-4">
+                      {/* 8. Account Status */}
+                      <td className="py-3 px-3 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             student.is_active
@@ -497,7 +533,23 @@ export default function StudentsManagement() {
                         </span>
                       </td>
 
-                      <td className="py-3 px-4 text-right space-x-1">
+                      {/* 9. Student Password (Masked with Reset/Reissue action) */}
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono text-slate-400 select-none">••••••••</span>
+                          <button
+                            onClick={() => handleResetPassword(student)}
+                            className="px-2 py-0.5 rounded bg-slate-100 hover:bg-amber-50 text-slate-600 hover:text-amber-700 font-semibold text-[10px] border border-slate-200 hover:border-amber-200 transition-colors flex items-center gap-1"
+                            title="Reset / Reissue credential"
+                          >
+                            <KeyRound className="w-3 h-3" />
+                            <span>Reset</span>
+                          </button>
+                        </div>
+                      </td>
+
+                      {/* 10. Actions */}
+                      <td className="py-3 px-3 text-right whitespace-nowrap space-x-1">
                         <button
                           onClick={() => {
                             setSelectedStudent({
@@ -510,14 +562,6 @@ export default function StudentsManagement() {
                           title="Edit details or transfer batch"
                         >
                           <Edit className="w-4 h-4" />
-                        </button>
-
-                        <button
-                          onClick={() => handleResetPassword(student)}
-                          className="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 transition-colors"
-                          title="Generate new temporary password"
-                        >
-                          <KeyRound className="w-4 h-4" />
                         </button>
 
                         <button
@@ -722,7 +766,17 @@ export default function StudentsManagement() {
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Phone</label>
+                <label className="block font-bold text-slate-700 mb-1">Email Address</label>
+                <input
+                  type="email"
+                  value={selectedStudent.email}
+                  onChange={(e) => setSelectedStudent({ ...selectedStudent, email: e.target.value })}
+                  className="w-full px-3 py-2 border rounded-xl text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Mobile Number</label>
                 <input
                   type="tel"
                   value={selectedStudent.phone}

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import {
   BookOpen,
   Layers,
@@ -17,6 +18,10 @@ import {
   GraduationCap,
   ExternalLink,
   Tag,
+  ArrowRight,
+  FileQuestion,
+  Share2,
+  Award,
 } from "lucide-react";
 
 interface Course {
@@ -60,6 +65,9 @@ export default function CoursesManagement() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  // Core Offering category selection: 1. JEE, 2. NEET, 3. NEET Dropper
+  const [coreCategory, setCoreCategory] = useState<"ALL" | "JEE" | "NEET" | "DROPPER">("ALL");
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -269,26 +277,69 @@ export default function CoursesManagement() {
     }
   };
 
+  // Helper to identify dropper offerings
+  const isDropper = (c?: { code?: string; name?: string }) => {
+    const code = c?.code?.toUpperCase() || "";
+    const name = c?.name?.toUpperCase() || "";
+    return code.includes("DROPPER") || name.includes("DROPPER") || name.includes("REPEATER");
+  };
+
+  // Derived stats for the three core offerings
+  const jeeBatchesCount = batches.filter((b) => b.courses?.exam_category === "JEE" && !isDropper(b.courses)).length;
+  const jeeStudentsCount = batches
+    .filter((b) => b.courses?.exam_category === "JEE" && !isDropper(b.courses))
+    .reduce((sum, b) => sum + (b.enrolled_count || 0), 0);
+
+  const neetBatchesCount = batches.filter((b) => b.courses?.exam_category === "NEET" && !isDropper(b.courses)).length;
+  const neetStudentsCount = batches
+    .filter((b) => b.courses?.exam_category === "NEET" && !isDropper(b.courses))
+    .reduce((sum, b) => sum + (b.enrolled_count || 0), 0);
+
+  const dropperBatchesCount = batches.filter((b) => isDropper(b.courses)).length;
+  const dropperStudentsCount = batches
+    .filter((b) => isDropper(b.courses))
+    .reduce((sum, b) => sum + (b.enrolled_count || 0), 0);
+
   // Filtered lists
   const filteredBatches = batches.filter((b) => {
     const matchesSearch =
       b.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       b.courses?.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       b.courses?.code.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    let matchesCore = true;
+    if (coreCategory === "JEE") {
+      matchesCore = b.courses?.exam_category === "JEE" && !isDropper(b.courses);
+    } else if (coreCategory === "NEET") {
+      matchesCore = b.courses?.exam_category === "NEET" && !isDropper(b.courses);
+    } else if (coreCategory === "DROPPER") {
+      matchesCore = isDropper(b.courses);
+    }
+
     const matchesExam =
       selectedExam === "all" || b.courses?.exam_category === selectedExam;
     const matchesCourse =
       selectedCourseFilter === "all" || b.course_id === selectedCourseFilter;
-    return matchesSearch && matchesExam && matchesCourse;
+    return matchesSearch && matchesCore && matchesExam && matchesCourse;
   });
 
   const filteredCourses = courses.filter((c) => {
     const matchesSearch =
       c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       c.code.toLowerCase().includes(searchQuery.toLowerCase());
+
+    let matchesCore = true;
+    if (coreCategory === "JEE") {
+      matchesCore = c.exam_category === "JEE" && !isDropper(c);
+    } else if (coreCategory === "NEET") {
+      matchesCore = c.exam_category === "NEET" && !isDropper(c);
+    } else if (coreCategory === "DROPPER") {
+      matchesCore = isDropper(c);
+    }
+
     const matchesExam =
       selectedExam === "all" || c.exam_category === selectedExam;
-    return matchesSearch && matchesExam;
+    return matchesSearch && matchesCore && matchesExam;
   });
 
   return (
@@ -304,7 +355,7 @@ export default function CoursesManagement() {
             Courses & Batches
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Configure target programs, academic batches, Calendly counselling slots, and student enrollment quotas.
+            Configure target programs, active batches, student counts, and direct test/resource workflows.
           </p>
         </div>
 
@@ -340,6 +391,105 @@ export default function CoursesManagement() {
         </div>
       </div>
 
+      {/* 3 Core Course Offerings Highlight */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Target Course Offerings
+          </span>
+          {coreCategory !== "ALL" && (
+            <button
+              onClick={() => setCoreCategory("ALL")}
+              className="text-xs text-primary hover:underline font-medium"
+            >
+              Reset to All Offerings
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {/* 1. JEE */}
+          <button
+            type="button"
+            onClick={() => setCoreCategory(coreCategory === "JEE" ? "ALL" : "JEE")}
+            className={`p-4 rounded-2xl border text-left transition-all ${
+              coreCategory === "JEE"
+                ? "border-amber-500 bg-amber-500/10 shadow-sm"
+                : "border-border/60 bg-card hover:border-border"
+            }`}
+          >
+            <div className="flex items-center justify-between mb-2">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                1. JEE
+              </span>
+              <BookOpen className="w-4 h-4 text-amber-500" />
+            </div>
+            <h3 className="text-sm font-bold text-foreground">JEE (Main & Advanced)</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Comprehensive 2-Year & 1-Year Cohorts
+            </p>
+            <div className="flex items-center gap-3 mt-3 pt-2.5 border-t border-border/40 text-[11px] text-muted-foreground">
+              <span>{jeeBatchesCount} Active Batches</span>
+              <span>•</span>
+              <span className="font-semibold text-foreground">{jeeStudentsCount} Enrolled</span>
+            </div>
+          </button>
+
+          {/* 2. NEET */}
+          <button
+            type="button"
+            onClick={() => setCoreCategory(coreCategory === "NEET" ? "ALL" : "NEET")}
+            className={`p-4 rounded-2xl border text-left transition-all ${
+              coreCategory === "NEET"
+                ? "border-emerald-500 bg-emerald-500/10 shadow-sm"
+                : "border-border/60 bg-card hover:border-border"
+            }`}
+          >
+            <div className="flex items-center justify-between mb-2">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                2. NEET
+              </span>
+              <Award className="w-4 h-4 text-emerald-500" />
+            </div>
+            <h3 className="text-sm font-bold text-foreground">NEET (Medical UG)</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Class 11 & Class 12 Medical Batches
+            </p>
+            <div className="flex items-center gap-3 mt-3 pt-2.5 border-t border-border/40 text-[11px] text-muted-foreground">
+              <span>{neetBatchesCount} Active Batches</span>
+              <span>•</span>
+              <span className="font-semibold text-foreground">{neetStudentsCount} Enrolled</span>
+            </div>
+          </button>
+
+          {/* 3. NEET Dropper */}
+          <button
+            type="button"
+            onClick={() => setCoreCategory(coreCategory === "DROPPER" ? "ALL" : "DROPPER")}
+            className={`p-4 rounded-2xl border text-left transition-all ${
+              coreCategory === "DROPPER"
+                ? "border-purple-500 bg-purple-500/10 shadow-sm"
+                : "border-border/60 bg-card hover:border-border"
+            }`}
+          >
+            <div className="flex items-center justify-between mb-2">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+                3. NEET Dropper
+              </span>
+              <GraduationCap className="w-4 h-4 text-purple-500" />
+            </div>
+            <h3 className="text-sm font-bold text-foreground">NEET Dropper / Repeaters</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Intensive Dropper Cohorts & Rankers
+            </p>
+            <div className="flex items-center gap-3 mt-3 pt-2.5 border-t border-border/40 text-[11px] text-muted-foreground">
+              <span>{dropperBatchesCount} Active Batches</span>
+              <span>•</span>
+              <span className="font-semibold text-foreground">{dropperStudentsCount} Enrolled</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
       {/* Tabs */}
       <div className="flex items-center gap-2 border-b border-border/40">
         <button
@@ -351,7 +501,7 @@ export default function CoursesManagement() {
           }`}
         >
           <GraduationCap className="w-4 h-4" />
-          Active Batches ({batches.length})
+          Active Batches ({filteredBatches.length})
         </button>
         <button
           onClick={() => setActiveTab("courses")}
@@ -362,7 +512,7 @@ export default function CoursesManagement() {
           }`}
         >
           <BookOpen className="w-4 h-4" />
-          Course Catalog ({courses.length})
+          Course Catalog ({filteredCourses.length})
         </button>
       </div>
 
@@ -534,33 +684,54 @@ export default function CoursesManagement() {
                   )}
                 </div>
 
-                <div className="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-border/40">
-                  <button
-                    onClick={() => {
-                      setEditingBatch(batch);
-                      setBatchForm({
-                        courseId: batch.course_id,
-                        name: batch.name,
-                        academicYear: batch.academic_year,
-                        startDate: batch.start_date || "",
-                        calendlyLink: batch.calendly_link || "",
-                      });
-                      setShowBatchModal(true);
-                    }}
-                    className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors text-xs inline-flex items-center gap-1"
-                    title="Edit Batch"
-                  >
-                    <Edit2 className="w-3.5 h-3.5" />
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => toggleBatchStatus(batch)}
-                    className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors text-xs inline-flex items-center gap-1"
-                    title={batch.is_active ? "Archive Batch" : "Activate Batch"}
-                  >
-                    <Archive className="w-3.5 h-3.5" />
-                    {batch.is_active ? "Archive" : "Activate"}
-                  </button>
+                <div className="flex flex-wrap items-center justify-between gap-2 mt-4 pt-3 border-t border-border/40">
+                  <div className="flex items-center gap-1.5">
+                    <Link
+                      href="/AB/BC/CD/admin/tests"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 hover:bg-purple-500/20 text-[11px] font-semibold transition-colors"
+                      title="Manage tests for this batch"
+                    >
+                      <FileQuestion className="w-3 h-3" />
+                      Tests
+                    </Link>
+                    <Link
+                      href="/AB/BC/CD/admin/resources"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20 text-[11px] font-semibold transition-colors"
+                      title="Assign Mind Maps and Formula Sheets"
+                    >
+                      <Share2 className="w-3 h-3" />
+                      Resources
+                    </Link>
+                  </div>
+
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => {
+                        setEditingBatch(batch);
+                        setBatchForm({
+                          courseId: batch.course_id,
+                          name: batch.name,
+                          academicYear: batch.academic_year,
+                          startDate: batch.start_date || "",
+                          calendlyLink: batch.calendly_link || "",
+                        });
+                        setShowBatchModal(true);
+                      }}
+                      className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors text-xs inline-flex items-center gap-1"
+                      title="Edit Batch"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => toggleBatchStatus(batch)}
+                      className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors text-xs inline-flex items-center gap-1"
+                      title={batch.is_active ? "Archive Batch" : "Activate Batch"}
+                    >
+                      <Archive className="w-3.5 h-3.5" />
+                      {batch.is_active ? "Archive" : "Activate"}
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}

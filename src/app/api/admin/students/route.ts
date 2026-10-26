@@ -282,6 +282,7 @@ export async function PUT(request: NextRequest) {
     };
 
     if (body.full_name) updatePayload.full_name = body.full_name.trim();
+    if (body.email) updatePayload.email = body.email.trim().toLowerCase();
     if (body.phone) updatePayload.phone = body.phone.trim();
     if (body.parent_phone !== undefined) updatePayload.parent_phone = body.parent_phone.trim();
     if (body.target_exam) updatePayload.target_exam = body.target_exam;

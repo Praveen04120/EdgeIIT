@@ -2,7 +2,7 @@ import React from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
-import ResourcesManagement from "@/components/admin/ResourcesManagement";
+import MindMapsManagement from "@/components/admin/MindMapsManagement";
 
 export default async function MindMapsPage() {
   const cookieStore = await cookies();
@@ -11,5 +11,5 @@ export default async function MindMapsPage() {
     redirect("/AB/BC/CD/admin");
   }
 
-  return <ResourcesManagement />;
+  return <MindMapsManagement />;
 }
