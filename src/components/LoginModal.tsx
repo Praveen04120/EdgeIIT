@@ -18,6 +18,7 @@ export default function LoginModal({
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -35,7 +36,17 @@ export default function LoginModal({
     };
   }, [isOpen, onClose]);
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  // Reset form error states whenever modal closes
+  useEffect(() => {
+    if (!isOpen) {
+      setError("");
+      setStatusNotice(null);
+      setIsSubmitting(false);
+    }
+  }, [isOpen]);
+
+  // Strict guard: Never render modal on public homepage unless isOpen is explicitly true
+  if (!isOpen) return null;
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
