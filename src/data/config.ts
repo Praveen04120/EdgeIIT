@@ -6,9 +6,13 @@
 // Calendly Free Counselling Booking Link (easily configurable)
 export const BOOKING_URL = "https://calendly.com/edgeiit/iitian-couselling-edgeiit";
 
-// Official Verified EdgeIIT Helpline
+// Official Verified EdgeIIT Helpline & Contact
 export const CONTACT_PHONE = "+91 78368 29289";
 export const CONTACT_PHONE_TEL = "+917836829289";
+export const CONTACT_EMAIL = "contact@EdgeIIT.in";
+
+// Canonical Production Site URL
+export const SITE_URL = "https://www.edgeiit.in";
 
 // Brand Information
 export const BRAND_NAME = "EdgeIIT";

@@ -1,8 +1,8 @@
 "use client";
 
 import React from "react";
-import { ArrowRight, Sparkles, Phone, Calendar } from "lucide-react";
-import { BOOKING_URL, CONTACT_PHONE, CONTACT_PHONE_TEL } from "@/data/config";
+import { ArrowRight, Sparkles, Phone, Calendar, Mail } from "lucide-react";
+import { BOOKING_URL, CONTACT_PHONE, CONTACT_PHONE_TEL, CONTACT_EMAIL } from "@/data/config";
 
 interface FinalCtaProps {
   onExplorePrograms: () => void;
@@ -49,11 +49,19 @@ export default function FinalCta({ onExplorePrograms, onContactTeam }: FinalCtaP
           </button>
 
           <a
-            href={CONTACT_PHONE_TEL}
+            href={`tel:${CONTACT_PHONE_TEL}`}
             className="w-full sm:w-auto px-6 py-3.5 rounded-full bg-[#FFFDF9] hover:bg-[#F1E4D2] border border-[#315C96]/30 text-[#173F7A] font-semibold text-sm sm:text-base transition-all shadow-xs flex items-center justify-center gap-2 min-h-[46px]"
           >
             <Phone className="w-4 h-4 text-[#315C96]" />
             <span>{CONTACT_PHONE}</span>
+          </a>
+
+          <a
+            href={`mailto:${CONTACT_EMAIL}`}
+            className="w-full sm:w-auto px-6 py-3.5 rounded-full bg-[#FFFDF9] hover:bg-[#F1E4D2] border border-[#315C96]/30 text-[#173F7A] font-semibold text-sm sm:text-base transition-all shadow-xs flex items-center justify-center gap-2 min-h-[46px]"
+          >
+            <Mail className="w-4 h-4 text-[#315C96]" />
+            <span>{CONTACT_EMAIL}</span>
           </a>
         </div>
 

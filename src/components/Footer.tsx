@@ -2,9 +2,9 @@
 
 import React from "react";
 import Link from "next/link";
-import { LogIn, Phone, ArrowRight, ShieldCheck, Calendar } from "lucide-react";
+import { LogIn, Phone, ArrowRight, ShieldCheck, Calendar, Mail } from "lucide-react";
 import ScoreGradeLogo from "./ScoreGradeLogo";
-import { BOOKING_URL, CONTACT_PHONE, CONTACT_PHONE_TEL } from "@/data/config";
+import { BOOKING_URL, CONTACT_PHONE, CONTACT_PHONE_TEL, CONTACT_EMAIL } from "@/data/config";
 
 interface FooterProps {
   onOpenLogin: () => void;
@@ -24,17 +24,24 @@ export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
               An education and exam-preparation platform dedicated to JEE and NEET aspirants. Built
               around 1-on-1 mentorship from an IITian, structured mock test series, and chapter-wise visual mind maps.
             </p>
-            <div className="pt-2 flex flex-col gap-2">
+            <div className="pt-2 flex flex-col gap-2.5">
               <div className="flex items-center gap-2 text-xs text-[#E5CBA9]">
                 <ShieldCheck className="w-4 h-4 text-[#E5CBA9]" />
                 <span>Mentored by IITians &middot; Exam Rigor</span>
               </div>
               <a
-                href={CONTACT_PHONE_TEL}
-                className="inline-flex items-center gap-2 text-xs font-semibold text-slate-200 hover:text-white transition-colors pt-1"
+                href={`tel:${CONTACT_PHONE_TEL}`}
+                className="inline-flex items-center gap-2 text-xs font-semibold text-slate-200 hover:text-white transition-colors pt-0.5"
               >
                 <Phone className="w-3.5 h-3.5 text-[#E5CBA9]" />
                 <span>Call Admissions: {CONTACT_PHONE}</span>
+              </a>
+              <a
+                href={`mailto:${CONTACT_EMAIL}`}
+                className="inline-flex items-center gap-2 text-xs font-semibold text-slate-200 hover:text-[#E5CBA9] transition-colors"
+              >
+                <Mail className="w-3.5 h-3.5 text-[#E5CBA9]" />
+                <span>Email: {CONTACT_EMAIL}</span>
               </a>
             </div>
           </div>
@@ -215,7 +222,13 @@ export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
             &copy; {new Date().getFullYear()} EdgeIIT. All rights reserved.
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center gap-5 sm:gap-6">
+            <a
+              href={`mailto:${CONTACT_EMAIL}`}
+              className="text-[#E5CBA9] hover:underline transition-colors"
+            >
+              {CONTACT_EMAIL}
+            </a>
             <Link
               href="/privacy-policy"
               className="hover:text-white transition-colors"

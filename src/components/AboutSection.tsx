@@ -91,7 +91,10 @@ export default function AboutSection() {
               </div>
 
               <div className="p-4 rounded-xl bg-[#F1E4D2]/60 border border-[#315C96]/20 text-xs text-[#202124]/85 leading-relaxed">
-                EdgeIIT is actively expanding its mentorship network and mock test series for JEE and NEET aspirants across India.
+                EdgeIIT is actively expanding its mentorship network and mock test series for JEE and NEET aspirants across India. For general inquiries and admissions guidance, reach our academic office at{" "}
+                <a href="mailto:contact@EdgeIIT.in" className="font-bold text-[#173F7A] hover:underline">
+                  contact@EdgeIIT.in
+                </a>.
               </div>
             </div>
           </div>

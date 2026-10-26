@@ -1,11 +1,25 @@
 import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { FileText, ArrowLeft, ShieldCheck, AlertCircle, Phone, BookOpen } from "lucide-react";
+import { FileText, ArrowLeft, ShieldCheck, AlertCircle, Phone, BookOpen, Mail } from "lucide-react";
 import ScoreGradeLogo from "@/components/ScoreGradeLogo";
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Terms and Conditions — EdgeIIT",
-  description: "EdgeIIT Terms and Conditions for website use, student enrollment, test series, and mentorship services.",
+  description:
+    "Official Terms and Conditions for EdgeIIT. Covers student enrollment, test series access, mentorship terms, and platform usage guidelines.",
+  alternates: {
+    canonical: "https://www.edgeiit.in/terms-and-conditions",
+  },
+  openGraph: {
+    title: "Terms and Conditions — EdgeIIT",
+    description:
+      "Official Terms and Conditions for EdgeIIT. Covers student enrollment, test series access, mentorship terms, and platform usage guidelines.",
+    url: "https://www.edgeiit.in/terms-and-conditions",
+    siteName: "EdgeIIT",
+    locale: "en_IN",
+    type: "website",
+  },
 };
 
 export default function TermsAndConditionsPage() {
@@ -157,18 +171,35 @@ export default function TermsAndConditionsPage() {
               <p>
                 If you have questions, administrative inquiries, or concerns regarding these Terms or our programs, please contact our support desk:
               </p>
-              <div className="p-4 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/30 flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-[#FFFDF9] text-[#173F7A] shadow-xs">
-                  <Phone className="w-5 h-5 text-[#315C96]" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+                <div className="p-4 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/30 flex items-center gap-3">
+                  <div className="p-2.5 rounded-xl bg-[#FFFDF9] text-[#173F7A] shadow-xs">
+                    <Phone className="w-5 h-5 text-[#315C96]" />
+                  </div>
+                  <div>
+                    <span className="text-xs text-[#202124]/70 font-medium block">Admissions & Student Help Desk</span>
+                    <a
+                      href="tel:+917836829289"
+                      className="text-sm font-bold text-[#173F7A] hover:text-[#315C96] transition-colors"
+                    >
+                      +91 78368 29289
+                    </a>
+                  </div>
                 </div>
-                <div>
-                  <span className="text-xs text-[#202124]/70 font-medium block">Official Student & Admissions Help Desk</span>
-                  <a
-                    href="tel:+917836829289"
-                    className="text-sm font-bold text-[#173F7A] hover:text-[#315C96] transition-colors"
-                  >
-                    +91 78368 29289
-                  </a>
+
+                <div className="p-4 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/30 flex items-center gap-3">
+                  <div className="p-2.5 rounded-xl bg-[#FFFDF9] text-[#173F7A] shadow-xs">
+                    <Mail className="w-5 h-5 text-[#315C96]" />
+                  </div>
+                  <div>
+                    <span className="text-xs text-[#202124]/70 font-medium block">Official Communications Email</span>
+                    <a
+                      href="mailto:contact@EdgeIIT.in"
+                      className="text-sm font-bold text-[#173F7A] hover:text-[#315C96] transition-colors"
+                    >
+                      contact@EdgeIIT.in
+                    </a>
+                  </div>
                 </div>
               </div>
             </section>

@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, CheckCircle2, AlertCircle, Send, BookOpen, Phone } from "lucide-react";
+import { X, CheckCircle2, AlertCircle, Send, BookOpen, Phone, Mail } from "lucide-react";
+import { CONTACT_PHONE, CONTACT_PHONE_TEL, CONTACT_EMAIL } from "@/data/config";
 
 interface InquiryModalProps {
   isOpen: boolean;
@@ -191,11 +192,16 @@ export default function InquiryModal({
                 <p>
                   An EdgeIIT academic counselor will contact you on your registered mobile number to discuss batch schedules, IITian mentor pairing, and next steps.
                 </p>
-                <div className="pt-2 border-t border-blue-200/60 flex items-center gap-2">
+                <div className="pt-2 border-t border-blue-200/60 flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="font-semibold text-slate-700">Immediate assistance:</span>
-                  <a href="tel:+917836829289" className="inline-flex items-center gap-1 font-bold text-score-royal-700 hover:underline">
+                  <a href={`tel:${CONTACT_PHONE_TEL}`} className="inline-flex items-center gap-1 font-bold text-score-royal-700 hover:underline">
                     <Phone className="w-3 h-3" />
-                    <span>+91 78368 29289</span>
+                    <span>{CONTACT_PHONE}</span>
+                  </a>
+                  <span className="text-slate-300">·</span>
+                  <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex items-center gap-1 font-bold text-score-royal-700 hover:underline">
+                    <Mail className="w-3 h-3" />
+                    <span>{CONTACT_EMAIL}</span>
                   </a>
                 </div>
               </div>

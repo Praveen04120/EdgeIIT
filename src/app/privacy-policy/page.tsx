@@ -1,11 +1,25 @@
 import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Shield, ArrowLeft, Lock, FileText, Phone, CheckCircle2 } from "lucide-react";
+import { Shield, ArrowLeft, Lock, FileText, Phone, CheckCircle2, Mail } from "lucide-react";
 import ScoreGradeLogo from "@/components/ScoreGradeLogo";
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Privacy Policy — EdgeIIT",
-  description: "EdgeIIT Privacy Policy regarding student information, test data, and user privacy.",
+  description:
+    "EdgeIIT Privacy Policy regarding student data protection, assessment privacy, account confidentiality, and information handling practices.",
+  alternates: {
+    canonical: "https://www.edgeiit.in/privacy-policy",
+  },
+  openGraph: {
+    title: "Privacy Policy — EdgeIIT",
+    description:
+      "EdgeIIT Privacy Policy regarding student data protection, assessment privacy, account confidentiality, and information handling practices.",
+    url: "https://www.edgeiit.in/privacy-policy",
+    siteName: "EdgeIIT",
+    locale: "en_IN",
+    type: "website",
+  },
 };
 
 export default function PrivacyPolicyPage() {
@@ -158,18 +172,35 @@ export default function PrivacyPolicyPage() {
               <p>
                 If you have questions, concerns, or requests regarding this Privacy Policy or how your personal information is handled, please reach out to our team:
               </p>
-              <div className="p-4 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/30 flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-[#FFFDF9] text-[#173F7A] shadow-xs">
-                  <Phone className="w-5 h-5 text-[#315C96]" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+                <div className="p-4 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/30 flex items-center gap-3">
+                  <div className="p-2.5 rounded-xl bg-[#FFFDF9] text-[#173F7A] shadow-xs">
+                    <Phone className="w-5 h-5 text-[#315C96]" />
+                  </div>
+                  <div>
+                    <span className="text-xs text-[#202124]/70 font-medium block">Student & Privacy Help Desk</span>
+                    <a
+                      href="tel:+917836829289"
+                      className="text-sm font-bold text-[#173F7A] hover:text-[#315C96] transition-colors"
+                    >
+                      +91 78368 29289
+                    </a>
+                  </div>
                 </div>
-                <div>
-                  <span className="text-xs text-[#202124]/70 font-medium block">Official Student & Privacy Help Desk</span>
-                  <a
-                    href="tel:+917836829289"
-                    className="text-sm font-bold text-[#173F7A] hover:text-[#315C96] transition-colors"
-                  >
-                    +91 78368 29289
-                  </a>
+
+                <div className="p-4 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/30 flex items-center gap-3">
+                  <div className="p-2.5 rounded-xl bg-[#FFFDF9] text-[#173F7A] shadow-xs">
+                    <Mail className="w-5 h-5 text-[#315C96]" />
+                  </div>
+                  <div>
+                    <span className="text-xs text-[#202124]/70 font-medium block">Privacy & Data Inquiries Email</span>
+                    <a
+                      href="mailto:contact@EdgeIIT.in"
+                      className="text-sm font-bold text-[#173F7A] hover:text-[#315C96] transition-colors"
+                    >
+                      contact@EdgeIIT.in
+                    </a>
+                  </div>
                 </div>
               </div>
             </section>

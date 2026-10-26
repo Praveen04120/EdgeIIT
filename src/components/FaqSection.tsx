@@ -37,7 +37,7 @@ export default function FaqSection() {
     },
     {
       q: "How can I enroll?",
-      a: "Students can submit a program inquiry directly through this website, book a free counselling session, or contact our academic help desk at +91 78368 29289. Our team will guide you through batch selection and enrollment.",
+      a: "Students can submit a program inquiry directly through this website, book a free counselling session, or contact our academic help desk at +91 78368 29289 or email contact@EdgeIIT.in. Our team will guide you through batch selection and enrollment.",
     },
     {
       q: "When will I receive my login credentials?",
@@ -53,8 +53,25 @@ export default function FaqSection() {
     setOpenIndex(openIndex === index ? null : index);
   };
 
+  const faqSchema = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map((item) => ({
+      "@type": "Question",
+      name: item.q,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.a,
+      },
+    })),
+  };
+
   return (
     <section id="faq" className="py-16 sm:py-20 md:py-28 bg-[#FFFDF9] border-b border-[#315C96]/20 scroll-mt-24">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+      />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Heading */}

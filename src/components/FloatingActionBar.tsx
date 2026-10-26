@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Phone, X, Compass } from "lucide-react";
-import { CONTACT_PHONE_TEL } from "@/data/config";
+import { Phone, X, Compass, Mail } from "lucide-react";
+import { CONTACT_PHONE_TEL, CONTACT_EMAIL } from "@/data/config";
 
 interface FloatingActionBarProps {
   onOpenInquiry?: (program?: string) => void;
@@ -86,6 +86,16 @@ export default function FloatingActionBar({
           >
             <Phone className="w-3 h-3 text-[#E5CBA9]" />
             <span>Call Us</span>
+          </a>
+
+          {/* Email Us */}
+          <a
+            href={`mailto:${CONTACT_EMAIL}`}
+            className="hidden md:inline-flex px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-[11px] sm:text-xs transition-colors items-center gap-1 whitespace-nowrap min-h-[30px]"
+            title={`Email EdgeIIT at ${CONTACT_EMAIL}`}
+          >
+            <Mail className="w-3 h-3 text-[#E5CBA9]" />
+            <span>Email</span>
           </a>
 
           {/* Dismiss button */}

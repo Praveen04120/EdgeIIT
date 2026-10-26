@@ -2,9 +2,9 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { Menu, X, LogIn, ChevronRight, Phone } from "lucide-react";
+import { Menu, X, LogIn, ChevronRight, Phone, Mail } from "lucide-react";
 import ScoreGradeLogo from "./ScoreGradeLogo";
-import { CONTACT_PHONE, CONTACT_PHONE_TEL } from "@/data/config";
+import { CONTACT_PHONE, CONTACT_PHONE_TEL, CONTACT_EMAIL } from "@/data/config";
 
 interface NavbarProps {
   onOpenLogin: () => void;
@@ -128,6 +128,14 @@ export default function Navbar({ onOpenLogin, onOpenInquiry }: NavbarProps) {
               >
                 <Phone className="w-4 h-4 text-[#315C96]" />
                 <span>Call Us: {CONTACT_PHONE}</span>
+              </a>
+
+              <a
+                href={`mailto:${CONTACT_EMAIL}`}
+                className="w-full py-2 px-4 rounded-xl bg-white border border-[#315C96]/30 text-[#173F7A] font-semibold text-xs flex items-center justify-center gap-2 hover:bg-[#F1E4D2]/40 transition-colors"
+              >
+                <Mail className="w-3.5 h-3.5 text-[#315C96]" />
+                <span>Email: {CONTACT_EMAIL}</span>
               </a>
 
               <button

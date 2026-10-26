@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, Lock, AlertCircle, Info, ShieldCheck, KeyRound, Phone } from "lucide-react";
+import { X, Lock, AlertCircle, Info, ShieldCheck, KeyRound, Phone, Mail } from "lucide-react";
+import { CONTACT_PHONE, CONTACT_PHONE_TEL, CONTACT_EMAIL } from "@/data/config";
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -181,14 +182,22 @@ export default function LoginModal({
                   <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
                   <span>{statusNotice}</span>
                 </div>
-                <div className="pt-1 border-t border-amber-200/60 flex items-center gap-2">
+                <div className="pt-1 border-t border-amber-200/60 flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="font-semibold text-slate-700">Need help?</span>
                   <a
-                    href="tel:+917836829289"
+                    href={`tel:${CONTACT_PHONE_TEL}`}
                     className="inline-flex items-center gap-1 font-bold text-[#173F7A] hover:underline"
                   >
                     <Phone className="w-3 h-3" />
-                    <span>+91 78368 29289</span>
+                    <span>{CONTACT_PHONE}</span>
+                  </a>
+                  <span className="text-slate-400">·</span>
+                  <a
+                    href={`mailto:${CONTACT_EMAIL}`}
+                    className="inline-flex items-center gap-1 font-bold text-[#173F7A] hover:underline"
+                  >
+                    <Mail className="w-3 h-3" />
+                    <span>{CONTACT_EMAIL}</span>
                   </a>
                 </div>
               </div>
