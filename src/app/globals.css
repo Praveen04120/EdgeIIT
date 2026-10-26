@@ -169,4 +169,20 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
+/* Solid opaque styling for all modal dialogs, cards, and input backgrounds */
+.bg-card {
+  background-color: #FFFFFF !important;
+}
+.text-card-foreground {
+  color: #202124 !important;
+}
+.border-border {
+  border-color: #E2E8F0 !important;
+}
+.bg-muted\/40,
+.bg-muted\/20,
+.bg-muted {
+  background-color: #F8FAFC !important;
+}
+
 

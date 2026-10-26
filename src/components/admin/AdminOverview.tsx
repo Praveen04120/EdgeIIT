@@ -197,7 +197,7 @@ export default function AdminOverview() {
                   ? "Supabase Database Connected"
                   : dbStatus.isConfigured
                   ? "Supabase Configured — Connecting Tables"
-                  : "Database Configuration Ready (Phase 1 Migration Provided)"}
+                  : "Database Configuration Ready (Migrations Provided)"}
               </span>
               {dbStatus.isConnected ? (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">

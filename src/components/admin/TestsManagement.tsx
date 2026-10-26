@@ -991,16 +991,16 @@ export default function TestsManagement() {
 
       {/* Modal: Create Test */}
       {showTestModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-card border border-border shadow-2xl p-6">
-            <h2 className="text-lg font-bold text-foreground">Create New Test</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 sm:p-7 max-h-[90vh] overflow-y-auto">
+            <h2 className="text-lg font-bold text-[#173F7A]">Create New Test</h2>
+            <p className="text-xs text-slate-500 mt-0.5">
               Set exam structure, duration, and default positive/negative marking rules.
             </p>
 
-            <form onSubmit={handleCreateTest} className="mt-4 space-y-3.5">
+            <form onSubmit={handleCreateTest} className="mt-5 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                   Test Title *
                 </label>
                 <input
@@ -1009,13 +1009,13 @@ export default function TestsManagement() {
                   value={testForm.title}
                   onChange={(e) => setTestForm({ ...testForm, title: e.target.value })}
                   placeholder="e.g. JEE Main Mock Test 01 — Full Syllabus"
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-800 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#173F7A]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                     Exam Format *
                   </label>
                   <select
@@ -1023,7 +1023,7 @@ export default function TestsManagement() {
                     onChange={(e) =>
                       setTestForm({ ...testForm, examType: e.target.value as "JEE" | "NEET" })
                     }
-                    className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-800 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#173F7A]"
                   >
                     <option value="JEE">JEE (Main / Advanced)</option>
                     <option value="NEET">NEET (Medical)</option>
@@ -1031,13 +1031,13 @@ export default function TestsManagement() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                     Test Folder
                   </label>
                   <select
                     value={testForm.folderId}
                     onChange={(e) => setTestForm({ ...testForm, folderId: e.target.value })}
-                    className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-800 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#173F7A]"
                   >
                     <option value="">(No folder / General)</option>
                     {folders.map((f) => (
@@ -1051,7 +1051,7 @@ export default function TestsManagement() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                     Duration (Minutes) *
                   </label>
                   <input
@@ -1063,12 +1063,12 @@ export default function TestsManagement() {
                     onChange={(e) =>
                       setTestForm({ ...testForm, durationMinutes: parseInt(e.target.value, 10) })
                     }
-                    className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-800 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#173F7A]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                     Total Marks *
                   </label>
                   <input
@@ -1078,17 +1078,17 @@ export default function TestsManagement() {
                     onChange={(e) =>
                       setTestForm({ ...testForm, totalMarks: parseInt(e.target.value, 10) })
                     }
-                    className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-800 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#173F7A]"
                   />
                 </div>
               </div>
 
               {/* Marking configuration */}
-              <div className="p-3 rounded-xl bg-muted/30 border border-border/50">
-                <p className="text-xs font-bold text-foreground mb-2">Marking Scheme (Configurable)</p>
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <p className="text-xs font-bold text-[#173F7A] mb-2">Marking Scheme (Configurable)</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] text-muted-foreground mb-1">
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                       Positive Marks (Correct)
                     </label>
                     <input
@@ -1098,11 +1098,11 @@ export default function TestsManagement() {
                       onChange={(e) =>
                         setTestForm({ ...testForm, positiveMarks: parseFloat(e.target.value) })
                       }
-                      className="w-full px-3 py-1.5 text-xs rounded-lg bg-card border border-border/60 text-foreground font-semibold"
+                      className="w-full px-3 py-1.5 text-xs rounded-lg bg-white border border-slate-200 text-slate-800 font-semibold focus:outline-none focus:ring-1 focus:ring-[#173F7A]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-muted-foreground mb-1">
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                       Negative Marks (Incorrect)
                     </label>
                     <input
@@ -1112,39 +1112,40 @@ export default function TestsManagement() {
                       onChange={(e) =>
                         setTestForm({ ...testForm, negativeMarks: parseFloat(e.target.value) })
                       }
-                      className="w-full px-3 py-1.5 text-xs rounded-lg bg-card border border-border/60 text-foreground font-semibold"
+                      className="w-full px-3 py-1.5 text-xs rounded-lg bg-white border border-slate-200 text-slate-800 font-semibold focus:outline-none focus:ring-1 focus:ring-[#173F7A]"
                     />
                   </div>
                 </div>
-                <span className="text-[10px] text-muted-foreground mt-1.5 block">
+                <span className="text-[10px] text-slate-500 mt-1.5 block">
                   Unanswered questions receive 0 marks automatically without penalty.
                 </span>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                   Instructions
                 </label>
                 <textarea
                   rows={2}
                   value={testForm.instructions}
                   onChange={(e) => setTestForm({ ...testForm, instructions: e.target.value })}
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  placeholder="Exam rules, calculator policy, negative marking instructions..."
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-800 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#173F7A]"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-border/40">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setShowTestModal(false)}
-                  className="px-3.5 py-2 text-xs font-medium rounded-xl border border-border/70 hover:bg-muted/40 text-foreground transition-colors"
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm disabled:opacity-50"
+                  className="px-5 py-2 text-xs font-bold rounded-xl bg-[#173F7A] text-white hover:bg-[#1E4D8F] transition-colors shadow-xs disabled:opacity-50"
                 >
                   {isSubmitting ? "Creating..." : "Create Test (Draft)"}
                 </button>
@@ -1157,20 +1158,20 @@ export default function TestsManagement() {
       {/* Modal: Add Question (MCQ / Numerical with Image upload) */}
       {showQuestionModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-2xl rounded-2xl bg-card border border-border shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
-            <h2 className="text-lg font-bold text-foreground">Author Question</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">
+          <div className="w-full max-w-2xl rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 sm:p-7 max-h-[90vh] overflow-y-auto text-slate-800">
+            <h2 className="text-lg font-bold text-slate-900">Author Question</h2>
+            <p className="text-xs text-slate-500 mt-0.5">
               Support text or diagram-based equations for JEE/NEET questions with full solution explanations.
             </p>
 
             <form onSubmit={handleCreateQuestion} className="mt-4 space-y-4">
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1">Subject *</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Subject *</label>
                   <select
                     value={questionForm.subject}
                     onChange={(e) => setQuestionForm({ ...questionForm, subject: e.target.value })}
-                    className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                   >
                     <option value="Physics">Physics</option>
                     <option value="Chemistry">Chemistry</option>
@@ -1180,19 +1181,19 @@ export default function TestsManagement() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1">Chapter *</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Chapter *</label>
                   <input
                     type="text"
                     required
                     value={questionForm.chapter}
                     onChange={(e) => setQuestionForm({ ...questionForm, chapter: e.target.value })}
                     placeholder="e.g. Thermodynamics"
-                    className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Question Type *
                   </label>
                   <select
@@ -1203,7 +1204,7 @@ export default function TestsManagement() {
                         questionType: e.target.value as "MCQ_SINGLE" | "NUMERICAL",
                       })
                     }
-                    className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                   >
                     <option value="MCQ_SINGLE">Single-Correct MCQ</option>
                     <option value="NUMERICAL">Numerical / Integer</option>
@@ -1213,13 +1214,13 @@ export default function TestsManagement() {
 
               {/* Attach directly to test? */}
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Attach Directly to Test (Optional)
                 </label>
                 <select
                   value={questionForm.targetTestId}
                   onChange={(e) => setQuestionForm({ ...questionForm, targetTestId: e.target.value })}
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                 >
                   <option value="">(Save to Question Bank Only)</option>
                   {tests.map((t) => (
@@ -1232,7 +1233,7 @@ export default function TestsManagement() {
 
               {/* Question Text */}
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Question Text (Supports equations or markdown)
                 </label>
                 <textarea
@@ -1242,13 +1243,13 @@ export default function TestsManagement() {
                     setQuestionForm({ ...questionForm, questionText: e.target.value })
                   }
                   placeholder="Enter problem statement here... (or leave empty if question is diagram-only)"
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                 />
               </div>
 
               {/* Question Image Upload */}
-              <div className="p-3 rounded-xl bg-muted/30 border border-border/50">
-                <label className="block text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center gap-1.5">
                   <ImageIcon className="w-3.5 h-3.5 text-primary" />
                   Question Diagram / Equation Image (Optional)
                 </label>
@@ -1262,21 +1263,21 @@ export default function TestsManagement() {
                         handleUploadFile(e.target.files[0], "question");
                       }
                     }}
-                    className="text-xs text-muted-foreground file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
+                    className="text-xs text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
                   />
                   {uploadingImage && (
                     <span className="text-xs text-primary animate-pulse">Uploading...</span>
                   )}
                 </div>
                 {questionForm.questionImageUrl && (
-                  <div className="mt-2 p-2 rounded-lg bg-card border border-border/40 inline-flex items-center gap-2">
+                  <div className="mt-2 p-2 rounded-lg bg-white border border-slate-200 inline-flex items-center gap-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={questionForm.questionImageUrl}
                       alt="Question Preview"
                       className="h-14 w-auto object-contain rounded"
                     />
-                    <span className="text-[10px] text-emerald-500 font-semibold">Image Attached</span>
+                    <span className="text-[10px] text-emerald-600 font-semibold">Image Attached</span>
                   </div>
                 )}
               </div>
@@ -1284,7 +1285,7 @@ export default function TestsManagement() {
               {/* MCQ Options vs Numerical Answer */}
               {questionForm.questionType === "MCQ_SINGLE" ? (
                 <div className="space-y-2">
-                  <label className="block text-xs font-semibold text-foreground">
+                  <label className="block text-xs font-semibold text-slate-700">
                     Multiple Choice Options (Select radio for Correct Answer) *
                   </label>
                   {questionForm.options.map((opt, idx) => (
@@ -1292,8 +1293,8 @@ export default function TestsManagement() {
                       key={opt.letter}
                       className={`flex items-center gap-2 p-2 rounded-xl border transition-all ${
                         opt.isCorrect
-                          ? "border-emerald-500 bg-emerald-500/10"
-                          : "border-border/60 bg-muted/20"
+                          ? "border-emerald-500 bg-emerald-50"
+                          : "border-slate-200 bg-slate-50"
                       }`}
                     >
                       <input
@@ -1309,9 +1310,9 @@ export default function TestsManagement() {
                             })),
                           }));
                         }}
-                        className="w-4 h-4 text-emerald-500"
+                        className="w-4 h-4 text-emerald-600 accent-emerald-600"
                       />
-                      <span className="font-bold text-xs w-4">{opt.letter}</span>
+                      <span className="font-bold text-xs w-4 text-slate-700">{opt.letter}</span>
                       <input
                         type="text"
                         value={opt.text}
@@ -1324,15 +1325,15 @@ export default function TestsManagement() {
                           });
                         }}
                         placeholder={`Option ${opt.letter} content`}
-                        className="flex-1 px-3 py-1.5 text-xs rounded-lg bg-card border border-border/50 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                        className="flex-1 px-3 py-1.5 text-xs rounded-lg bg-white border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary"
                       />
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="p-3 rounded-xl bg-muted/30 border border-border/50 grid grid-cols-2 gap-3">
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-foreground mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Correct Numerical Value *
                     </label>
                     <input
@@ -1347,11 +1348,11 @@ export default function TestsManagement() {
                         })
                       }
                       placeholder="e.g. 24.5 or -3"
-                      className="w-full px-3 py-1.5 text-xs rounded-lg bg-card border border-border/50 text-foreground font-mono focus:outline-none focus:ring-1 focus:ring-primary"
+                      className="w-full px-3 py-1.5 text-xs rounded-lg bg-white border border-slate-200 text-slate-900 font-mono focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-foreground mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Acceptable Tolerance (±)
                     </label>
                     <input
@@ -1365,7 +1366,7 @@ export default function TestsManagement() {
                         })
                       }
                       placeholder="0"
-                      className="w-full px-3 py-1.5 text-xs rounded-lg bg-card border border-border/50 text-foreground font-mono focus:outline-none focus:ring-1 focus:ring-primary"
+                      className="w-full px-3 py-1.5 text-xs rounded-lg bg-white border border-slate-200 text-slate-900 font-mono focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                   </div>
                 </div>
@@ -1373,7 +1374,7 @@ export default function TestsManagement() {
 
               {/* Solution text */}
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Detailed Solution & Step-by-Step Explanation
                 </label>
                 <textarea
@@ -1383,13 +1384,13 @@ export default function TestsManagement() {
                     setQuestionForm({ ...questionForm, solutionText: e.target.value })
                   }
                   placeholder="Explain formula, derivation, or common student pitfalls..."
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                 />
               </div>
 
               {/* Solution Image Upload */}
-              <div className="p-3 rounded-xl bg-muted/30 border border-border/50">
-                <label className="block text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center gap-1.5">
                   <Upload className="w-3.5 h-3.5 text-primary" />
                   Solution Diagram / Handwritten Steps Image
                 </label>
@@ -1402,26 +1403,26 @@ export default function TestsManagement() {
                       handleUploadFile(e.target.files[0], "solution");
                     }
                   }}
-                  className="text-xs text-muted-foreground file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
+                  className="text-xs text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
                 />
                 {questionForm.solutionImageUrl && (
-                  <div className="mt-2 p-2 rounded-lg bg-card border border-border/40 inline-flex items-center gap-2">
+                  <div className="mt-2 p-2 rounded-lg bg-white border border-slate-200 inline-flex items-center gap-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={questionForm.solutionImageUrl}
                       alt="Solution Preview"
                       className="h-14 w-auto object-contain rounded"
                     />
-                    <span className="text-[10px] text-emerald-500 font-semibold">Solution Image Attached</span>
+                    <span className="text-[10px] text-emerald-600 font-semibold">Solution Image Attached</span>
                   </div>
                 )}
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-border/40">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setShowQuestionModal(false)}
-                  className="px-3.5 py-2 text-xs font-medium rounded-xl border border-border/70 hover:bg-muted/40 text-foreground transition-colors"
+                  className="px-3.5 py-2 text-xs font-medium rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition-colors"
                 >
                   Cancel
                 </button>
@@ -1441,13 +1442,13 @@ export default function TestsManagement() {
       {/* Modal: View & Manage Questions inside a specific Test */}
       {viewQuestionsModal && selectedTestForQuestions && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-3xl rounded-2xl bg-card border border-border shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-border/40 pb-3">
+          <div className="w-full max-w-3xl rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 sm:p-7 max-h-[90vh] overflow-y-auto text-slate-800">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <div>
-                <h2 className="text-lg font-bold text-foreground">
+                <h2 className="text-lg font-bold text-slate-900">
                   Questions in &ldquo;{selectedTestForQuestions.title}&rdquo;
                 </h2>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-slate-500">
                   Total Questions: {testQuestionsList.length} • Format: {selectedTestForQuestions.exam_type}
                 </p>
               </div>
@@ -1459,7 +1460,7 @@ export default function TestsManagement() {
                   }));
                   setShowQuestionModal(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-primary text-primary-foreground"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add Question to Test
@@ -1468,7 +1469,7 @@ export default function TestsManagement() {
 
             <div className="mt-4 space-y-3">
               {testQuestionsList.length === 0 ? (
-                <div className="p-8 text-center rounded-xl border border-dashed border-border/70 text-muted-foreground text-xs">
+                <div className="p-8 text-center rounded-xl border border-dashed border-slate-300 text-slate-500 text-xs bg-slate-50">
                   No questions attached to this test yet. Click &ldquo;Add Question to Test&rdquo; above.
                 </div>
               ) : (
@@ -1477,28 +1478,28 @@ export default function TestsManagement() {
                   return (
                     <div
                       key={tq.id}
-                      className="p-3.5 rounded-xl border border-border/60 bg-muted/20 flex items-start justify-between gap-3 text-xs"
+                      className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex items-start justify-between gap-3 text-xs"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-foreground font-mono">
+                          <span className="font-bold text-slate-900 font-mono">
                             #{idx + 1}
                           </span>
                           <span className="font-semibold text-primary">
                             {q?.subject} • {q?.chapter}
                           </span>
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-muted text-muted-foreground uppercase">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-700 uppercase">
                             {q?.question_type === "MCQ_SINGLE" ? "MCQ" : "Numerical"}
                           </span>
                         </div>
-                        <p className="text-foreground">{q?.question_text || "[Image-based problem]"}</p>
+                        <p className="text-slate-800">{q?.question_text || "[Image-based problem]"}</p>
                         {q?.question_image_url && (
                           <div className="p-1 max-w-xs">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                               src={q.question_image_url}
                               alt="diagram"
-                              className="max-h-24 rounded border border-border/50"
+                              className="max-h-24 rounded border border-slate-200 bg-white"
                             />
                           </div>
                         )}
@@ -1506,7 +1507,7 @@ export default function TestsManagement() {
 
                       <button
                         onClick={() => handleRemoveQuestionFromTest(tq.id)}
-                        className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
                         title="Remove from test"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -1517,10 +1518,10 @@ export default function TestsManagement() {
               )}
             </div>
 
-            <div className="flex items-center justify-end pt-4 border-t border-border/40 mt-4">
+            <div className="flex items-center justify-end pt-4 border-t border-slate-200 mt-4">
               <button
                 onClick={() => setViewQuestionsModal(false)}
-                className="px-4 py-2 text-xs font-semibold rounded-xl border border-border hover:bg-muted/40 text-foreground"
+                className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition-colors"
               >
                 Close
               </button>
@@ -1532,15 +1533,15 @@ export default function TestsManagement() {
       {/* Modal: Create Folder */}
       {showFolderModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl bg-card border border-border shadow-2xl p-6">
-            <h2 className="text-lg font-bold text-foreground">Create Test Folder</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 sm:p-7 text-slate-800">
+            <h2 className="text-lg font-bold text-slate-900">Create Test Folder</h2>
+            <p className="text-xs text-slate-500 mt-0.5">
               Organize multiple tests for batch distribution.
             </p>
 
             <form onSubmit={handleCreateFolder} className="mt-4 space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Folder Name *
                 </label>
                 <input
@@ -1549,18 +1550,18 @@ export default function TestsManagement() {
                   value={folderForm.name}
                   onChange={(e) => setFolderForm({ ...folderForm, name: e.target.value })}
                   placeholder="e.g. JEE Class 11 — Part Test Series"
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Exam Category *
                 </label>
                 <select
                   value={folderForm.examCategory}
                   onChange={(e) => setFolderForm({ ...folderForm, examCategory: e.target.value })}
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                 >
                   <option value="JEE">JEE</option>
                   <option value="NEET">NEET</option>
@@ -1568,29 +1569,29 @@ export default function TestsManagement() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Description
                 </label>
                 <textarea
                   rows={2}
                   value={folderForm.description}
                   onChange={(e) => setFolderForm({ ...folderForm, description: e.target.value })}
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-border/40">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setShowFolderModal(false)}
-                  className="px-3.5 py-2 text-xs font-medium rounded-xl border border-border/70 hover:bg-muted/40 text-foreground"
+                  className="px-3.5 py-2 text-xs font-medium rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl bg-primary text-primary-foreground hover:bg-primary/90"
+                  className="px-4 py-2 text-xs font-semibold rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm disabled:opacity-50"
                 >
                   {isSubmitting ? "Saving..." : "Create Folder"}
                 </button>
@@ -1603,22 +1604,22 @@ export default function TestsManagement() {
       {/* Modal: Test Assignment */}
       {showAssignModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl bg-card border border-border shadow-2xl p-6">
-            <h2 className="text-lg font-bold text-foreground">Assign Test / Series</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 sm:p-7 text-slate-800">
+            <h2 className="text-lg font-bold text-slate-900">Assign Test / Series</h2>
+            <p className="text-xs text-slate-500 mt-0.5">
               Unlock CBT tests for cohorts or individual students.
             </p>
 
             <form onSubmit={handleCreateAssignment} className="mt-4 space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Target Batch *
                 </label>
                 <select
                   required
                   value={assignForm.batchId}
                   onChange={(e) => setAssignForm({ ...assignForm, batchId: e.target.value })}
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                 >
                   {batches.map((b) => (
                     <option key={b.id} value={b.id}>
@@ -1629,7 +1630,7 @@ export default function TestsManagement() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Assignment Notes
                 </label>
                 <input
@@ -1637,22 +1638,22 @@ export default function TestsManagement() {
                   value={assignForm.notes}
                   onChange={(e) => setAssignForm({ ...assignForm, notes: e.target.value })}
                   placeholder="e.g. Scheduled for Sunday 9 AM"
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-border/40">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setShowAssignModal(false)}
-                  className="px-3.5 py-2 text-xs font-medium rounded-xl border border-border/70 hover:bg-muted/40 text-foreground"
+                  className="px-3.5 py-2 text-xs font-medium rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl bg-primary text-primary-foreground hover:bg-primary/90"
+                  className="px-4 py-2 text-xs font-semibold rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm disabled:opacity-50"
                 >
                   {isSubmitting ? "Assigning..." : "Confirm Assignment"}
                 </button>

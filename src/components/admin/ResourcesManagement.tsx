@@ -672,18 +672,18 @@ export default function ResourcesManagement() {
 
       {/* Resource Modal */}
       {showResourceModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-card border border-border shadow-2xl p-6">
-            <h2 className="text-lg font-bold text-foreground">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 sm:p-7 text-slate-800">
+            <h2 className="text-lg font-bold text-slate-900">
               {editingResource ? "Edit Resource" : "Add Study Resource"}
             </h2>
-            <p className="text-xs text-muted-foreground mt-0.5">
+            <p className="text-xs text-slate-500 mt-0.5">
               Paste the Google Drive share link and categorize by subject and chapter.
             </p>
 
             <form onSubmit={handleCreateResource} className="mt-4 space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Resource Title *
                 </label>
                 <input
@@ -692,13 +692,13 @@ export default function ResourcesManagement() {
                   value={resourceForm.title}
                   onChange={(e) => setResourceForm({ ...resourceForm, title: e.target.value })}
                   placeholder="e.g. Rotational Dynamics — Full Chapter Mind Map"
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Resource Type *
                   </label>
                   <select
@@ -706,7 +706,7 @@ export default function ResourcesManagement() {
                     onChange={(e) =>
                       setResourceForm({ ...resourceForm, resourceType: e.target.value as any })
                     }
-                    className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                   >
                     <option value="MIND_MAP">Mind Map</option>
                     <option value="FORMULA_SHEET">Formula Sheet</option>
@@ -714,13 +714,13 @@ export default function ResourcesManagement() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Resource Folder
                   </label>
                   <select
                     value={resourceForm.folderId}
                     onChange={(e) => setResourceForm({ ...resourceForm, folderId: e.target.value })}
-                    className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                   >
                     <option value="">(No folder / General)</option>
                     {folders.map((f) => (
@@ -733,7 +733,7 @@ export default function ResourcesManagement() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Google Drive URL *
                 </label>
                 <input
@@ -744,22 +744,22 @@ export default function ResourcesManagement() {
                     setResourceForm({ ...resourceForm, googleDriveUrl: e.target.value })
                   }
                   placeholder="https://drive.google.com/file/d/.../view?usp=sharing"
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                 />
-                <span className="text-[10px] text-muted-foreground mt-0.5 block">
+                <span className="text-[10px] text-slate-500 mt-0.5 block">
                   Ensure the Drive link permissions are configured for student access.
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Subject *
                   </label>
                   <select
                     value={resourceForm.subject}
                     onChange={(e) => setResourceForm({ ...resourceForm, subject: e.target.value })}
-                    className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                   >
                     <option value="Physics">Physics</option>
                     <option value="Chemistry">Chemistry</option>
@@ -769,7 +769,7 @@ export default function ResourcesManagement() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Chapter *
                   </label>
                   <input
@@ -778,13 +778,13 @@ export default function ResourcesManagement() {
                     value={resourceForm.chapter}
                     onChange={(e) => setResourceForm({ ...resourceForm, chapter: e.target.value })}
                     placeholder="e.g. Rotational Motion"
-                    className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Description (Optional)
                 </label>
                 <textarea
@@ -792,15 +792,15 @@ export default function ResourcesManagement() {
                   value={resourceForm.description}
                   onChange={(e) => setResourceForm({ ...resourceForm, description: e.target.value })}
                   placeholder="Key concepts covered, page count, or revision tips..."
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-border/40">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setShowResourceModal(false)}
-                  className="px-3.5 py-2 text-xs font-medium rounded-xl border border-border/70 hover:bg-muted/40 text-foreground transition-colors"
+                  className="px-3.5 py-2 text-xs font-medium rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition-colors"
                 >
                   Cancel
                 </button>
@@ -819,18 +819,18 @@ export default function ResourcesManagement() {
 
       {/* Folder Modal */}
       {showFolderModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl bg-card border border-border shadow-2xl p-6">
-            <h2 className="text-lg font-bold text-foreground">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 sm:p-7 text-slate-800">
+            <h2 className="text-lg font-bold text-slate-900">
               {editingFolder ? "Edit Folder" : "Create Resource Folder"}
             </h2>
-            <p className="text-xs text-muted-foreground mt-0.5">
+            <p className="text-xs text-slate-500 mt-0.5">
               Group mind maps and formula sheets for unified batch assignment.
             </p>
 
             <form onSubmit={handleCreateFolder} className="mt-4 space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Folder Name *
                 </label>
                 <input
@@ -839,19 +839,19 @@ export default function ResourcesManagement() {
                   value={folderForm.name}
                   onChange={(e) => setFolderForm({ ...folderForm, name: e.target.value })}
                   placeholder="e.g. JEE Class 11 — Physics Mind Maps"
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Exam Category *
                   </label>
                   <select
                     value={folderForm.examCategory}
                     onChange={(e) => setFolderForm({ ...folderForm, examCategory: e.target.value })}
-                    className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                   >
                     <option value="JEE">JEE</option>
                     <option value="NEET">NEET</option>
@@ -860,7 +860,7 @@ export default function ResourcesManagement() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Subject (Optional)
                   </label>
                   <input
@@ -868,13 +868,13 @@ export default function ResourcesManagement() {
                     value={folderForm.subject}
                     onChange={(e) => setFolderForm({ ...folderForm, subject: e.target.value })}
                     placeholder="e.g. Physics"
-                    className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Description
                 </label>
                 <textarea
@@ -882,15 +882,15 @@ export default function ResourcesManagement() {
                   value={folderForm.description}
                   onChange={(e) => setFolderForm({ ...folderForm, description: e.target.value })}
                   placeholder="Target audience or syllabus units..."
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border/60 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-border/40">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setShowFolderModal(false)}
-                  className="px-3.5 py-2 text-xs font-medium rounded-xl border border-border/70 hover:bg-muted/40 text-foreground transition-colors"
+                  className="px-3.5 py-2 text-xs font-medium rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition-colors"
                 >
                   Cancel
                 </button>

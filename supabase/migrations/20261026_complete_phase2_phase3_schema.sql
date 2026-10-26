@@ -266,3 +266,7 @@ BEGIN
     DROP POLICY IF EXISTS "Service role full access on attempt_responses" ON public.attempt_responses;
     CREATE POLICY "Service role full access on attempt_responses" ON public.attempt_responses FOR ALL TO service_role USING (true) WITH CHECK (true);
 END $$;
+
+-- 12. NOTIFY POSTGREST TO REFRESH SCHEMA CACHE IMMEDIATELY
+NOTIFY pgrst, 'reload schema';
+

@@ -354,7 +354,7 @@ export default function StudentsManagement() {
         <div>
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#173F7A]">
             <Users className="w-4 h-4 text-[#173F7A]" />
-            <span>Phase 2 Management System</span>
+            <span>Student Roster & Cohort Enrollment</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#202124] tracking-tight mt-1">
             Students & Access Management

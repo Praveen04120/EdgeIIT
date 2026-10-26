@@ -127,7 +127,7 @@ export default function CounsellingManagement() {
             Batch-Specific Counselling Links
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Configure designated Calendly booking links for each cohort. Students will access their batch-specific mentor calendar in Phase 3.
+            Configure designated Calendly booking links for each cohort. Students can access their batch-specific mentor calendar directly in their student portal.
           </p>
         </div>
 

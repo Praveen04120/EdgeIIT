@@ -57,7 +57,7 @@ export default function AdminSettings() {
         <div>
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#173F7A]">
             <Settings className="w-4 h-4 text-[#173F7A]" />
-            <span>Phase 1 System Settings</span>
+            <span>System & Security Configuration</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#202124] tracking-tight mt-1">
             Environment & Security Configuration
@@ -151,7 +151,7 @@ export default function AdminSettings() {
             </div>
 
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-              <span className="font-semibold text-slate-700">Phase 1 SQL Migration File</span>
+              <span className="font-semibold text-slate-700">Production SQL Migrations</span>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
                 <CheckCircle2 className="w-3 h-3" /> Ready
               </span>
@@ -160,7 +160,7 @@ export default function AdminSettings() {
 
           <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200 text-xs text-amber-900 leading-relaxed">
             <span className="font-bold">Database Setup Step: </span>
-            Execute <code className="font-mono bg-amber-100 px-1 rounded">supabase/migrations/20261025_phase1_initial_schema.sql</code> in your Supabase SQL editor to create the tables and policies, then add your project URL and service role key to <code className="font-mono bg-amber-100 px-1 rounded">.env.local</code>.
+            Execute <code className="font-mono bg-amber-100 px-1 rounded">supabase/migrations/20261026_complete_phase2_phase3_schema.sql</code> in your Supabase SQL editor to create all tables, indexes, and RLS policies, then verify your project URL and service role key in <code className="font-mono bg-amber-100 px-1 rounded">.env.local</code>.
           </div>
         </div>
       </div>

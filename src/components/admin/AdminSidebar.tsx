@@ -27,7 +27,6 @@ interface NavItem {
   label: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
-  phase?: string;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -113,18 +112,6 @@ export default function AdminSidebar() {
                 />
                 <span>{item.label}</span>
               </div>
-
-              {item.phase && (
-                <span
-                  className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
-                    item.phase === "Phase 1"
-                      ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                      : "bg-slate-700/60 text-slate-400 border border-slate-600/40"
-                  }`}
-                >
-                  {item.phase}
-                </span>
-              )}
             </Link>
           );
         })}
