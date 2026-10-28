@@ -3,28 +3,52 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FileText, ArrowLeft, ShieldCheck, AlertCircle, Phone, BookOpen, Mail } from "lucide-react";
 import ScoreGradeLogo from "@/components/ScoreGradeLogo";
+import { SITE_URL } from "@/data/config";
 
 export const metadata: Metadata = {
-  title: "Terms and Conditions — EdgeIIT",
+  title: "Terms and Conditions",
   description:
-    "Official Terms and Conditions for EdgeIIT. Covers student enrollment, test series access, mentorship terms, and platform usage guidelines.",
+    "Official Terms and Conditions for EdgeIIT (Edge IIT). Student enrollment, test series access, mentorship guidelines, and platform terms.",
   alternates: {
-    canonical: "https://www.edgeiit.in/terms-and-conditions",
+    canonical: `${SITE_URL}/terms-and-conditions`,
   },
   openGraph: {
-    title: "Terms and Conditions — EdgeIIT",
+    title: "Terms and Conditions | EdgeIIT",
     description:
-      "Official Terms and Conditions for EdgeIIT. Covers student enrollment, test series access, mentorship terms, and platform usage guidelines.",
-    url: "https://www.edgeiit.in/terms-and-conditions",
+      "Official Terms and Conditions for EdgeIIT (Edge IIT). Student enrollment, test series access, mentorship guidelines, and platform terms.",
+    url: `${SITE_URL}/terms-and-conditions`,
     siteName: "EdgeIIT",
     locale: "en_IN",
     type: "website",
   },
 };
 
+const breadcrumbSchema = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    {
+      "@type": "ListItem",
+      position: 1,
+      name: "Home",
+      item: SITE_URL,
+    },
+    {
+      "@type": "ListItem",
+      position: 2,
+      name: "Terms and Conditions",
+      item: `${SITE_URL}/terms-and-conditions`,
+    },
+  ],
+};
+
 export default function TermsAndConditionsPage() {
   return (
     <div className="min-h-screen flex flex-col bg-[#FFFDF9] text-[#202124] antialiased">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
       {/* Top Navigation Bar */}
       <header className="sticky top-0 z-40 bg-[#FFFDF9]/95 backdrop-blur-md border-b border-[#315C96]/20 py-4">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">

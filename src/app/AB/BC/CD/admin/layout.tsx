@@ -5,7 +5,7 @@ import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 
 export const metadata: Metadata = {
-  title: "EdgeIIT — Admin Console",
+  title: "Admin Console",
   description: "Internal administrative management console for EdgeIIT.",
   robots: {
     index: false,

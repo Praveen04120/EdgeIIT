@@ -11,14 +11,18 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "EdgeIIT — Structured JEE & NEET Exam Preparation & Mentorship",
+    default: "EdgeIIT | JEE & NEET Exam Preparation & IITian Mentorship",
     template: "%s | EdgeIIT",
   },
   description:
-    "Prepare for JEE and NEET with structured full-syllabus mock tests, chapter-wise visual mind maps, and 100+ hours with an IITian mentor every month. Clear backlogs and master exam strategy.",
+    "EdgeIIT (Edge IIT) provides structured JEE and NEET preparation with 1-on-1 IITian mentorship, full-syllabus mock test series, and chapter-wise visual mind maps.",
   keywords: [
     "EdgeIIT",
     "Edge IIT",
+    "What is EdgeIIT",
+    "EdgeIIT JEE preparation",
+    "EdgeIIT NEET preparation",
+    "EdgeIIT IITian mentorship",
     "JEE Preparation",
     "NEET Preparation",
     "IIT JEE Mock Tests",
@@ -37,9 +41,9 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   openGraph: {
-    title: "EdgeIIT — Structured JEE & NEET Exam Preparation & Mentorship",
+    title: "EdgeIIT | JEE & NEET Exam Preparation & IITian Mentorship",
     description:
-      "Prepare for JEE and NEET with structured full-syllabus mock tests, chapter-wise visual mind maps, and 100+ hours with an IITian mentor every month.",
+      "Prepare for JEE and NEET with EdgeIIT (Edge IIT). Structured full-syllabus mock tests, chapter-wise visual mind maps, and 100+ hours with an IITian mentor every month.",
     url: SITE_URL,
     siteName: "EdgeIIT",
     locale: "en_IN",
@@ -55,9 +59,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "EdgeIIT — Structured JEE & NEET Exam Preparation & Mentorship",
+    title: "EdgeIIT | JEE & NEET Exam Preparation & IITian Mentorship",
     description:
-      "Prepare for JEE and NEET with structured full-syllabus mock tests, chapter-wise visual mind maps, and 100+ hours with an IITian mentor every month.",
+      "Prepare for JEE and NEET with EdgeIIT (Edge IIT). Structured full-syllabus mock tests, chapter-wise visual mind maps, and 100+ hours with an IITian mentor every month.",
     images: ["/images/hero-student.jpg"],
   },
   robots: {
@@ -94,7 +98,7 @@ const structuredData = {
       "@type": "EducationalOrganization",
       "@id": `${SITE_URL}/#organization`,
       name: "EdgeIIT",
-      alternateName: ["Edge IIT", "EdgeIIT Education"],
+      alternateName: ["Edge IIT", "EdgeIIT Education", "Edge IIT Mentorship"],
       url: SITE_URL,
       logo: {
         "@type": "ImageObject",
@@ -127,6 +131,165 @@ const structuredData = {
         "@id": `${SITE_URL}/#organization`,
       },
       inLanguage: "en-IN",
+    },
+    {
+      "@type": "WebPage",
+      "@id": `${SITE_URL}/#webpage`,
+      url: SITE_URL,
+      name: "EdgeIIT | JEE & NEET Exam Preparation & IITian Mentorship",
+      description:
+        "EdgeIIT (Edge IIT) provides structured JEE and NEET preparation with 1-on-1 IITian mentorship, full-syllabus mock test series, and chapter-wise visual mind maps.",
+      isPartOf: {
+        "@id": `${SITE_URL}/#website`,
+      },
+      about: {
+        "@id": `${SITE_URL}/#organization`,
+      },
+      inLanguage: "en-IN",
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": `${SITE_URL}/#breadcrumb`,
+      itemListElement: [
+        {
+          "@type": "ListItem",
+          position: 1,
+          name: "Home",
+          item: SITE_URL,
+        },
+      ],
+    },
+    {
+      "@type": "Course",
+      "@id": `${SITE_URL}/#course-jee-11`,
+      name: "EdgeIIT JEE — Class 11 Foundation & Rigor Batch",
+      description:
+        "Built for Class 11 students who want to start JEE prep the right way — with IITian guidance on study discipline, strong concept foundations, and regular exam-pattern practice.",
+      provider: {
+        "@id": `${SITE_URL}/#organization`,
+      },
+      educationalLevel: "Class 11 / Higher Secondary",
+      offers: {
+        "@type": "Offer",
+        price: "750",
+        priceCurrency: "INR",
+        availability: "https://schema.org/InStock",
+        url: `${SITE_URL}/#programs`,
+      },
+      hasCourseInstance: {
+        "@type": "CourseInstance",
+        courseMode: "Online",
+      },
+    },
+    {
+      "@type": "Course",
+      "@id": `${SITE_URL}/#course-jee-12`,
+      name: "EdgeIIT JEE — Class 12 Boards & JEE Synergy Batch",
+      description:
+        "Designed for Class 12 students juggling board exams and JEE prep. IITian mentors help you prioritize intelligently and test your readiness across the full syllabus.",
+      provider: {
+        "@id": `${SITE_URL}/#organization`,
+      },
+      educationalLevel: "Class 12 / Senior Secondary",
+      offers: {
+        "@type": "Offer",
+        price: "750",
+        priceCurrency: "INR",
+        availability: "https://schema.org/InStock",
+        url: `${SITE_URL}/#programs`,
+      },
+      hasCourseInstance: {
+        "@type": "CourseInstance",
+        courseMode: "Online",
+      },
+    },
+    {
+      "@type": "Course",
+      "@id": `${SITE_URL}/#course-jee-dropper`,
+      name: "EdgeIIT JEE — Dropper Focused Revision Batch",
+      description:
+        "Made for droppers who need to eliminate backlogs and sharpen accuracy. Your IITian mentor helps you build a realistic, structured plan to make this attempt count.",
+      provider: {
+        "@id": `${SITE_URL}/#organization`,
+      },
+      educationalLevel: "Dropper / Repeat Aspirants",
+      offers: {
+        "@type": "Offer",
+        price: "750",
+        priceCurrency: "INR",
+        availability: "https://schema.org/InStock",
+        url: `${SITE_URL}/#programs`,
+      },
+      hasCourseInstance: {
+        "@type": "CourseInstance",
+        courseMode: "Online",
+      },
+    },
+    {
+      "@type": "Course",
+      "@id": `${SITE_URL}/#course-neet-11`,
+      name: "EdgeIIT NEET — Class 11 Concept Retention Batch",
+      description:
+        "Ideal for Class 11 medical aspirants building a strong NEET foundation. IITian mentors guide you on retention strategies and structured study habits from the very start.",
+      provider: {
+        "@id": `${SITE_URL}/#organization`,
+      },
+      educationalLevel: "Class 11 / Higher Secondary",
+      offers: {
+        "@type": "Offer",
+        price: "750",
+        priceCurrency: "INR",
+        availability: "https://schema.org/InStock",
+        url: `${SITE_URL}/#programs`,
+      },
+      hasCourseInstance: {
+        "@type": "CourseInstance",
+        courseMode: "Online",
+      },
+    },
+    {
+      "@type": "Course",
+      "@id": `${SITE_URL}/#course-neet-12`,
+      name: "EdgeIIT NEET — Class 12 Comprehensive Coverage Batch",
+      description:
+        "For Class 12 students who need to ace both board exams and NEET. Your IITian mentor ensures you cover high-yield topics and build the accuracy the exam demands.",
+      provider: {
+        "@id": `${SITE_URL}/#organization`,
+      },
+      educationalLevel: "Class 12 / Senior Secondary",
+      offers: {
+        "@type": "Offer",
+        price: "750",
+        priceCurrency: "INR",
+        availability: "https://schema.org/InStock",
+        url: `${SITE_URL}/#programs`,
+      },
+      hasCourseInstance: {
+        "@type": "CourseInstance",
+        courseMode: "Online",
+      },
+    },
+    {
+      "@type": "Course",
+      "@id": `${SITE_URL}/#course-neet-dropper`,
+      name: "EdgeIIT NEET — Dropper Targeted Mastery Batch",
+      description:
+        "For repeat medical aspirants who need to eliminate weak areas and practice NCERT-strict full-length tests with expert guidance on time allocation.",
+      provider: {
+        "@id": `${SITE_URL}/#organization`,
+      },
+      educationalLevel: "Dropper / Repeat Aspirants",
+      offers: {
+        "@type": "Offer",
+        price: "750",
+        priceCurrency: "INR",
+        availability: "https://schema.org/InStock",
+        url: `${SITE_URL}/#programs`,
+      },
+      hasCourseInstance: {
+        "@type": "CourseInstance",
+        courseMode: "Online",
+      },
     },
   ],
 };

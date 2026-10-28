@@ -3,28 +3,52 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Shield, ArrowLeft, Lock, FileText, Phone, CheckCircle2, Mail } from "lucide-react";
 import ScoreGradeLogo from "@/components/ScoreGradeLogo";
+import { SITE_URL } from "@/data/config";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — EdgeIIT",
+  title: "Privacy Policy",
   description:
-    "EdgeIIT Privacy Policy regarding student data protection, assessment privacy, account confidentiality, and information handling practices.",
+    "Official Privacy Policy of EdgeIIT (Edge IIT). Learn about student data protection, assessment privacy, account confidentiality, and information handling practices.",
   alternates: {
-    canonical: "https://www.edgeiit.in/privacy-policy",
+    canonical: `${SITE_URL}/privacy-policy`,
   },
   openGraph: {
-    title: "Privacy Policy — EdgeIIT",
+    title: "Privacy Policy | EdgeIIT",
     description:
-      "EdgeIIT Privacy Policy regarding student data protection, assessment privacy, account confidentiality, and information handling practices.",
-    url: "https://www.edgeiit.in/privacy-policy",
+      "Official Privacy Policy of EdgeIIT (Edge IIT). Learn about student data protection, assessment privacy, account confidentiality, and information handling practices.",
+    url: `${SITE_URL}/privacy-policy`,
     siteName: "EdgeIIT",
     locale: "en_IN",
     type: "website",
   },
 };
 
+const breadcrumbSchema = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    {
+      "@type": "ListItem",
+      position: 1,
+      name: "Home",
+      item: SITE_URL,
+    },
+    {
+      "@type": "ListItem",
+      position: 2,
+      name: "Privacy Policy",
+      item: `${SITE_URL}/privacy-policy`,
+    },
+  ],
+};
+
 export default function PrivacyPolicyPage() {
   return (
     <div className="min-h-screen flex flex-col bg-[#FFFDF9] text-[#202124] antialiased">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
       {/* Top Navigation Bar */}
       <header className="sticky top-0 z-40 bg-[#FFFDF9]/95 backdrop-blur-md border-b border-[#315C96]/20 py-4">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">

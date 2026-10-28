@@ -40,7 +40,7 @@ export default function Hero({ onExplorePrograms, onTalkToTeam }: HeroProps) {
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFFDF9] border border-[#315C96]/30 shadow-xs">
               <span className="w-2 h-2 rounded-full bg-[#173F7A] animate-pulse" />
               <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#173F7A]">
-                JEE & NEET — MENTORSHIP FROM AN IITIAN
+                EDGEIIT — JEE & NEET PREPARATION & IITIAN MENTORSHIP
               </span>
             </div>
 
@@ -54,7 +54,7 @@ export default function Hero({ onExplorePrograms, onTalkToTeam }: HeroProps) {
 
             {/* Supporting Text - Concise & Punchy for Mobile */}
             <p className="text-sm sm:text-base md:text-lg text-[#202124] max-w-2xl leading-relaxed font-normal">
-              Get personalised guidance from IITian mentors who conquered the exam. Clear backlogs,
+              With EdgeIIT (Edge IIT), get personalised guidance from IITian mentors who conquered the exam. Clear backlogs,
               build steady daily study discipline, and sharpen exam accuracy with structured test series and chapter mind maps.
             </p>
 

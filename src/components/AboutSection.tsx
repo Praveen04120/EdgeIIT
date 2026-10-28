@@ -6,6 +6,7 @@ import { ShieldCheck, HeartHandshake, Sparkles, BookOpen } from "lucide-react";
 export default function AboutSection() {
   return (
     <section id="about" className="py-16 sm:py-20 md:py-28 bg-[#F1E4D2]/40 border-b border-[#315C96]/20 scroll-mt-24">
+      <span id="what-is-edgeiit" className="sr-only" />
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center">

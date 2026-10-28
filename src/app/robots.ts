@@ -1,7 +1,9 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/data/config";
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.edgeiit.in";
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || SITE_URL;
+  const host = new URL(baseUrl).host;
 
   return {
     rules: [
@@ -9,8 +11,11 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: "*",
         allow: "/",
         disallow: [
-          "/AB/",
+          "/student",
           "/student/",
+          "/AB",
+          "/AB/",
+          "/api",
           "/api/",
         ],
       },
@@ -18,13 +23,16 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: "Googlebot",
         allow: "/",
         disallow: [
-          "/AB/",
+          "/student",
           "/student/",
+          "/AB",
+          "/AB/",
+          "/api",
           "/api/",
         ],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,
-    host: baseUrl,
+    host: host,
   };
 }
