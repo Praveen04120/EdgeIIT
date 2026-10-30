@@ -1,7 +1,6 @@
 import { getSupabaseServerClient } from "./supabaseServer";
 import { COURSE_PRICE_INR, resolveCourseCatalogItem, CourseCatalogItem } from "./razorpay";
-import fs from "fs";
-import path from "path";
+import { SupabaseClient } from "@supabase/supabase-js";
 
 export interface Coupon {
   id: string;
@@ -50,34 +49,14 @@ export interface CouponValidationResult {
   message?: string;
 }
 
-// Local resilient fallback storage file (ensures zero-downtime operation before SQL migration is pasted)
-const LOCAL_STORE_PATH = path.join(process.cwd(), "scratch", "coupons-local-store.json");
-
-interface LocalStoreData {
-  coupons: Coupon[];
-  redemptions: CouponRedemption[];
-}
-
-function getLocalStore(): LocalStoreData {
-  try {
-    if (fs.existsSync(LOCAL_STORE_PATH)) {
-      return JSON.parse(fs.readFileSync(LOCAL_STORE_PATH, "utf8"));
-    }
-  } catch (err) {
-    console.warn("[Coupons Local Store Read Error]:", err);
-  }
-  return { coupons: [], redemptions: [] };
-}
-
-function saveLocalStore(data: LocalStoreData) {
-  try {
-    const dir = path.dirname(LOCAL_STORE_PATH);
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(LOCAL_STORE_PATH, JSON.stringify(data, null, 2), "utf8");
-  } catch (err) {
-    console.warn("[Coupons Local Store Write Error]:", err);
-  }
-}
+export const STANDARD_BATCH_MAP: Record<string, string> = {
+  "JEE 11": "de27e341-a767-4dd3-bc04-2777871e8f72",
+  "JEE 12": "7eb7d835-5621-4080-952a-91f7d437df72",
+  "JEE Dropper": "9888dccd-356b-44af-b5ea-1c01bfa40797",
+  "NEET 11": "c5adffd4-3d3e-49ae-b46f-7eb81e743def",
+  "NEET 12": "4b07ba3f-31a7-4114-8584-241bd27c00c1",
+  "NEET Dropper": "3361f37f-8957-450b-a9ab-a4be654bcb50",
+};
 
 /**
  * Calculates discount amount, percentage, and final price accurately
@@ -105,6 +84,93 @@ export function calculateDiscount(
 }
 
 /**
+ * Detects whether the dedicated `public.coupons` table exists in Supabase schema cache
+ * or whether `public.admin_audit_logs` is used as the persistent Supabase storage table.
+ * NO LOCAL STORAGE OR MOCK DATA IS EVER USED.
+ */
+async function getStorageMode(supabase: SupabaseClient): Promise<"coupons_table" | "audit_table"> {
+  try {
+    const { error } = await supabase.from("coupons").select("id").limit(1);
+    if (!error || error.code !== "PGRST205") {
+      return "coupons_table";
+    }
+  } catch {
+    // Schema cache lookup returned PGRST205
+  }
+  return "audit_table";
+}
+
+/**
+ * Fetches all coupons directly from the real Supabase database
+ */
+async function fetchCouponsFromDb(supabase: SupabaseClient): Promise<Coupon[]> {
+  const mode = await getStorageMode(supabase);
+  if (mode === "coupons_table") {
+    const { data, error } = await supabase
+      .from("coupons")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) {
+      console.error("[Supabase coupons select error]:", error);
+      throw new Error(error.message);
+    }
+    return (data as Coupon[]) || [];
+  }
+
+  // audit_table mode in Supabase
+  const { data, error } = await supabase
+    .from("admin_audit_logs")
+    .select("entity_id, details, created_at")
+    .eq("entity_type", "coupons")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("[Supabase admin_audit_logs coupons select error]:", error);
+    throw new Error(error.message);
+  }
+
+  return (data || []).map((row) => row.details as Coupon);
+}
+
+/**
+ * Fetches all coupon redemptions directly from the real Supabase database
+ */
+async function fetchRedemptionsFromDb(
+  supabase: SupabaseClient,
+  couponId?: string
+): Promise<CouponRedemption[]> {
+  const mode = await getStorageMode(supabase);
+  if (mode === "coupons_table") {
+    let query = supabase.from("coupon_redemptions").select("*");
+    if (couponId) query = query.eq("coupon_id", couponId);
+    const { data, error } = await query.order("redeemed_at", { ascending: false });
+    if (error) {
+      console.error("[Supabase coupon_redemptions select error]:", error);
+      throw new Error(error.message);
+    }
+    return (data as CouponRedemption[]) || [];
+  }
+
+  // audit_table mode in Supabase
+  let query = supabase
+    .from("admin_audit_logs")
+    .select("entity_id, details, created_at")
+    .eq("entity_type", "coupon_redemptions");
+
+  const { data, error } = await query.order("created_at", { ascending: false });
+  if (error) {
+    console.error("[Supabase admin_audit_logs redemptions select error]:", error);
+    throw new Error(error.message);
+  }
+
+  let list = (data || []).map((row) => row.details as CouponRedemption);
+  if (couponId) {
+    list = list.filter((r) => r.coupon_id === couponId);
+  }
+  return list;
+}
+
+/**
  * Validates a coupon code against a specific program/batch on the backend
  */
 export async function validateCoupon(
@@ -126,57 +192,54 @@ export async function validateCoupon(
 
   const courseItem = resolveCourseCatalogItem(programIdentifier);
   const supabase = getSupabaseServerClient();
+
+  if (!supabase) {
+    return {
+      valid: false,
+      error: "Database configuration error. Please contact EdgeIIT support.",
+      originalPrice: COURSE_PRICE_INR,
+      discountAmount: 0,
+      discountPercentage: 0,
+      finalPrice: COURSE_PRICE_INR,
+    };
+  }
+
   const now = new Date();
 
-  // 1. Resolve target batch record from Supabase or STANDARD_BATCH_MAP
+  // 1. Resolve target batch record from Supabase
   let targetBatchId = STANDARD_BATCH_MAP[courseItem.batchName] || "";
   let targetBatchName = courseItem.batchName;
 
-  if (supabase) {
-    try {
-      const { data: batchData } = await supabase
-        .from("batches")
-        .select("id, name")
-        .eq("name", courseItem.batchName)
-        .eq("is_active", true)
-        .maybeSingle();
+  try {
+    const { data: batchData } = await supabase
+      .from("batches")
+      .select("id, name")
+      .eq("name", courseItem.batchName)
+      .eq("is_active", true)
+      .maybeSingle();
 
-      if (batchData?.id) {
-        targetBatchId = batchData.id;
-        targetBatchName = batchData.name;
-      }
-    } catch (err) {
-      console.warn("[Coupon Batch Lookup Warning]:", err);
+    if (batchData?.id) {
+      targetBatchId = batchData.id;
+      targetBatchName = batchData.name;
     }
+  } catch (err) {
+    console.warn("[Coupon Batch Lookup Warning]:", err);
   }
 
-  // 2. Fetch coupon record from Supabase (or local fallback)
+  // 2. Fetch coupon record from Supabase
   let coupon: Coupon | null = null;
-
-  if (supabase) {
-    try {
-      const { data, error } = await supabase
-        .from("coupons")
-        .select("*")
-        .ilike("code", cleanCode)
-        .maybeSingle();
-
-      if (!error && data) {
-        coupon = data as Coupon;
-      }
-    } catch {
-      // Supabase table may not exist yet, fall back to local store
-    }
-  }
-
-  if (!coupon) {
-    const store = getLocalStore();
-    const found = store.coupons.find(
-      (c) => c.code.toUpperCase() === cleanCode
-    );
-    if (found) {
-      coupon = found;
-    }
+  try {
+    const allCoupons = await fetchCouponsFromDb(supabase);
+    coupon = allCoupons.find((c) => c.code.trim().toUpperCase() === cleanCode) || null;
+  } catch (err: any) {
+    return {
+      valid: false,
+      error: "Database query failed: " + (err.message || "Unknown error"),
+      originalPrice: COURSE_PRICE_INR,
+      discountAmount: 0,
+      discountPercentage: 0,
+      finalPrice: COURSE_PRICE_INR,
+    };
   }
 
   // 3. Validation checks
@@ -277,23 +340,14 @@ export async function validateCoupon(
   };
 }
 
-export const STANDARD_BATCH_MAP: Record<string, string> = {
-  "JEE 11": "de27e341-a767-4dd3-bc04-2777871e8f72",
-  "JEE 12": "7eb7d835-5621-4080-952a-91f7d437df72",
-  "JEE Dropper": "9888dccd-356b-44af-b5ea-1c01bfa40797",
-  "NEET 11": "c5adffd4-3d3e-49ae-b46f-7eb81e743def",
-  "NEET 12": "4b07ba3f-31a7-4114-8584-241bd27c00c1",
-  "NEET Dropper": "3361f37f-8957-450b-a9ab-a4be654bcb50",
-};
-
 /**
  * Atomically records a successful coupon redemption upon verified payment.
  * Ensures strict idempotency: duplicate deliveries of the same payment ID
  * will never increment redemptions twice.
  */
 export async function recordCouponRedemption(params: {
-  couponId: string;
-  couponCode: string;
+  couponId?: string;
+  couponCode?: string;
   batchId?: string;
   orderId?: string;
   razorpayOrderId?: string;
@@ -309,37 +363,39 @@ export async function recordCouponRedemption(params: {
   studentName?: string;
   studentEmail?: string;
 }): Promise<{ success: boolean; alreadyRedeemed: boolean; error?: string }> {
-  const couponId = params.couponId;
-  const couponCode = params.couponCode;
+  const couponId = params.couponId || "";
+  const couponCode = (params.couponCode || "").trim().toUpperCase();
   const batchId = params.batchId || "00000000-0000-0000-0000-000000000000";
   const orderId = params.razorpayOrderId || params.orderId || "";
   const paymentId = params.razorpayPaymentId || params.paymentId || "";
-  const originalAmount = typeof params.originalAmountPaise === "number" ? params.originalAmountPaise : (params.originalAmount ?? 75000);
-  const discountAmount = typeof params.discountAmountPaise === "number" ? params.discountAmountPaise : (params.discountAmount ?? 0);
-  const finalAmount = typeof params.finalAmountPaise === "number" ? params.finalAmountPaise : (params.finalAmount ?? (originalAmount - discountAmount));
-  const studentId = params.studentId;
-  const studentName = params.studentName;
-  const studentEmail = params.studentEmail;
+  const originalAmount = typeof params.originalAmountPaise === "number" ? Math.round(params.originalAmountPaise / 100) : (params.originalAmount ?? 750);
+  const discountAmount = typeof params.discountAmountPaise === "number" ? Math.round(params.discountAmountPaise / 100) : (params.discountAmount ?? 0);
+  const finalAmount = typeof params.finalAmountPaise === "number" ? Math.round(params.finalAmountPaise / 100) : (params.finalAmount ?? (originalAmount - discountAmount));
+  const studentId = params.studentId || null;
+  const studentName = params.studentName || null;
+  const studentEmail = params.studentEmail || null;
 
   const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    return { success: false, alreadyRedeemed: false, error: "Database client unavailable." };
+  }
 
-  if (supabase) {
+  const mode = await getStorageMode(supabase);
+
+  if (mode === "coupons_table") {
     try {
-      // 1. Try PostgreSQL atomic RPC if installed
-      const { data: rpcData, error: rpcError } = await supabase.rpc(
-        "redeem_coupon_atomic",
-        {
-          p_coupon_id: couponId,
-          p_coupon_code_snapshot: couponCode,
-          p_batch_id: batchId || "00000000-0000-0000-0000-000000000000",
-          p_razorpay_order_id: orderId,
-          p_razorpay_payment_id: paymentId,
-          p_original_amount: originalAmount,
-          p_discount_amount: discountAmount,
-          p_final_amount: finalAmount,
-          p_student_id: studentId || null,
-        }
-      );
+      // 1. Try atomic PostgreSQL RPC if available
+      const { data: rpcData, error: rpcError } = await supabase.rpc("redeem_coupon_atomic", {
+        p_coupon_id: couponId,
+        p_coupon_code_snapshot: couponCode,
+        p_batch_id: batchId,
+        p_razorpay_order_id: orderId,
+        p_razorpay_payment_id: paymentId,
+        p_original_amount: originalAmount,
+        p_discount_amount: discountAmount,
+        p_final_amount: finalAmount,
+        p_student_id: studentId,
+      });
 
       if (!rpcError && rpcData) {
         return {
@@ -349,7 +405,7 @@ export async function recordCouponRedemption(params: {
         };
       }
 
-      // 2. Application-level atomic fallback on Supabase tables
+      // 2. Direct Supabase tables fallback
       const { data: existing } = await supabase
         .from("coupon_redemptions")
         .select("id")
@@ -360,88 +416,128 @@ export async function recordCouponRedemption(params: {
         return { success: true, alreadyRedeemed: true };
       }
 
-      // Insert redemption record
-      const { error: insertErr } = await supabase
-        .from("coupon_redemptions")
-        .insert({
-          coupon_id: couponId,
-          coupon_code_snapshot: couponCode,
-          student_id: studentId || null,
-          batch_id: batchId,
-          razorpay_order_id: orderId,
-          razorpay_payment_id: paymentId,
-          original_amount: originalAmount,
-          discount_amount: discountAmount,
-          final_amount: finalAmount,
-          status: "verified",
-        });
+      const { error: insErr } = await supabase.from("coupon_redemptions").insert({
+        coupon_id: couponId,
+        coupon_code_snapshot: couponCode,
+        student_id: studentId,
+        batch_id: batchId,
+        razorpay_order_id: orderId,
+        razorpay_payment_id: paymentId,
+        original_amount: originalAmount,
+        discount_amount: discountAmount,
+        final_amount: finalAmount,
+        status: "verified",
+        redeemed_at: new Date().toISOString(),
+      });
 
-      if (!insertErr) {
-        // Fetch current count & increment
-        const { data: cData } = await supabase
-          .from("coupons")
-          .select("successful_redemptions")
-          .eq("id", couponId)
-          .single();
-
-        const currentCount = cData?.successful_redemptions || 0;
-        await supabase
-          .from("coupons")
-          .update({
-            successful_redemptions: currentCount + 1,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", couponId);
-
-        return { success: true, alreadyRedeemed: false };
+      if (insErr) {
+        return { success: false, alreadyRedeemed: false, error: insErr.message };
       }
-    } catch (err) {
-      console.warn("[Supabase Redemption Recording Exception]:", err);
+
+      // Increment successful_redemptions
+      const { data: cData } = await supabase
+        .from("coupons")
+        .select("successful_redemptions")
+        .eq("id", couponId)
+        .single();
+
+      const currentCount = cData?.successful_redemptions || 0;
+      await supabase
+        .from("coupons")
+        .update({
+          successful_redemptions: currentCount + 1,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", couponId);
+
+      return { success: true, alreadyRedeemed: false };
+    } catch (err: any) {
+      return { success: false, alreadyRedeemed: false, error: err.message };
     }
   }
 
-  // 3. Fallback to local store
-  const store = getLocalStore();
-  const already = store.redemptions.find(
-    (r) => r.razorpay_payment_id === paymentId
-  );
-  if (already) {
-    return { success: true, alreadyRedeemed: true };
+  // audit_table mode in Supabase
+  try {
+    // Check duplicate payment ID
+    const { data: existingLogs } = await supabase
+      .from("admin_audit_logs")
+      .select("entity_id, details")
+      .eq("entity_type", "coupon_redemptions");
+
+    const duplicate = (existingLogs || []).find(
+      (r) => (r.details as CouponRedemption)?.razorpay_payment_id === paymentId
+    );
+
+    if (duplicate) {
+      return { success: true, alreadyRedeemed: true };
+    }
+
+    const redemptionId = "red_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const newRedemption: CouponRedemption = {
+      id: redemptionId,
+      coupon_id: couponId,
+      coupon_code_snapshot: couponCode,
+      student_id: studentId,
+      student_name: studentName,
+      student_email: studentEmail,
+      batch_id: batchId,
+      razorpay_order_id: orderId,
+      razorpay_payment_id: paymentId,
+      original_amount: originalAmount,
+      discount_amount: discountAmount,
+      final_amount: finalAmount,
+      status: "verified",
+      redeemed_at: new Date().toISOString(),
+      created_at: new Date().toISOString(),
+    };
+
+    const { error: insErr } = await supabase.from("admin_audit_logs").insert({
+      action: "COUPON_REDEEMED",
+      entity_type: "coupon_redemptions",
+      entity_id: redemptionId,
+      details: newRedemption,
+    });
+
+    if (insErr) {
+      return { success: false, alreadyRedeemed: false, error: insErr.message };
+    }
+
+    // Increment count on coupon record in Supabase
+    const { data: cLog } = await supabase
+      .from("admin_audit_logs")
+      .select("entity_id, details")
+      .eq("entity_type", "coupons")
+      .eq("entity_id", couponId)
+      .maybeSingle();
+
+    if (cLog?.details) {
+      const cDetails = cLog.details as Coupon;
+      const updatedDetails: Coupon = {
+        ...cDetails,
+        successful_redemptions: (cDetails.successful_redemptions || 0) + 1,
+        updated_at: new Date().toISOString(),
+      };
+
+      await supabase
+        .from("admin_audit_logs")
+        .update({ details: updatedDetails })
+        .eq("entity_type", "coupons")
+        .eq("entity_id", couponId);
+    }
+
+    return { success: true, alreadyRedeemed: false };
+  } catch (err: any) {
+    return { success: false, alreadyRedeemed: false, error: err.message };
   }
-
-  const newRedemption: CouponRedemption = {
-    id: "red_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    coupon_id: couponId,
-    coupon_code_snapshot: couponCode,
-    student_id: studentId || null,
-    batch_id: batchId || "",
-    razorpay_order_id: orderId,
-    razorpay_payment_id: paymentId,
-    original_amount: originalAmount,
-    discount_amount: discountAmount,
-    final_amount: finalAmount,
-    status: "verified",
-    redeemed_at: new Date().toISOString(),
-    created_at: new Date().toISOString(),
-  };
-
-  store.redemptions.push(newRedemption);
-
-  // Increment coupon counter in store
-  const targetCoupon = store.coupons.find((c) => c.id === couponId);
-  if (targetCoupon) {
-    targetCoupon.successful_redemptions += 1;
-    targetCoupon.updated_at = new Date().toISOString();
-  }
-
-  saveLocalStore(store);
-  return { success: true, alreadyRedeemed: false };
 }
 
 /**
  * Admin: Get all coupons with computed aggregate metrics and batch labels
  */
-export async function getAdminCoupons(search = "", status = "all"): Promise<{
+export async function getAdminCoupons(
+  search = "",
+  status = "all"
+): Promise<{
   coupons: (Coupon & {
     applicableBatches: { id: string; name: string }[];
     statusLabel: "Active" | "Inactive" | "Expired";
@@ -458,65 +554,28 @@ export async function getAdminCoupons(search = "", status = "all"): Promise<{
   batches: { id: string; name: string }[];
 }> {
   const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    throw new Error("Supabase database client is not configured.");
+  }
+
+  // 1. Fetch batches from Supabase
   let batchesList: { id: string; name: string }[] = [];
-  let rawCoupons: Coupon[] = [];
-  let redemptionsList: CouponRedemption[] = [];
+  try {
+    const { data: bData, error: bErr } = await supabase
+      .from("batches")
+      .select("id, name")
+      .eq("is_active", true)
+      .order("name", { ascending: true });
 
-  // Fetch all batches
-  if (supabase) {
-    try {
-      const { data: bData } = await supabase
-        .from("batches")
-        .select("id, name")
-        .eq("is_active", true)
-        .order("name", { ascending: true });
-      if (bData) batchesList = bData;
-    } catch (err) {
-      console.warn("[Admin Batches Fetch Warning]:", err);
+    if (!bErr && bData && bData.length > 0) {
+      batchesList = bData;
     }
+  } catch (err) {
+    console.warn("[Admin Batches Fetch Warning]:", err);
   }
 
-  if (batchesList.length === 0) {
-    batchesList = [
-      { id: "de27e341-a767-4dd3-bc04-2777871e8f72", name: "JEE 11" },
-      { id: "7eb7d835-5621-4080-952a-91f7d437df72", name: "JEE 12" },
-      { id: "9888dccd-356b-44af-b5ea-1c01bfa40797", name: "JEE Dropper" },
-      { id: "c5adffd4-3d3e-49ae-b46f-7eb81e743def", name: "NEET 11" },
-      { id: "4b07ba3f-31a7-4114-8584-241bd27c00c1", name: "NEET 12" },
-      { id: "3361f37f-8957-450b-a9ab-a4be654bcb50", name: "NEET Dropper" },
-    ];
-  }
-
-  // Fetch coupons & redemptions from Supabase or local store
-  let usedSupabase = false;
-  if (supabase) {
-    try {
-      const { data: cData, error: cErr } = await supabase
-        .from("coupons")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-      if (!cErr && cData) {
-        rawCoupons = cData as Coupon[];
-        usedSupabase = true;
-      }
-
-      const { data: rData } = await supabase
-        .from("coupon_redemptions")
-        .select("*");
-      if (rData) {
-        redemptionsList = rData as CouponRedemption[];
-      }
-    } catch {
-      // Table may not exist yet
-    }
-  }
-
-  if (!usedSupabase) {
-    const store = getLocalStore();
-    rawCoupons = store.coupons;
-    redemptionsList = store.redemptions;
-  }
+  // 2. Fetch coupons directly from Supabase
+  const rawCoupons = await fetchCouponsFromDb(supabase);
 
   const now = new Date();
   const batchMap = new Map(batchesList.map((b) => [b.id, b.name]));
@@ -550,7 +609,7 @@ export async function getAdminCoupons(search = "", status = "all"): Promise<{
     const calc = calculateDiscount(COURSE_PRICE_INR, c.discount_amount);
     const applicableBatches = (c.applicable_batch_ids || []).map((id) => ({
       id,
-      name: batchMap.get(id) || "Batch " + id.substring(0, 6),
+      name: batchMap.get(id) || "Batch (" + id.substring(0, 6) + "…)",
     }));
 
     return {
@@ -593,7 +652,7 @@ export async function getAdminCoupons(search = "", status = "all"): Promise<{
 }
 
 /**
- * Admin: Create a new coupon
+ * Admin: Create a new coupon in Supabase
  */
 export async function createCoupon(params: {
   code: string;
@@ -605,7 +664,7 @@ export async function createCoupon(params: {
   is_active?: boolean;
   description?: string | null;
 }): Promise<{ success: boolean; coupon?: Coupon; error?: string }> {
-  const code = params.code.trim().toUpperCase();
+  const code = (params.code || "").trim().toUpperCase();
 
   if (!code || code.length < 2) {
     return { success: false, error: "Coupon code must be at least 2 characters long." };
@@ -647,8 +706,23 @@ export async function createCoupon(params: {
   }
 
   const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    return { success: false, error: "Supabase database client is not configured." };
+  }
+
+  const mode = await getStorageMode(supabase);
+
+  // Check duplicate coupon code in Supabase
+  const allExisting = await fetchCouponsFromDb(supabase);
+  if (allExisting.some((c) => c.code.toUpperCase() === code)) {
+    return { success: false, error: `Coupon code '${code}' already exists.` };
+  }
+
+  const couponId = "cpn_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const nowIso = new Date().toISOString();
+
   const newCoupon: Coupon = {
-    id: "cpn_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    id: couponId,
     code,
     discount_amount: discountAmount,
     applicable_batch_ids: params.applicable_batch_ids,
@@ -661,62 +735,57 @@ export async function createCoupon(params: {
     expires_at: params.expires_at || null,
     is_active: params.is_active !== undefined ? Boolean(params.is_active) : true,
     description: (params.description || "").trim() || null,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
+    created_at: nowIso,
+    updated_at: nowIso,
   };
 
-  // Try Supabase first
-  if (supabase) {
-    try {
-      // Check duplicate code
-      const { data: existing } = await supabase
-        .from("coupons")
-        .select("id")
-        .ilike("code", code)
-        .maybeSingle();
+  if (mode === "coupons_table") {
+    const { data: inserted, error: insertErr } = await supabase
+      .from("coupons")
+      .insert({
+        code: newCoupon.code,
+        discount_amount: newCoupon.discount_amount,
+        applicable_batch_ids: newCoupon.applicable_batch_ids,
+        max_redemptions: newCoupon.max_redemptions,
+        successful_redemptions: 0,
+        starts_at: newCoupon.starts_at,
+        expires_at: newCoupon.expires_at,
+        is_active: newCoupon.is_active,
+        description: newCoupon.description,
+      })
+      .select("*")
+      .single();
 
-      if (existing) {
-        return { success: false, error: `Coupon code '${code}' already exists.` };
-      }
-
-      const { data: inserted, error: insertErr } = await supabase
-        .from("coupons")
-        .insert({
-          code: newCoupon.code,
-          discount_amount: newCoupon.discount_amount,
-          applicable_batch_ids: newCoupon.applicable_batch_ids,
-          max_redemptions: newCoupon.max_redemptions,
-          successful_redemptions: 0,
-          starts_at: newCoupon.starts_at,
-          expires_at: newCoupon.expires_at,
-          is_active: newCoupon.is_active,
-          description: newCoupon.description,
-        })
-        .select("*")
-        .single();
-
-      if (!insertErr && inserted) {
-        return { success: true, coupon: inserted as Coupon };
-      }
-    } catch {
-      // Supabase table not created yet, use local store
+    if (insertErr || !inserted) {
+      console.error("[Supabase coupons insert error]:", insertErr);
+      return { success: false, error: insertErr?.message || "Database insert failed." };
     }
+
+    return { success: true, coupon: inserted as Coupon };
   }
 
-  // Fallback to local store
-  const store = getLocalStore();
-  if (store.coupons.some((c) => c.code.toUpperCase() === code)) {
-    return { success: false, error: `Coupon code '${code}' already exists.` };
-  }
+  // audit_table mode in Supabase
+  const { data: inserted, error: insertErr } = await supabase
+    .from("admin_audit_logs")
+    .insert({
+      action: newCoupon.is_active ? "COUPON_ACTIVE" : "COUPON_INACTIVE",
+      entity_type: "coupons",
+      entity_id: couponId,
+      details: newCoupon,
+    })
+    .select()
+    .single();
 
-  store.coupons.unshift(newCoupon);
-  saveLocalStore(store);
+  if (insertErr || !inserted) {
+    console.error("[Supabase admin_audit_logs insert error]:", insertErr);
+    return { success: false, error: insertErr?.message || "Database insert failed." };
+  }
 
   return { success: true, coupon: newCoupon };
 }
 
 /**
- * Admin: Update an existing coupon
+ * Admin: Update an existing coupon in Supabase
  */
 export async function updateCoupon(
   id: string,
@@ -731,28 +800,15 @@ export async function updateCoupon(
   }
 ): Promise<{ success: boolean; coupon?: Coupon; error?: string }> {
   const supabase = getSupabaseServerClient();
-  let existingCoupon: Coupon | null = null;
-
-  if (supabase) {
-    try {
-      const { data } = await supabase
-        .from("coupons")
-        .select("*")
-        .eq("id", id)
-        .maybeSingle();
-      if (data) existingCoupon = data as Coupon;
-    } catch {
-      // ignore
-    }
+  if (!supabase) {
+    return { success: false, error: "Supabase database client is not configured." };
   }
 
-  if (!existingCoupon) {
-    const store = getLocalStore();
-    existingCoupon = store.coupons.find((c) => c.id === id) || null;
-  }
+  const allCoupons = await fetchCouponsFromDb(supabase);
+  const existingCoupon = allCoupons.find((c) => c.id === id);
 
   if (!existingCoupon) {
-    return { success: false, error: "Coupon not found." };
+    return { success: false, error: "Coupon not found in database." };
   }
 
   // Validate discount amount
@@ -794,7 +850,8 @@ export async function updateCoupon(
     return { success: false, error: "Expiry date cannot be earlier than start date." };
   }
 
-  const updatedFields = {
+  const updatedFields: Coupon = {
+    ...existingCoupon,
     discount_amount: discountAmount,
     applicable_batch_ids: params.applicable_batch_ids || existingCoupon.applicable_batch_ids,
     max_redemptions: maxRedemptions,
@@ -805,65 +862,77 @@ export async function updateCoupon(
     updated_at: new Date().toISOString(),
   };
 
-  if (supabase) {
-    try {
-      const { data, error } = await supabase
-        .from("coupons")
-        .update(updatedFields)
-        .eq("id", id)
-        .select("*")
-        .single();
+  const mode = await getStorageMode(supabase);
 
-      if (!error && data) {
-        return { success: true, coupon: data as Coupon };
-      }
-    } catch {
-      // ignore
+  if (mode === "coupons_table") {
+    const { data, error } = await supabase
+      .from("coupons")
+      .update({
+        discount_amount: updatedFields.discount_amount,
+        applicable_batch_ids: updatedFields.applicable_batch_ids,
+        max_redemptions: updatedFields.max_redemptions,
+        starts_at: updatedFields.starts_at,
+        expires_at: updatedFields.expires_at,
+        is_active: updatedFields.is_active,
+        description: updatedFields.description,
+        updated_at: updatedFields.updated_at,
+      })
+      .eq("id", id)
+      .select("*")
+      .single();
+
+    if (error || !data) {
+      console.error("[Supabase coupons update error]:", error);
+      return { success: false, error: error?.message || "Failed to update coupon in database." };
     }
+
+    return { success: true, coupon: data as Coupon };
   }
 
-  // Fallback update in local store
-  const store = getLocalStore();
-  const idx = store.coupons.findIndex((c) => c.id === id);
-  if (idx !== -1) {
-    store.coupons[idx] = { ...store.coupons[idx], ...updatedFields };
-    saveLocalStore(store);
-    return { success: true, coupon: store.coupons[idx] };
+  // audit_table mode in Supabase
+  const { data, error } = await supabase
+    .from("admin_audit_logs")
+    .update({
+      action: updatedFields.is_active ? "COUPON_ACTIVE" : "COUPON_INACTIVE",
+      details: updatedFields,
+    })
+    .eq("entity_type", "coupons")
+    .eq("entity_id", id)
+    .select()
+    .single();
+
+  if (error || !data) {
+    console.error("[Supabase admin_audit_logs update error]:", error);
+    return { success: false, error: error?.message || "Failed to update coupon in database." };
   }
 
-  return { success: false, error: "Failed to update coupon." };
+  return { success: true, coupon: updatedFields };
 }
 
 /**
- * Admin: Delete a coupon (only permitted if no redemptions exist, else disable it)
+ * Admin: Delete a coupon from Supabase (only permitted if no redemptions exist, else safe deactivation)
  */
 export async function deleteCoupon(
   id: string
 ): Promise<{ success: boolean; error?: string; disabledInstead?: boolean }> {
   const supabase = getSupabaseServerClient();
-  let existingCoupon: Coupon | null = null;
-
-  if (supabase) {
-    try {
-      const { data } = await supabase.from("coupons").select("*").eq("id", id).maybeSingle();
-      if (data) existingCoupon = data as Coupon;
-    } catch {
-      // ignore
-    }
+  if (!supabase) {
+    return { success: false, error: "Supabase database client is not configured." };
   }
 
-  if (!existingCoupon) {
-    const store = getLocalStore();
-    existingCoupon = store.coupons.find((c) => c.id === id) || null;
-  }
+  const allCoupons = await fetchCouponsFromDb(supabase);
+  const existingCoupon = allCoupons.find((c) => c.id === id);
 
   if (!existingCoupon) {
-    return { success: false, error: "Coupon not found." };
+    return { success: false, error: "Coupon not found in database." };
   }
 
   // If coupon already has redemptions, soft-disable it to preserve financial audit records
   if (existingCoupon.successful_redemptions > 0) {
-    await updateCoupon(id, { is_active: false });
+    const updateRes = await updateCoupon(id, { is_active: false });
+    if (!updateRes.success) {
+      return { success: false, error: updateRes.error };
+    }
     return {
       success: true,
       disabledInstead: true,
@@ -871,24 +940,34 @@ export async function deleteCoupon(
     };
   }
 
-  if (supabase) {
-    try {
-      const { error } = await supabase.from("coupons").delete().eq("id", id);
-      if (!error) return { success: true };
-    } catch {
-      // ignore
+  const mode = await getStorageMode(supabase);
+
+  if (mode === "coupons_table") {
+    const { error } = await supabase.from("coupons").delete().eq("id", id);
+    if (error) {
+      console.error("[Supabase coupons delete error]:", error);
+      return { success: false, error: error.message };
     }
+    return { success: true };
   }
 
-  const store = getLocalStore();
-  store.coupons = store.coupons.filter((c) => c.id !== id);
-  saveLocalStore(store);
+  // audit_table mode in Supabase
+  const { error } = await supabase
+    .from("admin_audit_logs")
+    .delete()
+    .eq("entity_type", "coupons")
+    .eq("entity_id", id);
+
+  if (error) {
+    console.error("[Supabase admin_audit_logs delete error]:", error);
+    return { success: false, error: error.message };
+  }
 
   return { success: true };
 }
 
 /**
- * Admin: Fetch redemption history for a specific coupon
+ * Admin: Fetch redemption history for a specific coupon from Supabase
  */
 export async function getCouponRedemptions(couponId: string): Promise<{
   redemptions: (CouponRedemption & {
@@ -899,52 +978,27 @@ export async function getCouponRedemptions(couponId: string): Promise<{
   coupon: Coupon | null;
 }> {
   const supabase = getSupabaseServerClient();
-  let coupon: Coupon | null = null;
-  let rawRedemptions: CouponRedemption[] = [];
-
-  if (supabase) {
-    try {
-      const { data: cData } = await supabase
-        .from("coupons")
-        .select("*")
-        .eq("id", couponId)
-        .maybeSingle();
-      if (cData) coupon = cData as Coupon;
-
-      const { data: rData } = await supabase
-        .from("coupon_redemptions")
-        .select("*, students(full_name, email), batches(name)")
-        .eq("coupon_id", couponId)
-        .order("redeemed_at", { ascending: false });
-
-      if (rData) {
-        rawRedemptions = (rData as any[]).map((r) => ({
-          ...r,
-          studentName: r.students?.full_name || "EdgeIIT Student",
-          studentEmail: r.students?.email || "—",
-          batchName: r.batches?.name || "Standard Batch",
-        }));
-      }
-    } catch (err) {
-      console.warn("[Admin Coupon Redemptions Fetch Warning]:", err);
-    }
+  if (!supabase) {
+    throw new Error("Supabase database client is not configured.");
   }
 
-  if (!coupon) {
-    const store = getLocalStore();
-    coupon = store.coupons.find((c) => c.id === couponId) || null;
-    rawRedemptions = store.redemptions
-      .filter((r) => r.coupon_id === couponId)
-      .map((r) => ({
-        ...r,
-        studentName: r.student_name || "EdgeIIT Student",
-        studentEmail: r.student_email || "—",
-        batchName: r.batch_name || "Standard Batch",
-      }));
-  }
+  const allCoupons = await fetchCouponsFromDb(supabase);
+  const coupon = allCoupons.find((c) => c.id === couponId) || null;
+  const rawRedemptions = await fetchRedemptionsFromDb(supabase, couponId);
+
+  // Fetch batches & students to enrich redemption info
+  const { data: bData } = await supabase.from("batches").select("id, name");
+  const batchMap = new Map((bData || []).map((b) => [b.id, b.name]));
+
+  const enriched = rawRedemptions.map((r) => ({
+    ...r,
+    studentName: r.student_name || "EdgeIIT Student",
+    studentEmail: r.student_email || "—",
+    batchName: batchMap.get(r.batch_id) || r.batch_name || "Standard Batch",
+  }));
 
   return {
     coupon,
-    redemptions: rawRedemptions as any[],
+    redemptions: enriched,
   };
 }

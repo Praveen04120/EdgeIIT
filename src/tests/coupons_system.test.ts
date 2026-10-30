@@ -4,9 +4,12 @@ import {
   validateCoupon,
   recordCouponRedemption,
   createCoupon,
+  updateCoupon,
+  deleteCoupon,
   getAdminCoupons,
   STANDARD_BATCH_MAP,
 } from "../lib/coupons";
+import { getSupabaseServerClient } from "../lib/supabaseServer";
 import { POST as validateCouponHandler } from "../app/api/coupons/validate/route";
 import { POST as createOrderHandler } from "../app/api/create-order/route";
 
@@ -28,18 +31,25 @@ if (fs.existsSync(envPath)) {
   });
 }
 
-async function runCouponTests() {
-  console.log("==================================================");
-  console.log("   EdgeIIT Coupon System Automated Test Suite");
-  console.log("==================================================\n");
-
-  // Clean test store for fresh slate
-  const localStorePath = path.join(process.cwd(), "scratch", "coupons-local-store.json");
-  if (fs.existsSync(localStorePath)) {
+async function cleanupTestCoupons() {
+  const sb = getSupabaseServerClient();
+  if (!sb) return;
+  const testCodes = ["TEST500", "EXPIRED500", "DISABLED500", "TEST_UNLIMITED", "DELETE_ME", "UPDATE_ME"];
+  for (const code of testCodes) {
     try {
-      fs.unlinkSync(localStorePath);
+      await sb.from("admin_audit_logs").delete().eq("entity_type", "coupons").eq("details->>code", code);
+      await sb.from("admin_audit_logs").delete().eq("entity_type", "coupon_redemptions").eq("details->>coupon_code_snapshot", code);
+      await sb.from("coupons").delete().ilike("code", code);
     } catch {}
   }
+}
+
+async function runCouponTests() {
+  console.log("==================================================");
+  console.log("   EdgeIIT Coupon System Real Database Test Suite");
+  console.log("==================================================\n");
+
+  await cleanupTestCoupons();
 
   let passed = 0;
   let failed = 0;
@@ -84,7 +94,7 @@ async function runCouponTests() {
     is_active: true,
     description: "Automated Test Coupon ₹500 Off",
   });
-  assert(createRes1.success === true, "Admin successfully creates coupon TEST500");
+  assert(createRes1.success === true, "Admin successfully creates coupon TEST500 in Supabase");
 
   // Duplicate check (case-insensitive and trimmed)
   const createRes2 = await createCoupon({
@@ -95,7 +105,7 @@ async function runCouponTests() {
     is_active: true,
   });
   assert(
-    createRes2.success === false && createRes2.error?.includes("already exists"),
+    createRes2.success === false && Boolean(createRes2.error?.includes("already exists")),
     "Duplicate coupon code (case-insensitive) is correctly rejected"
   );
 
@@ -109,12 +119,11 @@ async function runCouponTests() {
   const valNeet11 = await validateCoupon("TEST500", "neet-11");
   assert(valNeet11.valid === false, "Coupon TEST500 is rejected for ineligible batch NEET 11");
   assert(
-    valNeet11.error?.includes("not applicable"),
+    Boolean(valNeet11.error?.includes("not applicable")),
     "Error message clearly indicates coupon is not applicable to selected batch"
   );
 
   // TEST 4: Expiration & Inactive Checks
-  // Create an expired coupon
   const pastDate = new Date(Date.now() - 86400000).toISOString(); // 1 day ago
   await createCoupon({
     code: "EXPIRED500",
@@ -126,7 +135,7 @@ async function runCouponTests() {
 
   const valExpired = await validateCoupon("EXPIRED500", "jee-11");
   assert(valExpired.valid === false, "Expired coupon is rejected");
-  assert(valExpired.error?.includes("expired"), "Error message indicates expired");
+  assert(Boolean(valExpired.error?.includes("expired")), "Error message indicates expired");
 
   // Create an inactive coupon
   await createCoupon({
@@ -137,7 +146,7 @@ async function runCouponTests() {
   });
   const valDisabled = await validateCoupon("DISABLED500", "jee-11");
   assert(valDisabled.valid === false, "Disabled coupon is rejected");
-  assert(valDisabled.error?.includes("inactive") || valDisabled.error?.includes("disabled"), "Error indicates disabled");
+  assert(Boolean(valDisabled.error?.includes("inactive") || valDisabled.error?.includes("disabled")), "Error indicates disabled");
 
   // TEST 5: Public Validation API Route (POST /api/coupons/validate)
   const reqValApi = new NextRequest("http://localhost:3000/api/coupons/validate", {
@@ -156,7 +165,6 @@ async function runCouponTests() {
   assert(dataValApi.final_price === 250, "Validation API returns final_price: 250");
 
   // TEST 6: Atomic Redemption and Idempotency Guard
-  // Redeem payment 1
   const red1 = await recordCouponRedemption({
     couponId: createRes1.coupon!.id,
     couponCode: "TEST500",
@@ -167,9 +175,9 @@ async function runCouponTests() {
     discountAmountPaise: 50000,
     finalAmountPaise: 25000,
   });
-  assert(red1.success === true && !red1.alreadyRedeemed, "First redemption recorded successfully");
+  assert(red1.success === true && !red1.alreadyRedeemed, "First redemption recorded successfully in Supabase");
 
-  // Duplicate webhook / verify call with SAME paymentId
+  // Duplicate paymentId
   const redDup = await recordCouponRedemption({
     couponId: createRes1.coupon!.id,
     couponCode: "TEST500",
@@ -198,9 +206,51 @@ async function runCouponTests() {
   // TEST 7: Exhausted Usage Limit
   const valExhausted = await validateCoupon("TEST500", "jee-11");
   assert(valExhausted.valid === false, "Exhausted coupon is rejected on subsequent attempts");
-  assert(valExhausted.error?.includes("limit"), "Error indicates redemption limit reached");
+  assert(Boolean(valExhausted.error?.includes("limit")), "Error indicates redemption limit reached");
 
-  // TEST 8: Razorpay Order Creation with Discount (Server-Side Price Calculation)
+  // TEST 8: Coupon Update and Status Toggle in Supabase (Bug C)
+  const createForUpdate = await createCoupon({
+    code: "UPDATE_ME",
+    discount_amount: 200,
+    applicable_batch_ids: [jee11BatchId],
+    is_active: true,
+  });
+  assert(createForUpdate.success === true, "Created coupon for update test");
+
+  const updateRes = await updateCoupon(createForUpdate.coupon!.id, {
+    discount_amount: 350,
+    is_active: false,
+  });
+  assert(updateRes.success === true, "Coupon updated successfully in Supabase");
+  assert(updateRes.coupon?.discount_amount === 350, "Updated discount amount persisted in Supabase");
+  assert(updateRes.coupon?.is_active === false, "Updated active status persisted in Supabase");
+
+  // TEST 9: Coupon Deletion from Supabase (Bug B)
+  const createForDelete = await createCoupon({
+    code: "DELETE_ME",
+    discount_amount: 150,
+    applicable_batch_ids: [jee11BatchId],
+    is_active: true,
+  });
+  assert(createForDelete.success === true, "Created coupon for deletion test");
+
+  const deleteRes = await deleteCoupon(createForDelete.coupon!.id);
+  assert(deleteRes.success === true, "Coupon deleted successfully from Supabase");
+
+  // Confirm deleted coupon is no longer in listing
+  const allAfterDel = await getAdminCoupons();
+  const foundDel = allAfterDel.coupons.find((c) => c.id === createForDelete.coupon!.id);
+  assert(!foundDel, "Deleted coupon is completely removed from Supabase query list");
+
+  // TEST 10: Razorpay Order Creation with Discount (Server-Side Price Calculation)
+  await createCoupon({
+    code: "TEST_UNLIMITED",
+    discount_amount: 300,
+    applicable_batch_ids: [jee12BatchId],
+    max_redemptions: null,
+    is_active: true,
+  });
+
   const reqOrder = new NextRequest("http://localhost:3000/api/create-order", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -210,24 +260,15 @@ async function runCouponTests() {
     }),
   });
 
-  // Create unlimited coupon for test
-  await createCoupon({
-    code: "TEST_UNLIMITED",
-    discount_amount: 300,
-    applicable_batch_ids: [jee12BatchId],
-    max_redemptions: null, // Unlimited
-    is_active: true,
-  });
-
   const resOrder = await createOrderHandler(reqOrder);
   const dataOrder = await resOrder.json();
-  if (resOrder.status !== 200) {
-    console.log("Create order returned:", resOrder.status, dataOrder);
-  }
   assert(resOrder.status === 200, "Create Order with coupon returns HTTP 200");
   assert(dataOrder.amount === 45000, "Razorpay Order amount is 45000 paise (₹750 - ₹300 = ₹450)");
   assert(dataOrder.pricing.finalPriceInr === 450, "Pricing breakdown shows ₹450 final price");
   assert(dataOrder.pricing.discountAmountInr === 300, "Pricing breakdown shows ₹300 discount");
+
+  // Clean up test coupons after verification
+  await cleanupTestCoupons();
 
   console.log("\n==================================================");
   console.log(`Results: ${passed} Passed, ${failed} Failed`);

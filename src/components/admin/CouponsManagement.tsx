@@ -75,20 +75,11 @@ export interface RedemptionItem {
   created_at: string;
 }
 
-const FALLBACK_BATCHES: BatchItem[] = [
-  { id: "de27e341-a767-4dd3-bc04-2777871e8f72", name: "JEE 11" },
-  { id: "7eb7d835-5621-4080-952a-91f7d437df72", name: "JEE 12" },
-  { id: "9888dccd-356b-44af-b5ea-1c01bfa40797", name: "JEE Dropper" },
-  { id: "c5adffd4-3d3e-49ae-b46f-7eb81e743def", name: "NEET 11" },
-  { id: "4b07ba3f-31a7-4114-8584-241bd27c00c1", name: "NEET 12" },
-  { id: "3361f37f-8957-450b-a9ab-a4be654bcb50", name: "NEET Dropper" },
-];
-
 const STANDARD_COURSE_PRICE = 750;
 
 export default function CouponsManagement() {
   const [coupons, setCoupons] = useState<CouponItem[]>([]);
-  const [batches, setBatches] = useState<BatchItem[]>(FALLBACK_BATCHES);
+  const [batches, setBatches] = useState<BatchItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -132,6 +123,9 @@ export default function CouponsManagement() {
       const couponsData = await couponsRes.json();
       if (couponsData.success) {
         setCoupons(couponsData.coupons || []);
+        if (Array.isArray(couponsData.batches) && couponsData.batches.length > 0) {
+          setBatches((prev) => (prev.length === 0 ? couponsData.batches : prev));
+        }
       } else {
         setError(couponsData.error || "Failed to load coupons");
       }
@@ -615,11 +609,13 @@ export default function CouponsManagement() {
             <div className="w-12 h-12 rounded-2xl bg-muted/60 text-muted-foreground mx-auto flex items-center justify-center">
               <TicketPercent className="w-6 h-6" />
             </div>
-            <h3 className="text-sm font-bold text-foreground">No coupon codes found</h3>
+            <h3 className="text-sm font-bold text-foreground">
+              {coupons.length === 0 ? "No coupons created yet" : "No matching coupon codes found"}
+            </h3>
             <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-              {searchQuery || statusFilter !== "all" || batchFilter !== "all"
-                ? "Try clearing filters to see existing coupons."
-                : "Create your first discount coupon to get started with promotional pricing."}
+              {coupons.length === 0
+                ? "No promotional coupons have been created in the database yet. Click below to add one."
+                : "Try clearing search or filters to see existing coupons."}
             </p>
             <button
               onClick={openCreateModal}
