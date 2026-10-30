@@ -24,6 +24,7 @@ import {
   UserX,
   UserCheck,
   X,
+  ExternalLink,
 } from "lucide-react";
 
 interface Batch {
@@ -304,6 +305,30 @@ export default function StudentsManagement() {
       }
     } catch (err) {
       console.error("Reset error:", err);
+    }
+  };
+
+  // Open student portal in secure administrator support session
+  const handleOpenStudentPortal = async (student: Student) => {
+    try {
+      const res = await fetch("/api/admin/students/impersonate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          studentDbId: student.id,
+          studentId: student.student_id,
+        }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success && data.handoffUrl) {
+        window.open(data.handoffUrl, "_blank", "noopener,noreferrer");
+      } else {
+        alert(data.error || "Failed to initiate student portal support session.");
+      }
+    } catch (err) {
+      console.error("Open student portal error:", err);
+      alert("Network error initiating support session.");
     }
   };
 
@@ -615,6 +640,16 @@ export default function StudentsManagement() {
 
                       {/* 10. Actions */}
                       <td className="py-3 px-3 text-right whitespace-nowrap space-x-1">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenStudentPortal(student)}
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-[#173F7A] hover:bg-blue-50 transition-colors"
+                          title="Open Student Portal (Support Inspection)"
+                          aria-label={`Open Student Portal for ${student.full_name}`}
+                        >
+                          <ExternalLink className="w-4 h-4 text-[#173F7A]" />
+                        </button>
+
                         <button
                           onClick={() => {
                             setSelectedStudent({

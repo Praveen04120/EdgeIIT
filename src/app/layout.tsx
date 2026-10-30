@@ -11,14 +11,16 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "EdgeIIT | JEE & NEET Exam Preparation & IITian Mentorship",
+    default: "EdgeIIT (Edge IIT) | JEE & NEET Exam Preparation & IITian Mentorship",
     template: "%s | EdgeIIT",
   },
   description:
-    "EdgeIIT (Edge IIT) provides structured JEE and NEET preparation with 1-on-1 IITian mentorship, full-syllabus mock test series, and chapter-wise visual mind maps.",
+    "Official website of EdgeIIT (Edge IIT). Dedicated JEE and NEET preparation platform offering 1-on-1 IITian mentorship from IIT Delhi alumni, full-syllabus mock test series, and chapter-wise visual mind maps.",
   keywords: [
     "EdgeIIT",
     "Edge IIT",
+    "EdgeIIT.in",
+    "Edge IIT official website",
     "What is EdgeIIT",
     "EdgeIIT JEE preparation",
     "EdgeIIT NEET preparation",
@@ -41,7 +43,7 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   openGraph: {
-    title: "EdgeIIT | JEE & NEET Exam Preparation & IITian Mentorship",
+    title: "EdgeIIT (Edge IIT) | JEE & NEET Exam Preparation & IITian Mentorship",
     description:
       "Prepare for JEE and NEET with EdgeIIT (Edge IIT). Structured full-syllabus mock tests, chapter-wise visual mind maps, and 100+ hours with an IITian mentor every month.",
     url: SITE_URL,
@@ -53,13 +55,13 @@ export const metadata: Metadata = {
         url: "/images/hero-student.jpg",
         width: 1200,
         height: 630,
-        alt: "EdgeIIT — Structured JEE & NEET Exam Preparation with IITian Mentorship",
+        alt: "EdgeIIT (Edge IIT) — Structured JEE & NEET Exam Preparation with IITian Mentorship",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "EdgeIIT | JEE & NEET Exam Preparation & IITian Mentorship",
+    title: "EdgeIIT (Edge IIT) | JEE & NEET Exam Preparation & IITian Mentorship",
     description:
       "Prepare for JEE and NEET with EdgeIIT (Edge IIT). Structured full-syllabus mock tests, chapter-wise visual mind maps, and 100+ hours with an IITian mentor every month.",
     images: ["/images/hero-student.jpg"],
@@ -98,7 +100,7 @@ const structuredData = {
       "@type": "EducationalOrganization",
       "@id": `${SITE_URL}/#organization`,
       name: "EdgeIIT",
-      alternateName: ["Edge IIT", "EdgeIIT Education", "Edge IIT Mentorship"],
+      alternateName: ["Edge IIT", "EdgeIIT Education", "Edge IIT Mentorship", "EdgeIIT.in"],
       url: SITE_URL,
       logo: {
         "@type": "ImageObject",
@@ -107,9 +109,52 @@ const structuredData = {
         height: 53,
       },
       description:
-        "Dedicated JEE & NEET entrance examination preparation platform featuring 1-on-1 mentorship from IITians, chapter-wise visual mind maps, and full-syllabus mock tests.",
+        "EdgeIIT (Edge IIT) is a premier JEE & NEET entrance examination preparation platform featuring 1-on-1 mentorship from IITians (IIT Delhi alumni), chapter-wise visual mind maps, and full-syllabus mock tests.",
       email: CONTACT_EMAIL,
       telephone: CONTACT_PHONE,
+      sameAs: [
+        "https://calendly.com/edgeiit/iitian-couselling-edgeiit",
+      ],
+      knowsAbout: [
+        "JEE Main Preparation",
+        "JEE Advanced Mentorship",
+        "NEET UG Preparation",
+        "IIT JEE Mock Tests",
+        "IITian Mentorship",
+        "Physics, Chemistry, Mathematics, Biology Revision",
+      ],
+      member: [
+        {
+          "@type": "Person",
+          name: "Shankar",
+          jobTitle: "IITian Academic Mentor",
+          alumniOf: {
+            "@type": "EducationalOrganization",
+            name: "Indian Institute of Technology Delhi",
+            alternateName: "IIT Delhi",
+          },
+        },
+        {
+          "@type": "Person",
+          name: "Shlok",
+          jobTitle: "IITian Academic Mentor",
+          alumniOf: {
+            "@type": "EducationalOrganization",
+            name: "Indian Institute of Technology Delhi",
+            alternateName: "IIT Delhi",
+          },
+        },
+        {
+          "@type": "Person",
+          name: "Himanshu",
+          jobTitle: "IITian Academic Mentor",
+          alumniOf: {
+            "@type": "EducationalOrganization",
+            name: "Indian Institute of Technology Delhi",
+            alternateName: "IIT Delhi",
+          },
+        },
+      ],
       contactPoint: [
         {
           "@type": "ContactPoint",
@@ -126,7 +171,7 @@ const structuredData = {
       "@id": `${SITE_URL}/#website`,
       url: SITE_URL,
       name: "EdgeIIT",
-      alternateName: "Edge IIT",
+      alternateName: ["Edge IIT", "EdgeIIT.in", "Edge IIT Mentorship"],
       publisher: {
         "@id": `${SITE_URL}/#organization`,
       },
@@ -136,9 +181,9 @@ const structuredData = {
       "@type": "WebPage",
       "@id": `${SITE_URL}/#webpage`,
       url: SITE_URL,
-      name: "EdgeIIT | JEE & NEET Exam Preparation & IITian Mentorship",
+      name: "EdgeIIT (Edge IIT) | JEE & NEET Exam Preparation & IITian Mentorship",
       description:
-        "EdgeIIT (Edge IIT) provides structured JEE and NEET preparation with 1-on-1 IITian mentorship, full-syllabus mock test series, and chapter-wise visual mind maps.",
+        "Official website of EdgeIIT (Edge IIT). Dedicated JEE and NEET preparation platform offering 1-on-1 IITian mentorship from IIT Delhi alumni, full-syllabus mock test series, and chapter-wise visual mind maps.",
       isPartOf: {
         "@id": `${SITE_URL}/#website`,
       },
@@ -146,18 +191,6 @@ const structuredData = {
         "@id": `${SITE_URL}/#organization`,
       },
       inLanguage: "en-IN",
-    },
-    {
-      "@type": "BreadcrumbList",
-      "@id": `${SITE_URL}/#breadcrumb`,
-      itemListElement: [
-        {
-          "@type": "ListItem",
-          position: 1,
-          name: "Home",
-          item: SITE_URL,
-        },
-      ],
     },
     {
       "@type": "Course",

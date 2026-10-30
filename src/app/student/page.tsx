@@ -4,11 +4,24 @@ import React, { useState, useEffect } from "react";
 import StudentNavbar from "@/components/student/StudentNavbar";
 import StudentDashboard from "@/components/student/StudentDashboard";
 import StudentLoginGate from "@/components/student/StudentLoginGate";
+import StudentRegistrationFlow from "@/components/student/StudentRegistrationFlow";
 import { Loader2 } from "lucide-react";
 
 export default function StudentPortalRootPage() {
   const [student, setStudent] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [regToken, setRegToken] = useState<string | null>(null);
+
+  // Check URL query parameters for registration token
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get("reg_token");
+      if (token) {
+        setRegToken(token);
+      }
+    }
+  }, []);
 
   const checkSession = async () => {
     try {
@@ -38,6 +51,15 @@ export default function StudentPortalRootPage() {
     checkSession();
   };
 
+  const handleRegistrationComplete = () => {
+    // Clear registration token from URL
+    setRegToken(null);
+    if (typeof window !== "undefined" && window.history?.replaceState) {
+      window.history.replaceState({}, document.title, "/student");
+    }
+    checkSession();
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-[#FFFDF9] flex items-center justify-center">
@@ -46,12 +68,22 @@ export default function StudentPortalRootPage() {
     );
   }
 
-  // If unauthenticated, show dedicated student login gate
+  // 1. If customer has a verified post-payment registration token, show registration flow
+  if (regToken && !student) {
+    return (
+      <StudentRegistrationFlow
+        token={regToken}
+        onRegistrationComplete={handleRegistrationComplete}
+      />
+    );
+  }
+
+  // 2. If unauthenticated, show dedicated student login gate
   if (!student) {
     return <StudentLoginGate onLoginSuccess={handleLoginSuccess} />;
   }
 
-  // If authenticated, show full student portal layout
+  // 3. If authenticated, show full student portal layout
   return (
     <div className="min-h-screen bg-[#FFFDF9] text-slate-800 flex flex-col font-sans">
       <StudentNavbar student={student} />

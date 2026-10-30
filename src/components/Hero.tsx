@@ -46,7 +46,7 @@ export default function Hero({ onExplorePrograms, onTalkToTeam }: HeroProps) {
 
             {/* Main Headline */}
             <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold font-display text-[#173F7A] tracking-tight leading-[1.14]">
-              Crack JEE & NEET with{" "}
+              EdgeIIT — Crack JEE & NEET with{" "}
               <span className="block mt-0.5 sm:mt-1 text-[#173F7A]">
                 IITian Mentors in Your Corner.
               </span>

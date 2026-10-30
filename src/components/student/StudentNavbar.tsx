@@ -25,6 +25,7 @@ interface StudentNavbarProps {
     fullName: string;
     course?: string;
     batch?: string;
+    isImpersonated?: boolean;
   };
 }
 
@@ -54,8 +55,35 @@ export default function StudentNavbar({ student }: StudentNavbarProps) {
     }
   };
 
+  const handleExitSupportSession = async () => {
+    try {
+      await fetch("/api/student/logout", { method: "POST" });
+    } finally {
+      window.location.href = "/AB/BC/CD/admin/students";
+    }
+  };
+
   return (
     <header className="sticky top-0 z-40 bg-[#FFFDF9]/95 backdrop-blur-md border-b border-[#315C96]/20 shadow-xs">
+      {/* Administrator Support Mode Banner */}
+      {student.isImpersonated && (
+        <div className="bg-gradient-to-r from-amber-500 to-amber-600 text-amber-950 px-4 py-2 text-xs font-bold flex items-center justify-between border-b border-amber-600/40 shadow-xs">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-red-600 animate-ping" />
+            <span className="tracking-wide">
+              🛡️ Administrator Support Mode — Inspected Student:{" "}
+              <span className="underline">{student.fullName}</span> ({student.studentId})
+            </span>
+          </div>
+          <button
+            onClick={handleExitSupportSession}
+            className="px-3 py-1 rounded-lg bg-amber-950 hover:bg-black text-amber-100 font-bold text-[11px] transition-colors flex items-center gap-1.5 shadow-xs"
+          >
+            <span>Exit & Return to Admin</span>
+            <ExternalLink className="w-3 h-3 text-amber-300" />
+          </button>
+        </div>
+      )}
       {/* Top Banner: Branding + Student Info + Logout */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 gap-4">

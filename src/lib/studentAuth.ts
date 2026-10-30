@@ -170,16 +170,21 @@ export function createStudentSessionToken(student: {
   id: string;
   student_id: string;
   full_name: string;
+  isImpersonated?: boolean;
 }): string {
   const secret = getStudentSigningSecret();
   const now = Date.now();
+  const isImpersonated = Boolean(student.isImpersonated);
   const payload = {
     role: "student",
     studentDbId: student.id,
     studentId: student.student_id,
     fullName: student.full_name,
+    isImpersonated,
     iat: now,
-    exp: now + STUDENT_SESSION_MAX_AGE_SECONDS * 1000,
+    exp: isImpersonated
+      ? now + 60 * 60 * 1000 // 1 hour for support session
+      : now + STUDENT_SESSION_MAX_AGE_SECONDS * 1000,
     nonce: crypto.randomBytes(16).toString("hex"),
   };
 
@@ -199,6 +204,7 @@ export function verifyStudentSessionToken(token?: string | null): {
   studentDbId?: string;
   studentId?: string;
   fullName?: string;
+  isImpersonated?: boolean;
 } {
   if (!token || typeof token !== "string") {
     return { isValid: false };
@@ -241,6 +247,161 @@ export function verifyStudentSessionToken(token?: string | null): {
       studentDbId: payload.studentDbId,
       studentId: payload.studentId,
       fullName: payload.fullName,
+      isImpersonated: Boolean(payload.isImpersonated),
+    };
+  } catch {
+    return { isValid: false };
+  }
+}
+
+/**
+ * Payload interface for post-payment registration tokens
+ */
+export interface RegistrationTokenPayload {
+  orderId: string;
+  paymentId: string;
+  courseId: string;
+  courseName: string;
+  batchName: string;
+  examCategory: string;
+  customerEmail?: string;
+  customerPhone?: string;
+  amountPaise: number;
+}
+
+/**
+ * Generate a cryptographically signed registration token after verified payment.
+ * Valid for 24 hours to allow customer to complete registration or resume if closed.
+ */
+export function createRegistrationToken(data: RegistrationTokenPayload): string {
+  const secret = getStudentSigningSecret();
+  const now = Date.now();
+  const payload = {
+    ...data,
+    role: "registration_intent",
+    iat: now,
+    exp: now + 24 * 60 * 60 * 1000, // 24 hours validity
+    nonce: crypto.randomBytes(16).toString("hex"),
+  };
+
+  const payloadBase64 = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const signature = crypto.createHmac("sha256", secret).update(payloadBase64).digest("base64url");
+  return `${payloadBase64}.${signature}`;
+}
+
+/**
+ * Verify post-payment registration token using timing-safe comparison.
+ */
+export function verifyRegistrationToken(token?: string | null): {
+  isValid: boolean;
+  payload?: RegistrationTokenPayload;
+} {
+  if (!token || typeof token !== "string") return { isValid: false };
+  const parts = token.split(".");
+  if (parts.length !== 2) return { isValid: false };
+  const [payloadBase64, signature] = parts;
+  const secret = getStudentSigningSecret();
+
+  const expectedSignature = crypto.createHmac("sha256", secret).update(payloadBase64).digest("base64url");
+  const sigBuffer = Buffer.from(signature);
+  const expectedSigBuffer = Buffer.from(expectedSignature);
+
+  if (sigBuffer.length !== expectedSigBuffer.length || !crypto.timingSafeEqual(sigBuffer, expectedSigBuffer)) {
+    return { isValid: false };
+  }
+
+  try {
+    const json = JSON.parse(Buffer.from(payloadBase64, "base64url").toString("utf-8"));
+    if (json.role !== "registration_intent" || typeof json.exp !== "number" || Date.now() > json.exp) {
+      return { isValid: false };
+    }
+    return {
+      isValid: true,
+      payload: {
+        orderId: json.orderId,
+        paymentId: json.paymentId,
+        courseId: json.courseId,
+        courseName: json.courseName,
+        batchName: json.batchName,
+        examCategory: json.examCategory,
+        customerEmail: json.customerEmail,
+        customerPhone: json.customerPhone,
+        amountPaise: json.amountPaise,
+      },
+    };
+  } catch {
+    return { isValid: false };
+  }
+}
+
+// In-memory replay guard for single-use admin impersonation nonces
+const consumedImpersonationNonces = new Set<string>();
+
+/**
+ * Generate a short-lived (5 min), single-use signed impersonation handoff token
+ */
+export function createImpersonationToken(params: {
+  studentDbId: string;
+  studentId: string;
+  fullName: string;
+  adminIp?: string;
+}): string {
+  const secret = getStudentSigningSecret();
+  const now = Date.now();
+  const nonce = crypto.randomBytes(16).toString("hex");
+  const payload = {
+    role: "impersonation_handoff",
+    studentDbId: params.studentDbId,
+    studentId: params.studentId,
+    fullName: params.fullName,
+    adminIp: params.adminIp || "unknown",
+    iat: now,
+    exp: now + 5 * 60 * 1000, // 5 minutes single-use
+    nonce,
+  };
+
+  const payloadBase64 = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const signature = crypto.createHmac("sha256", secret).update(payloadBase64).digest("base64url");
+  return `${payloadBase64}.${signature}`;
+}
+
+/**
+ * Verify and consume single-use impersonation token with anti-replay guard
+ */
+export function verifyAndConsumeImpersonationToken(token?: string | null): {
+  isValid: boolean;
+  studentDbId?: string;
+  studentId?: string;
+  fullName?: string;
+} {
+  if (!token || typeof token !== "string") return { isValid: false };
+  const parts = token.split(".");
+  if (parts.length !== 2) return { isValid: false };
+  const [payloadBase64, signature] = parts;
+  const secret = getStudentSigningSecret();
+
+  const expectedSignature = crypto.createHmac("sha256", secret).update(payloadBase64).digest("base64url");
+  const sigBuffer = Buffer.from(signature);
+  const expectedSigBuffer = Buffer.from(expectedSignature);
+
+  if (sigBuffer.length !== expectedSigBuffer.length || !crypto.timingSafeEqual(sigBuffer, expectedSigBuffer)) {
+    return { isValid: false };
+  }
+
+  try {
+    const json = JSON.parse(Buffer.from(payloadBase64, "base64url").toString("utf-8"));
+    if (json.role !== "impersonation_handoff" || typeof json.exp !== "number" || Date.now() > json.exp) {
+      return { isValid: false };
+    }
+    if (consumedImpersonationNonces.has(json.nonce)) {
+      return { isValid: false }; // Replay blocked
+    }
+    consumedImpersonationNonces.add(json.nonce);
+    return {
+      isValid: true,
+      studentDbId: json.studentDbId,
+      studentId: json.studentId,
+      fullName: json.fullName,
     };
   } catch {
     return { isValid: false };
@@ -253,6 +414,7 @@ export interface AuthenticatedStudentData {
   full_name: string;
   email: string;
   phone: string;
+  isImpersonated?: boolean;
   target_exam: string;
   target_year: string;
   is_active: boolean;
@@ -293,7 +455,7 @@ export async function getAuthenticatedStudent(
     token = requestOrToken.cookies.get(STUDENT_COOKIE_NAME)?.value;
   }
 
-  const { isValid, studentDbId } = verifyStudentSessionToken(token);
+  const { isValid, studentDbId, isImpersonated } = verifyStudentSessionToken(token);
   if (!isValid || !studentDbId) return null;
 
   const supabase = getSupabaseServerClient();
@@ -351,6 +513,7 @@ export async function getAuthenticatedStudent(
       full_name: student.full_name,
       email: student.email,
       phone: student.phone,
+      isImpersonated: Boolean(isImpersonated),
       target_exam: student.target_exam,
       target_year: student.target_year,
       is_active: student.is_active,

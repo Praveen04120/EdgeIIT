@@ -3,24 +3,24 @@ import { SITE_URL } from "@/data/config";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || SITE_URL;
-  const now = new Date();
+  const lastUpdated = new Date("2026-10-29T00:00:00.000Z");
 
   return [
     {
       url: `${baseUrl}`,
-      lastModified: now,
+      lastModified: lastUpdated,
       changeFrequency: "weekly",
       priority: 1.0,
     },
     {
       url: `${baseUrl}/privacy-policy`,
-      lastModified: now,
+      lastModified: lastUpdated,
       changeFrequency: "monthly",
       priority: 0.5,
     },
     {
       url: `${baseUrl}/terms-and-conditions`,
-      lastModified: now,
+      lastModified: lastUpdated,
       changeFrequency: "monthly",
       priority: 0.5,
     },

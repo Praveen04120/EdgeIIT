@@ -23,6 +23,7 @@ export async function GET(request: NextRequest) {
       targetExam: student.target_exam,
       targetYear: student.target_year,
       isActive: student.is_active,
+      isImpersonated: Boolean(student.isImpersonated),
       course: (student.enrollment?.batches as any)?.courses?.name || student.enrollment?.courses?.name || "Unassigned",
       courseCode: (student.enrollment?.batches as any)?.courses?.code || student.enrollment?.courses?.code || "",
       batch: student.enrollment?.batches?.name || "Unassigned",

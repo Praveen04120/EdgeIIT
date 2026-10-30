@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Check, ArrowRight } from "lucide-react";
+import { Check, ArrowRight, Loader2 } from "lucide-react";
 
 interface ProgramsSectionProps {
-  onEnquire: (programName: string) => void;
+  onBuyNow: (programId: string, programName: string) => void;
+  purchasingProgramId?: string | null;
 }
 
-export default function ProgramsSection({ onEnquire }: ProgramsSectionProps) {
+export default function ProgramsSection({ onBuyNow, purchasingProgramId }: ProgramsSectionProps) {
   const [activeTab, setActiveTab] = useState<"JEE" | "NEET">("JEE");
   const [highlightedBatch, setHighlightedBatch] = useState<string | null>(null);
 
@@ -302,14 +303,25 @@ export default function ProgramsSection({ onEnquire }: ProgramsSectionProps) {
                 </div>
               </div>
 
-              {/* Inquiry Action Button */}
+              {/* Buy Now Action Button (Direct Razorpay Checkout) */}
               <div className="pt-3 border-t border-[#315C96]/15">
                 <button
-                  onClick={() => onEnquire(prog.name)}
-                  className="w-full py-3 px-4 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 min-h-[44px] bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] shadow-sm hover:shadow"
+                  id={`buy-now-${prog.id}`}
+                  disabled={purchasingProgramId === prog.id}
+                  onClick={() => onBuyNow(prog.id, prog.name)}
+                  className="w-full py-3 px-4 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 min-h-[44px] bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] shadow-sm hover:shadow group disabled:opacity-60"
                 >
-                  <span>Enquire About This Program</span>
-                  <ArrowRight className="w-4 h-4" />
+                  {purchasingProgramId === prog.id ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin text-[#E5CBA9]" />
+                      <span>Connecting Checkout...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Buy Now — {plannedPrice}</span>
+                      <ArrowRight className="w-4 h-4 text-[#E5CBA9] group-hover:translate-x-1 transition-transform" />
+                    </>
+                  )}
                 </button>
               </div>
             </div>

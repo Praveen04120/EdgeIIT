@@ -8,8 +8,8 @@ export default function FaqSection() {
 
   const faqs = [
     {
-      q: "What is EdgeIIT?",
-      a: "EdgeIIT is an education and exam-preparation platform focused on JEE and NEET. Its core offering is structured 1-on-1 academic mentorship and study planning from experienced IITian mentors, combined with full-syllabus mock test series and chapter-wise visual mind maps.",
+      q: "What is EdgeIIT (Edge IIT)?",
+      a: "EdgeIIT (commonly known as Edge IIT) is an education and exam-preparation platform dedicated to JEE and NEET aspirants. Its core offering is structured 1-on-1 academic mentorship and study planning from experienced IITian mentors from IIT Delhi, combined with full-syllabus mock test series and chapter-wise visual mind maps.",
     },
     {
       q: "Which programs are available?",
@@ -80,7 +80,7 @@ export default function FaqSection() {
             FREQUENTLY ASKED QUESTIONS
           </span>
           <h2 className="text-3xl sm:text-4xl font-extrabold font-display text-[#173F7A]">
-            Frequently Asked Questions
+            Frequently Asked Questions About EdgeIIT
           </h2>
           <p className="text-sm sm:text-base text-[#202124] leading-relaxed font-normal">
             Everything you need to know about EdgeIIT programs, mentorship from IITians, test windows, and free counselling.

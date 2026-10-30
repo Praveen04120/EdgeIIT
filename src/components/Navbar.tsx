@@ -24,12 +24,12 @@ export default function Navbar({ onOpenLogin, onOpenInquiry }: NavbarProps) {
   }, []);
 
   const navLinks = [
-    { name: "Programs", href: "#programs" },
-    { name: "Mentorship", href: "#mentorship" },
-    { name: "How It Works", href: "#how-it-works" },
-    { name: "Why EdgeIIT", href: "#why-edgeiit" },
-    { name: "About Us", href: "#about" },
-    { name: "FAQ", href: "#faq" },
+    { name: "Programs", href: "/#programs" },
+    { name: "Mentorship", href: "/#mentorship" },
+    { name: "How It Works", href: "/#how-it-works" },
+    { name: "Why EdgeIIT", href: "/#why-edgeiit" },
+    { name: "About Us", href: "/#about" },
+    { name: "FAQ", href: "/#faq" },
   ];
 
   return (
@@ -43,7 +43,12 @@ export default function Navbar({ onOpenLogin, onOpenInquiry }: NavbarProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-4">
           {/* Logo */}
-          <Link href="/" className="group flex items-center py-1 flex-shrink-0">
+          <Link
+            href="/"
+            className="group flex items-center py-1 flex-shrink-0"
+            title="EdgeIIT (Edge IIT) — Official Website"
+            aria-label="EdgeIIT (Edge IIT) Homepage"
+          >
             <ScoreGradeLogo variant="header" />
           </Link>
 

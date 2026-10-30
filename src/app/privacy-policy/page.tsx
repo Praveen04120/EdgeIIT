@@ -52,7 +52,12 @@ export default function PrivacyPolicyPage() {
       {/* Top Navigation Bar */}
       <header className="sticky top-0 z-40 bg-[#FFFDF9]/95 backdrop-blur-md border-b border-[#315C96]/20 py-4">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-          <Link href="/" className="group flex items-center">
+          <Link
+            href="/"
+            className="group flex items-center"
+            title="EdgeIIT (Edge IIT) — Official Website"
+            aria-label="EdgeIIT Home"
+          >
             <ScoreGradeLogo variant="header" />
           </Link>
           <Link

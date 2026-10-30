@@ -153,8 +153,14 @@ export default function StudentLoginGate({ onLoginSuccess }: StudentLoginGatePro
               </button>
             </form>
 
-            <div className="pt-4 border-t border-slate-100 text-center space-y-1.5 text-xs text-slate-500">
-              <p>Forgot your student password or need access?</p>
+            <div className="pt-4 border-t border-slate-100 text-center space-y-2 text-xs text-slate-500">
+              <ResumeRegistrationSection
+                onResumeSuccess={(token) => {
+                  window.location.href = `/student?reg_token=${encodeURIComponent(token)}`;
+                }}
+              />
+
+              <p className="pt-2">Forgot your student password or need access?</p>
               <div className="flex items-center justify-center gap-1 font-semibold text-[#173F7A]">
                 <Phone className="w-3.5 h-3.5 text-[#315C96]" />
                 <a href="tel:+917836829289" className="hover:underline">
@@ -170,6 +176,107 @@ export default function StudentLoginGate({ onLoginSuccess }: StudentLoginGatePro
       <div className="max-w-7xl w-full mx-auto text-center py-2 text-xs text-slate-400">
         &copy; {new Date().getFullYear()} EdgeIIT. All rights reserved. Secure CBT Examination & Mentorship System.
       </div>
+    </div>
+  );
+}
+
+function ResumeRegistrationSection({ onResumeSuccess }: { onResumeSuccess: (token: string) => void }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [paymentId, setPaymentId] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const handleResume = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setNotice(null);
+    const cleanId = paymentId.trim();
+
+    if (!cleanId || !cleanId.startsWith("pay_")) {
+      setNotice("Please enter a valid Razorpay Payment ID starting with 'pay_'.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const res = await fetch("/api/student/register/resume", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paymentId: cleanId }),
+      });
+
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        if (data.canRegister && data.registrationToken) {
+          onResumeSuccess(data.registrationToken);
+        } else if (data.alreadyEnrolled) {
+          setNotice(`Account active: ${data.studentId}. Please sign in using your Student ID above.`);
+        } else {
+          setNotice(data.message || "Payment found. Please proceed.");
+        }
+      } else {
+        setNotice(data.error || "No verified payment found matching this Payment ID.");
+      }
+    } catch {
+      setNotice("Network connection error. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="pt-2">
+      {!isOpen ? (
+        <button
+          type="button"
+          onClick={() => setIsOpen(true)}
+          className="text-xs font-semibold text-[#173F7A] hover:text-[#315C96] hover:underline transition-colors block mx-auto"
+        >
+          Paid for a course? Complete or resume registration →
+        </button>
+      ) : (
+        <div className="p-3.5 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/20 text-left space-y-2 animate-fadeIn">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-[#173F7A]">Resume Verified Registration</span>
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false);
+                setNotice(null);
+              }}
+              className="text-[10px] text-slate-400 hover:text-slate-600 font-semibold"
+            >
+              Cancel
+            </button>
+          </div>
+          <p className="text-[11px] text-slate-600">
+            Enter your Razorpay Payment ID from your email or SMS receipt:
+          </p>
+          <form onSubmit={handleResume} className="space-y-2">
+            <input
+              type="text"
+              required
+              value={paymentId}
+              onChange={(e) => setPaymentId(e.target.value)}
+              placeholder="e.g. pay_Q8x9Y2z3..."
+              className="w-full px-3 py-1.5 text-xs font-mono bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173F7A]/20"
+            />
+            {notice && (
+              <span className="text-[10px] text-amber-800 font-medium block leading-tight">
+                {notice}
+              </span>
+            )}
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-1.5 px-3 rounded-lg bg-[#173F7A] hover:bg-[#1E4D8F] text-white text-xs font-bold transition-all disabled:opacity-60"
+            >
+              {loading ? "Verifying..." : "Verify & Continue Registration"}
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
