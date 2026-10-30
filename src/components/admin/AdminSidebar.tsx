@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   ExternalLink,
   FileSpreadsheet,
+  TicketPercent,
 } from "lucide-react";
 
 const ADMIN_BASE = "/AB/BC/CD/admin";
@@ -33,6 +34,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Overview", href: ADMIN_BASE, icon: LayoutDashboard },
   { label: "Students & Access", href: `${ADMIN_BASE}/students`, icon: Users },
   { label: "Batches", href: `${ADMIN_BASE}/courses`, icon: GraduationCap },
+  { label: "Coupon Codes", href: `${ADMIN_BASE}/coupons`, icon: TicketPercent },
   { label: "Tests & Question Bank", href: `${ADMIN_BASE}/tests`, icon: FileQuestion },
   { label: "Mind Maps", href: `${ADMIN_BASE}/mind-maps`, icon: BrainCircuit },
   { label: "Formula Sheets", href: `${ADMIN_BASE}/formula-sheets`, icon: FileSpreadsheet },

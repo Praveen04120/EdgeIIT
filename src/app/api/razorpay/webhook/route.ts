@@ -9,6 +9,7 @@ import {
   enrollStudentAfterVerifiedPayment,
 } from "@/lib/razorpay";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
+import { recordCouponRedemption, STANDARD_BATCH_MAP } from "@/lib/coupons";
 
 /**
  * Health check endpoint for verifying webhook availability
@@ -123,12 +124,45 @@ export async function POST(request: NextRequest) {
     // 6. Handle payment.captured or order.paid
     if (eventType === "payment.captured" || eventType === "order.paid") {
       const amountPaise = Number(paymentEntity?.amount || orderEntity?.amount || 0);
+      const notes = paymentEntity?.notes || orderEntity?.notes || {};
 
-      // Verify the fixed course price matches ₹750 (75000 paise)
-      if (amountPaise === COURSE_PRICE_PAISE && orderId && paymentId) {
-        const notes = paymentEntity?.notes || orderEntity?.notes || {};
+      // Calculate expected amount (either standard ₹750 or discounted final amount)
+      let expectedPaise = COURSE_PRICE_PAISE;
+      if (notes.finalInr) {
+        expectedPaise = Math.round(Number(notes.finalInr) * 100);
+      } else if (notes.discountInr) {
+        expectedPaise = Math.max(0, COURSE_PRICE_PAISE - Math.round(Number(notes.discountInr) * 100));
+      }
+
+      if (amountPaise === expectedPaise && orderId && paymentId) {
         const programIdentifier = notes.courseId || notes.courseName || notes.batchName || "";
         const courseItem = resolveCourseCatalogItem(programIdentifier);
+
+        // Record coupon redemption atomically if coupon notes present (idempotent)
+        const couponCode = notes.couponCode;
+        const couponId = notes.couponId;
+        if (couponCode || couponId) {
+          try {
+            const discountAmountPaise = notes.discountInr
+              ? Math.round(Number(notes.discountInr) * 100)
+              : Math.max(0, COURSE_PRICE_PAISE - amountPaise);
+
+            await recordCouponRedemption({
+              couponId: couponId || undefined,
+              couponCode: couponCode || undefined,
+              batchId: STANDARD_BATCH_MAP[courseItem.batchName] || "",
+              studentName: notes.studentName || paymentEntity?.notes?.studentName || "",
+              studentEmail: notes.studentEmail || paymentEntity?.email || "",
+              razorpayOrderId: orderId,
+              razorpayPaymentId: paymentId,
+              originalAmountPaise: COURSE_PRICE_PAISE,
+              discountAmountPaise,
+              finalAmountPaise: amountPaise,
+            });
+          } catch (couponRedeemErr) {
+            console.error("[Razorpay Webhook Coupon Redemption Warning]:", couponRedeemErr);
+          }
+        }
 
         // Idempotently ensure student enrollment is marked verified in Supabase
         await enrollStudentAfterVerifiedPayment({
@@ -153,6 +187,7 @@ export async function POST(request: NextRequest) {
               order_id: orderId,
               payment_id: paymentId,
               amount: amountPaise / 100,
+              coupon_code: couponCode || null,
               currency: "INR",
               batch_name: courseItem.batchName,
               timestamp: new Date().toISOString(),

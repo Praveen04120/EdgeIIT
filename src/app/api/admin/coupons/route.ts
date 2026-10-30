@@ -1,0 +1,155 @@
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+import { NextRequest, NextResponse } from "next/server";
+import {
+  getAdminCoupons,
+  createCoupon,
+  updateCoupon,
+  deleteCoupon,
+} from "@/lib/coupons";
+import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
+
+function requireAdmin(request: NextRequest): boolean {
+  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
+  return verifyAdminSessionToken(token);
+}
+
+/**
+ * GET /api/admin/coupons
+ * Returns all coupons with stats, batches, and filters
+ */
+export async function GET(request: NextRequest) {
+  if (!requireAdmin(request)) {
+    return NextResponse.json({ success: false, error: "Unauthorized access." }, { status: 401 });
+  }
+
+  try {
+    const search = request.nextUrl.searchParams.get("search") || "";
+    const status = request.nextUrl.searchParams.get("status") || "all";
+
+    const data = await getAdminCoupons(search, status);
+    return NextResponse.json({ success: true, ...data }, { status: 200 });
+  } catch (error: any) {
+    console.error("[Admin Coupons GET Error]:", error);
+    return NextResponse.json(
+      { success: false, error: "Failed to fetch coupons." },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * POST /api/admin/coupons
+ * Creates a new coupon
+ */
+export async function POST(request: NextRequest) {
+  if (!requireAdmin(request)) {
+    return NextResponse.json({ success: false, error: "Unauthorized access." }, { status: 401 });
+  }
+
+  try {
+    const body = await request.json().catch(() => ({}));
+    const result = await createCoupon({
+      code: String(body.code || ""),
+      discount_amount: Number(body.discount_amount),
+      applicable_batch_ids: Array.isArray(body.applicable_batch_ids) ? body.applicable_batch_ids : [],
+      max_redemptions: body.max_redemptions !== undefined && body.max_redemptions !== null && body.max_redemptions !== ""
+        ? Number(body.max_redemptions)
+        : null,
+      starts_at: body.starts_at || null,
+      expires_at: body.expires_at || null,
+      is_active: body.is_active !== undefined ? Boolean(body.is_active) : true,
+      description: body.description || null,
+    });
+
+    if (!result.success) {
+      return NextResponse.json({ success: false, error: result.error }, { status: 400 });
+    }
+
+    return NextResponse.json({ success: true, coupon: result.coupon }, { status: 201 });
+  } catch (error: any) {
+    console.error("[Admin Coupons POST Error]:", error);
+    return NextResponse.json(
+      { success: false, error: "An unexpected error occurred creating coupon." },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * PUT /api/admin/coupons
+ * Updates an existing coupon
+ */
+export async function PUT(request: NextRequest) {
+  if (!requireAdmin(request)) {
+    return NextResponse.json({ success: false, error: "Unauthorized access." }, { status: 401 });
+  }
+
+  try {
+    const body = await request.json().catch(() => ({}));
+    const id = String(body.id || "");
+
+    if (!id) {
+      return NextResponse.json({ success: false, error: "Missing coupon ID." }, { status: 400 });
+    }
+
+    const result = await updateCoupon(id, {
+      discount_amount: body.discount_amount !== undefined ? Number(body.discount_amount) : undefined,
+      applicable_batch_ids: Array.isArray(body.applicable_batch_ids) ? body.applicable_batch_ids : undefined,
+      max_redemptions: body.max_redemptions !== undefined
+        ? (body.max_redemptions === null || body.max_redemptions === "" ? null : Number(body.max_redemptions))
+        : undefined,
+      starts_at: body.starts_at !== undefined ? body.starts_at : undefined,
+      expires_at: body.expires_at !== undefined ? body.expires_at : undefined,
+      is_active: body.is_active !== undefined ? Boolean(body.is_active) : undefined,
+      description: body.description !== undefined ? body.description : undefined,
+    });
+
+    if (!result.success) {
+      return NextResponse.json({ success: false, error: result.error }, { status: 400 });
+    }
+
+    return NextResponse.json({ success: true, coupon: result.coupon }, { status: 200 });
+  } catch (error: any) {
+    console.error("[Admin Coupons PUT Error]:", error);
+    return NextResponse.json(
+      { success: false, error: "Failed to update coupon." },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * DELETE /api/admin/coupons?id=...
+ * Deletes or deactivates a coupon
+ */
+export async function DELETE(request: NextRequest) {
+  if (!requireAdmin(request)) {
+    return NextResponse.json({ success: false, error: "Unauthorized access." }, { status: 401 });
+  }
+
+  try {
+    const id = request.nextUrl.searchParams.get("id");
+    if (!id) {
+      return NextResponse.json({ success: false, error: "Missing coupon ID." }, { status: 400 });
+    }
+
+    const result = await deleteCoupon(id);
+    if (!result.success) {
+      return NextResponse.json({ success: false, error: result.error }, { status: 400 });
+    }
+
+    return NextResponse.json({
+      success: true,
+      disabledInstead: result.disabledInstead,
+      message: result.disabledInstead ? result.error : "Coupon successfully deleted.",
+    });
+  } catch (error: any) {
+    console.error("[Admin Coupons DELETE Error]:", error);
+    return NextResponse.json(
+      { success: false, error: "Failed to delete coupon." },
+      { status: 500 }
+    );
+  }
+}

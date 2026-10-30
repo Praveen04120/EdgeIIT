@@ -24,6 +24,7 @@ import PaymentSuccessModal from "@/components/PaymentSuccessModal";
 import DraggableCounsellingWidget from "@/components/DraggableCounsellingWidget";
 import FloatingActionBar from "@/components/FloatingActionBar";
 import ScrollObserver from "@/components/ScrollObserver";
+import CheckoutCouponModal from "@/components/CheckoutCouponModal";
 
 declare global {
   interface Window {
@@ -38,6 +39,10 @@ export default function Home() {
 
   // Buy Now payment state
   const [purchasingProgramId, setPurchasingProgramId] = useState<string | null>(null);
+  const [checkoutModalProgram, setCheckoutModalProgram] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
   const [successPayment, setSuccessPayment] = useState<{
     orderId: string;
     paymentId: string;
@@ -64,8 +69,18 @@ export default function Home() {
     });
   };
 
-  const handleBuyNow = async (programId: string, programName: string) => {
+  // Open Coupon & Checkout modal when user clicks "Buy Now" on any program card
+  const handleBuyNow = (programId: string, programName: string) => {
+    setToastNotice(null);
+    setCheckoutModalProgram({ id: programId, name: programName });
+  };
+
+  // Proceed with Razorpay payment after coupon application or at original price
+  const handleProceedWithPayment = async (couponCode?: string) => {
+    if (!checkoutModalProgram) return;
+    const { id: programId, name: programName } = checkoutModalProgram;
     if (purchasingProgramId) return; // Prevent duplicate clicks
+
     setPurchasingProgramId(programId);
     setToastNotice(null);
 
@@ -80,16 +95,19 @@ export default function Home() {
         return;
       }
 
-      // 1. Create order on backend (strictly sets price to ₹750)
+      // 1. Create order on backend (validates coupon and enforces exact server price)
       const orderRes = await fetch("/api/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ programId }),
+        body: JSON.stringify({
+          programId,
+          couponCode: couponCode || undefined,
+        }),
       });
 
       const orderData = await orderRes.json().catch(() => null);
 
-      if (!orderRes.ok || !orderData?.success || !orderData?.orderId) {
+      if (!orderRes.ok || !orderData?.success) {
         setToastNotice({
           type: "error",
           message: orderData?.error || "Failed to initialize payment order. Please try again.",
@@ -98,13 +116,38 @@ export default function Home() {
         return;
       }
 
-      // 2. Open official Razorpay Standard Checkout modal
+      // Handle 100% Free Coupon directly
+      if (orderData.isFree) {
+        setCheckoutModalProgram(null);
+        setPurchasingProgramId(null);
+        setToastNotice({
+          type: "info",
+          message: orderData.message || "Enrollment activated! Redirecting to student dashboard...",
+        });
+        setTimeout(() => {
+          window.location.href = orderData.redirectUrl || "/student";
+        }, 800);
+        return;
+      }
+
+      if (!orderData.orderId) {
+        setToastNotice({
+          type: "error",
+          message: "Failed to initialize payment order with Razorpay.",
+        });
+        setPurchasingProgramId(null);
+        return;
+      }
+
+      const finalAmountInr = orderData.amount / 100;
+
+      // 2. Open official Razorpay Standard Checkout modal with discounted amount
       const options = {
         key: orderData.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-        amount: orderData.amount, // 75000 paise (₹750)
+        amount: orderData.amount, // discounted paise (e.g. ₹250 = 25000 paise)
         currency: orderData.currency || "INR",
         name: "EdgeIIT",
-        description: `${programName} — Online Prep (₹750)`,
+        description: `${programName} — Online Prep (₹${finalAmountInr})`,
         image: "/icon.png",
         order_id: orderData.orderId,
         theme: {
@@ -125,6 +168,7 @@ export default function Home() {
           razorpay_signature: string;
         }) => {
           setPurchasingProgramId(null);
+          setCheckoutModalProgram(null);
 
           // 3. Verify Payment Signature on backend
           try {
@@ -144,7 +188,7 @@ export default function Home() {
             if (verifyRes.ok && verifyData?.success && verifyData?.verified) {
               setToastNotice({
                 type: "info",
-                message: "Payment of ₹750 verified! Directing to student portal to complete your registration...",
+                message: `Payment of ₹${verifyData.amount} verified! Directing to student portal to complete your registration...`,
               });
               const destUrl =
                 verifyData.redirectUrl ||
@@ -282,6 +326,18 @@ export default function Home() {
         onOpenLogin={() => setLoginModalOpen(true)}
         onOpenInquiry={handleOpenInquiry}
       />
+
+      {/* Checkout and Coupon Code Modal */}
+      {checkoutModalProgram && (
+        <CheckoutCouponModal
+          isOpen={Boolean(checkoutModalProgram)}
+          onClose={() => setCheckoutModalProgram(null)}
+          programId={checkoutModalProgram.id}
+          programName={checkoutModalProgram.name}
+          onProceedToPay={handleProceedWithPayment}
+          isProcessingPayment={Boolean(purchasingProgramId)}
+        />
+      )}
 
       {/* Payment Success Confirmation Modal */}
       <PaymentSuccessModal

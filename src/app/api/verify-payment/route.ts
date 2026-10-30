@@ -13,6 +13,7 @@ import {
 } from "@/lib/razorpay";
 import { createRegistrationToken, getAuthenticatedStudent } from "@/lib/studentAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
+import { recordCouponRedemption, STANDARD_BATCH_MAP } from "@/lib/coupons";
 
 export async function POST(request: NextRequest) {
   try {
@@ -91,12 +92,31 @@ export async function POST(request: NextRequest) {
           );
         }
 
-        // Security check: Server enforces ₹750 (75000 paise)
-        if (Number(paymentDetails.amount) !== COURSE_PRICE_PAISE) {
+        // Security check: Calculate expected amount based on order/notes (supports coupon discounts)
+        let expectedAmountPaise = COURSE_PRICE_PAISE;
+        if (paymentDetails.notes?.finalInr) {
+          expectedAmountPaise = Math.round(Number(paymentDetails.notes.finalInr) * 100);
+        } else if (paymentDetails.notes?.discountInr) {
+          expectedAmountPaise = Math.max(
+            0,
+            COURSE_PRICE_PAISE - Math.round(Number(paymentDetails.notes.discountInr) * 100)
+          );
+        } else if (orderId) {
+          try {
+            const orderObj = await razorpay.orders.fetch(orderId);
+            if (orderObj && typeof orderObj.amount === "number") {
+              expectedAmountPaise = orderObj.amount;
+            }
+          } catch (orderFetchErr) {
+            console.warn("[Razorpay Order Fetch Warning]:", orderFetchErr);
+          }
+        }
+
+        if (Number(paymentDetails.amount) !== expectedAmountPaise) {
           return NextResponse.json(
             {
               success: false,
-              error: `Invalid payment amount received. Expected ₹${COURSE_PRICE_INR}, received ₹${
+              error: `Invalid payment amount received. Expected ₹${expectedAmountPaise / 100}, received ₹${
                 Number(paymentDetails.amount) / 100
               }.`,
             },
@@ -118,7 +138,7 @@ export async function POST(request: NextRequest) {
         // Check if authorized and requires capture
         if (paymentDetails.status === "authorized") {
           try {
-            await razorpay.payments.capture(paymentId, COURSE_PRICE_PAISE, COURSE_CURRENCY);
+            await razorpay.payments.capture(paymentId, expectedAmountPaise, COURSE_CURRENCY);
             paymentDetails.status = "captured";
           } catch (captureErr) {
             console.error("[Razorpay Auto-Capture Error]:", captureErr);
@@ -164,8 +184,48 @@ export async function POST(request: NextRequest) {
       "";
 
     const courseItem = resolveCourseCatalogItem(programIdentifier);
+    const verifiedAmountPaise = paymentDetails ? Number(paymentDetails.amount) : COURSE_PRICE_PAISE;
+    const verifiedAmountInr = verifiedAmountPaise / 100;
 
-    // 5. Audit Log verified payment in database (Idempotent: prevent duplicate audit rows)
+    // 5. Authenticated Student check or customer info
+    const authenticatedStudent = await getAuthenticatedStudent(request);
+    const customerEmail = authenticatedStudent?.email || paymentDetails?.email || body.email || null;
+    const customerPhone = authenticatedStudent?.phone || paymentDetails?.contact || body.phone || null;
+    const customerName =
+      authenticatedStudent?.full_name ||
+      paymentDetails?.notes?.studentName ||
+      body.fullName ||
+      customerEmail ||
+      "Student";
+
+    // 6. Record Coupon Redemption (Atomic, Idempotent, and counts ONLY upon verified capture)
+    const couponCode = paymentDetails?.notes?.couponCode;
+    const couponId = paymentDetails?.notes?.couponId;
+    if (couponCode || couponId) {
+      try {
+        const discountAmountPaise = paymentDetails?.notes?.discountInr
+          ? Math.round(Number(paymentDetails.notes.discountInr) * 100)
+          : Math.max(0, COURSE_PRICE_PAISE - verifiedAmountPaise);
+
+        await recordCouponRedemption({
+          couponId: couponId || undefined,
+          couponCode: couponCode || undefined,
+          batchId: STANDARD_BATCH_MAP[courseItem.batchName] || "",
+          studentId: authenticatedStudent?.id,
+          studentName: customerName,
+          studentEmail: customerEmail || "",
+          razorpayOrderId: orderId,
+          razorpayPaymentId: paymentId,
+          originalAmountPaise: COURSE_PRICE_PAISE,
+          discountAmountPaise,
+          finalAmountPaise: verifiedAmountPaise,
+        });
+      } catch (couponRedeemErr) {
+        console.error("[Coupon Redemption Record Warning]:", couponRedeemErr);
+      }
+    }
+
+    // 7. Audit Log verified payment in database (Idempotent: prevent duplicate audit rows)
     const supabase = getSupabaseServerClient();
     if (supabase) {
       try {
@@ -184,14 +244,15 @@ export async function POST(request: NextRequest) {
             details: {
               order_id: orderId,
               payment_id: paymentId,
-              amount_paise: COURSE_PRICE_PAISE,
-              amount_inr: COURSE_PRICE_INR,
+              amount_paise: verifiedAmountPaise,
+              amount_inr: verifiedAmountInr,
+              coupon_code: couponCode || null,
               currency: COURSE_CURRENCY,
               course_id: courseItem.id,
               course_name: courseItem.name,
               batch_name: courseItem.batchName,
-              customer_email: paymentDetails?.email || body.email || null,
-              customer_phone: paymentDetails?.contact || body.phone || null,
+              customer_email: customerEmail,
+              customer_phone: customerPhone,
               timestamp: new Date().toISOString(),
             },
           });
@@ -201,15 +262,14 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 6. Check if user is already authenticated as a student
-    const authenticatedStudent = await getAuthenticatedStudent(request);
+    // 8. Check if user is already authenticated as a student
     if (authenticatedStudent) {
       // Direct enrollment for authenticated students — no need for separate registration form
       await enrollStudentAfterVerifiedPayment({
         courseItem,
         orderId,
         paymentId,
-        amountPaise: COURSE_PRICE_PAISE,
+        amountPaise: verifiedAmountPaise,
         authenticatedStudent,
       });
 
@@ -220,7 +280,7 @@ export async function POST(request: NextRequest) {
           status: "captured",
           orderId,
           paymentId,
-          amount: COURSE_PRICE_INR,
+          amount: verifiedAmountInr,
           currency: COURSE_CURRENCY,
           courseName: courseItem.name,
           batchName: courseItem.batchName,
@@ -231,7 +291,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 7. For guest students: Generate secure signed registration token for /student post-payment registration
+    // 9. For guest students: Generate secure signed registration token for /student post-payment registration
     const registrationToken = createRegistrationToken({
       orderId,
       paymentId,
@@ -239,14 +299,14 @@ export async function POST(request: NextRequest) {
       courseName: courseItem.name,
       batchName: courseItem.batchName,
       examCategory: courseItem.examCategory,
-      customerEmail: paymentDetails?.email || body.email || undefined,
-      customerPhone: paymentDetails?.contact || body.phone || undefined,
-      amountPaise: COURSE_PRICE_PAISE,
+      customerEmail: customerEmail || undefined,
+      customerPhone: customerPhone || undefined,
+      amountPaise: verifiedAmountPaise,
     });
 
     const redirectUrl = `/student?reg_token=${encodeURIComponent(registrationToken)}`;
 
-    // 8. Return successful verified confirmation response
+    // 10. Return successful verified confirmation response
     return NextResponse.json(
       {
         success: true,
@@ -254,13 +314,13 @@ export async function POST(request: NextRequest) {
         status: "captured",
         orderId,
         paymentId,
-        amount: COURSE_PRICE_INR,
+        amount: verifiedAmountInr,
         currency: COURSE_CURRENCY,
         courseName: courseItem.name,
         batchName: courseItem.batchName,
         registrationToken,
         redirectUrl,
-        message: "Thank you for your purchase! Your payment of ₹750 has been successfully verified. Redirecting to student registration...",
+        message: `Thank you for your purchase! Your payment of ₹${verifiedAmountInr} has been successfully verified. Redirecting to student registration...`,
       },
       { status: 200 }
     );

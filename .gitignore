@@ -39,3 +39,7 @@ yarn-error.log*
 
 .vercel
 .env*
+
+scratch/
+.temp/
+supabase/.temp/

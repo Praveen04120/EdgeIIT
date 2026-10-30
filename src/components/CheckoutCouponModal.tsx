@@ -1,0 +1,302 @@
+"use client";
+
+import React, { useState } from "react";
+import Image from "next/image";
+import {
+  TicketPercent,
+  CheckCircle2,
+  AlertCircle,
+  X,
+  IndianRupee,
+  ShieldCheck,
+  Lock,
+  ArrowRight,
+  RefreshCw,
+  Tag,
+  Check,
+} from "lucide-react";
+
+interface CheckoutCouponModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  programId: string;
+  programName: string;
+  onProceedToPay: (couponCode?: string) => Promise<void>;
+  isProcessingPayment: boolean;
+}
+
+interface AppliedCouponInfo {
+  code: string;
+  discount_amount: number;
+  discount_percentage: number;
+  final_price: number;
+}
+
+const ORIGINAL_COURSE_PRICE = 750;
+
+export default function CheckoutCouponModal({
+  isOpen,
+  onClose,
+  programId,
+  programName,
+  onProceedToPay,
+  isProcessingPayment,
+}: CheckoutCouponModalProps) {
+  const [couponInput, setCouponInput] = useState("");
+  const [isValidating, setIsValidating] = useState(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCouponInfo | null>(null);
+
+  if (!isOpen) return null;
+
+  // Handle Apply Coupon
+  const handleApplyCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanCode = couponInput.trim().toUpperCase().replace(/\s+/g, "");
+    if (!cleanCode) return;
+
+    setIsValidating(true);
+    setValidationError(null);
+
+    try {
+      const res = await fetch("/api/coupons/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: cleanCode,
+          programId,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (data.valid && data.coupon) {
+        setAppliedCoupon({
+          code: data.coupon.code,
+          discount_amount: data.discount_amount,
+          discount_percentage: data.discount_percentage,
+          final_price: data.final_price,
+        });
+        setCouponInput(data.coupon.code);
+        setValidationError(null);
+      } else {
+        setValidationError(data.error || "The coupon code entered is invalid or not applicable.");
+        setAppliedCoupon(null);
+      }
+    } catch {
+      setValidationError("Temporary network error validating coupon. Please try again.");
+      setAppliedCoupon(null);
+    } finally {
+      setIsValidating(false);
+    }
+  };
+
+  // Handle Remove Coupon
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponInput("");
+    setValidationError(null);
+  };
+
+  const payableAmount = appliedCoupon ? appliedCoupon.final_price : ORIGINAL_COURSE_PRICE;
+  const discountAmount = appliedCoupon ? appliedCoupon.discount_amount : 0;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+      <div className="bg-[#FFFDF9] w-full max-w-lg rounded-3xl border border-[#E5CBA9]/50 shadow-2xl overflow-hidden flex flex-col text-slate-800 animate-in zoom-in-95">
+        {/* Modal Header */}
+        <div className="p-5 sm:p-6 bg-gradient-to-r from-[#102A54] to-[#173F7A] text-[#FFFDF9] flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center border border-white/20">
+              <TicketPercent className="w-5 h-5 text-[#E5CBA9]" />
+            </div>
+            <div>
+              <span className="text-[10px] uppercase font-bold tracking-wider text-[#E5CBA9]">
+                Secure Checkout
+              </span>
+              <h3 className="text-base sm:text-lg font-bold text-[#FFFDF9] leading-tight">
+                {programName}
+              </h3>
+            </div>
+          </div>
+
+          <button
+            onClick={onClose}
+            disabled={isProcessingPayment}
+            className="p-2 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-50"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Modal Body */}
+        <div className="p-6 space-y-5 text-sm overflow-y-auto">
+          {/* Coupon Code Input Area */}
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
+              <span className="flex items-center gap-1.5">
+                <Tag className="w-3.5 h-3.5 text-[#173F7A]" />
+                Have a coupon code?
+              </span>
+              {appliedCoupon && (
+                <button
+                  type="button"
+                  onClick={handleRemoveCoupon}
+                  className="text-[11px] font-bold text-rose-600 hover:underline"
+                >
+                  Remove Coupon
+                </button>
+              )}
+            </label>
+
+            <form onSubmit={handleApplyCoupon} className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <input
+                  type="text"
+                  value={couponInput}
+                  onChange={(e) => {
+                    setCouponInput(e.target.value.toUpperCase());
+                    if (validationError) setValidationError(null);
+                  }}
+                  placeholder="Enter coupon code (e.g. EDGE500)"
+                  disabled={Boolean(appliedCoupon) || isValidating || isProcessingPayment}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-mono font-bold tracking-wider text-xs placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#173F7A] disabled:bg-slate-100 disabled:text-slate-500 uppercase"
+                />
+                {appliedCoupon && (
+                  <Check className="w-4 h-4 text-emerald-600 absolute right-3 top-1/2 -translate-y-1/2" />
+                )}
+              </div>
+
+              {appliedCoupon ? (
+                <button
+                  type="button"
+                  onClick={handleRemoveCoupon}
+                  className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-200 text-slate-700 hover:bg-slate-300 transition-colors"
+                >
+                  Remove
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={!couponInput.trim() || isValidating || isProcessingPayment}
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-bold bg-[#173F7A] text-white hover:bg-[#1E4D8F] transition-all disabled:opacity-50 shrink-0 shadow-sm"
+                >
+                  {isValidating ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Check className="w-3.5 h-3.5" />
+                  )}
+                  <span>Apply</span>
+                </button>
+              )}
+            </form>
+
+            {/* Success Message */}
+            {appliedCoupon && (
+              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs animate-in fade-in">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>
+                  Coupon <strong>{appliedCoupon.code}</strong> applied successfully! You saved{" "}
+                  <strong>₹{appliedCoupon.discount_amount}</strong>.
+                </span>
+              </div>
+            )}
+
+            {/* Error Message */}
+            {validationError && (
+              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs animate-in fade-in">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>{validationError}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Price Summary Breakdown */}
+          <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2.5">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Payment Summary
+            </h4>
+
+            <div className="space-y-1.5 text-xs text-slate-600 border-b border-slate-100 pb-2.5">
+              <div className="flex items-center justify-between">
+                <span>Original Price</span>
+                <span className="font-semibold text-slate-800">₹{ORIGINAL_COURSE_PRICE}</span>
+              </div>
+
+              {appliedCoupon ? (
+                <>
+                  <div className="flex items-center justify-between text-emerald-700 font-medium">
+                    <span>Coupon Applied ({appliedCoupon.code})</span>
+                    <span className="font-bold">-₹{discountAmount}</span>
+                  </div>
+
+                  <div className="flex items-center justify-between text-indigo-700 text-[11px]">
+                    <span>Discount Percentage</span>
+                    <span className="font-semibold">{appliedCoupon.discount_percentage}% OFF</span>
+                  </div>
+                </>
+              ) : (
+                <div className="flex items-center justify-between text-slate-400">
+                  <span>Discount</span>
+                  <span>₹0</span>
+                </div>
+              )}
+            </div>
+
+            {/* Final Amount Payable */}
+            <div className="flex items-center justify-between pt-1">
+              <div>
+                <span className="text-xs font-bold text-slate-900 block">Amount Payable</span>
+                <span className="text-[10px] text-slate-500">All taxes & course access included</span>
+              </div>
+              <div className="text-right">
+                <span className="text-xl font-extrabold text-[#173F7A]">
+                  ₹{payableAmount}
+                </span>
+                {appliedCoupon && (
+                  <span className="text-xs text-slate-400 line-through block">
+                    ₹{ORIGINAL_COURSE_PRICE}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Action Button */}
+          <button
+            type="button"
+            onClick={() => onProceedToPay(appliedCoupon?.code)}
+            disabled={isProcessingPayment}
+            className="w-full py-3.5 px-6 rounded-2xl bg-[#173F7A] text-white font-bold text-sm hover:bg-[#1E4D8F] transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#173F7A]/25 disabled:opacity-70"
+          >
+            {isProcessingPayment ? (
+              <>
+                <RefreshCw className="w-4 h-4 animate-spin" />
+                <span>Initializing Razorpay LIVE Checkout...</span>
+              </>
+            ) : (
+              <>
+                <Lock className="w-4 h-4 text-[#E5CBA9]" />
+                <span>
+                  {payableAmount === 0 ? "Claim Free Enrollment" : `Proceed to Pay ₹${payableAmount}`}
+                </span>
+                <ArrowRight className="w-4 h-4 ml-1" />
+              </>
+            )}
+          </button>
+
+          {/* Trust Badges */}
+          <div className="flex items-center justify-center gap-4 text-[11px] text-slate-500 pt-1">
+            <span className="flex items-center gap-1">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Razorpay LIVE Secured
+            </span>
+            <span>•</span>
+            <span>Instant Portal Access</span>
+            <span>•</span>
+            <span>Official EdgeIIT</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
