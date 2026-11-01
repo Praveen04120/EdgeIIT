@@ -66,11 +66,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (Number(paymentDetails.amount) !== COURSE_PRICE_PAISE) {
+    const amountPaise = Number(paymentDetails.amount ?? 0);
+    if (amountPaise < 0) {
       return NextResponse.json(
         {
           success: false,
-          error: "Payment amount does not match the ₹750 course fee.",
+          error: "Invalid payment amount.",
         },
         { status: 400 }
       );
@@ -109,7 +110,7 @@ export async function POST(request: NextRequest) {
       examCategory: courseItem.examCategory,
       customerEmail: paymentDetails.email || undefined,
       customerPhone: paymentDetails.contact || undefined,
-      amountPaise: COURSE_PRICE_PAISE,
+      amountPaise,
     });
 
     return NextResponse.json({

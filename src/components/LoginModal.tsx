@@ -7,13 +7,11 @@ import { CONTACT_PHONE, CONTACT_PHONE_TEL, CONTACT_EMAIL } from "@/data/config";
 interface LoginModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onOpenInquiry: () => void;
 }
 
 export default function LoginModal({
   isOpen,
   onClose,
-  onOpenInquiry,
 }: LoginModalProps) {
   const [studentId, setStudentId] = useState("");
   const [password, setPassword] = useState("");
@@ -213,19 +211,13 @@ export default function LoginModal({
             </button>
           </form>
 
-          <div className="pt-2 border-t border-[#315C96]/15 text-center space-y-2">
+          <div className="pt-2 border-t border-[#315C96]/15 text-center space-y-1">
             <p className="text-xs text-[#202124]/70">
-              Not yet enrolled or have questions about our programs?
+              Need help or have questions about your batch?
             </p>
-            <button
-              onClick={() => {
-                onClose();
-                onOpenInquiry();
-              }}
-              className="text-xs font-semibold text-[#173F7A] hover:text-[#315C96] hover:underline"
-            >
-              Submit a Program Inquiry &rarr;
-            </button>
+            <p className="text-xs font-medium text-[#173F7A]">
+              Call <a href={CONTACT_PHONE_TEL} className="underline hover:text-[#315C96]">{CONTACT_PHONE}</a> or email <a href={`mailto:${CONTACT_EMAIL}`} className="underline hover:text-[#315C96]">{CONTACT_EMAIL}</a>
+            </p>
           </div>
         </div>
       </div>

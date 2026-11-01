@@ -8,10 +8,9 @@ import { CONTACT_PHONE, CONTACT_PHONE_TEL, CONTACT_EMAIL } from "@/data/config";
 
 interface NavbarProps {
   onOpenLogin: () => void;
-  onOpenInquiry: () => void;
 }
 
-export default function Navbar({ onOpenLogin, onOpenInquiry }: NavbarProps) {
+export default function Navbar({ onOpenLogin }: NavbarProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -77,18 +76,10 @@ export default function Navbar({ onOpenLogin, onOpenInquiry }: NavbarProps) {
 
             <button
               onClick={onOpenLogin}
-              className="px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#173F7A] hover:bg-[#F1E4D2]/60 rounded-xl transition-colors flex items-center gap-1.5 min-h-[40px]"
+              className="px-4 py-2 text-xs sm:text-sm font-semibold text-[#173F7A] hover:bg-[#F1E4D2]/60 rounded-xl transition-colors flex items-center gap-1.5 min-h-[40px] border border-[#315C96]/30 bg-[#FFFDF9]"
             >
               <LogIn className="w-4 h-4 text-[#315C96]" />
-              <span>Login</span>
-            </button>
-
-            <button
-              onClick={onOpenInquiry}
-              className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] text-xs sm:text-sm font-semibold transition-all shadow-sm hover:shadow flex items-center gap-1.5 group min-h-[40px] border border-[#315C96]/40"
-            >
-              <span>Program Inquiry</span>
-              <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+              <span>Student Login</span>
             </button>
           </div>
 
@@ -152,16 +143,6 @@ export default function Navbar({ onOpenLogin, onOpenInquiry }: NavbarProps) {
               >
                 <LogIn className="w-4 h-4 text-[#315C96]" />
                 <span>Student Portal Login</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onOpenInquiry();
-                }}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#173F7A] text-[#FFFDF9] font-semibold text-sm flex items-center justify-center gap-2 shadow-sm"
-              >
-                <span>Submit Program Inquiry</span>
               </button>
             </div>
           </nav>

@@ -37,7 +37,7 @@ export default function FaqSection() {
     },
     {
       q: "How can I enroll?",
-      a: "Students can submit a program inquiry directly through this website, book a free counselling session, or contact our academic help desk at +91 78368 29289 or email contact@EdgeIIT.in. Our team will guide you through batch selection and enrollment.",
+      a: "Students can enroll directly through this website by choosing a program and completing the payment, book a free counselling session, or contact our academic help desk at +91 78368 29289 or email contact@EdgeIIT.in.",
     },
     {
       q: "When will I receive my login credentials?",

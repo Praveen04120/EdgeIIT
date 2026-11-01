@@ -9,9 +9,8 @@ import {
   getRazorpayClient,
   verifyRazorpaySignature,
   resolveCourseCatalogItem,
-  enrollStudentAfterVerifiedPayment,
 } from "@/lib/razorpay";
-import { createRegistrationToken, getAuthenticatedStudent } from "@/lib/studentAuth";
+import { createRegistrationToken } from "@/lib/studentAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import { recordCouponRedemption, STANDARD_BATCH_MAP } from "@/lib/coupons";
 
@@ -187,12 +186,10 @@ export async function POST(request: NextRequest) {
     const verifiedAmountPaise = paymentDetails ? Number(paymentDetails.amount) : COURSE_PRICE_PAISE;
     const verifiedAmountInr = verifiedAmountPaise / 100;
 
-    // 5. Authenticated Student check or customer info
-    const authenticatedStudent = await getAuthenticatedStudent(request);
-    const customerEmail = authenticatedStudent?.email || paymentDetails?.email || body.email || null;
-    const customerPhone = authenticatedStudent?.phone || paymentDetails?.contact || body.phone || null;
+    // 5. Customer info from payment details / request (isolated per purchase)
+    const customerEmail = paymentDetails?.email || body.email || null;
+    const customerPhone = paymentDetails?.contact || body.phone || null;
     const customerName =
-      authenticatedStudent?.full_name ||
       paymentDetails?.notes?.studentName ||
       body.fullName ||
       customerEmail ||
@@ -211,7 +208,6 @@ export async function POST(request: NextRequest) {
           couponId: couponId || undefined,
           couponCode: couponCode || undefined,
           batchId: STANDARD_BATCH_MAP[courseItem.batchName] || "",
-          studentId: authenticatedStudent?.id,
           studentName: customerName,
           studentEmail: customerEmail || "",
           razorpayOrderId: orderId,
@@ -262,36 +258,8 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 8. Check if user is already authenticated as a student
-    if (authenticatedStudent) {
-      // Direct enrollment for authenticated students — no need for separate registration form
-      await enrollStudentAfterVerifiedPayment({
-        courseItem,
-        orderId,
-        paymentId,
-        amountPaise: verifiedAmountPaise,
-        authenticatedStudent,
-      });
-
-      return NextResponse.json(
-        {
-          success: true,
-          verified: true,
-          status: "captured",
-          orderId,
-          paymentId,
-          amount: verifiedAmountInr,
-          currency: COURSE_CURRENCY,
-          courseName: courseItem.name,
-          batchName: courseItem.batchName,
-          redirectUrl: "/student",
-          message: `Thank you, ${authenticatedStudent.full_name}! Your enrollment for ${courseItem.name} has been verified and activated. Redirecting to your dashboard...`,
-        },
-        { status: 200 }
-      );
-    }
-
-    // 9. For guest students: Generate secure signed registration token for /student post-payment registration
+    // 8. Generate secure signed registration token for this verified purchase
+    // Every distinct purchase receives its own onboarding token and fresh student registration
     const registrationToken = createRegistrationToken({
       orderId,
       paymentId,

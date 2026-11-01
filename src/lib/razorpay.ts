@@ -321,7 +321,37 @@ export async function enrollStudentAfterVerifiedPayment(
   }
 
   try {
-    // 1. Resolve target Batch record from Supabase
+    // 1. Idempotency Check: Check if this payment already generated a student enrollment
+    const { data: existingAudit } = await supabase
+      .from("admin_audit_logs")
+      .select("entity_id, details")
+      .eq("action", "STUDENT_ENROLLED_FROM_PAYMENT")
+      .filter("details->>payment_id", "eq", paymentId)
+      .maybeSingle();
+
+    if (existingAudit && existingAudit.entity_id) {
+      const { data: registeredStudent } = await supabase
+        .from("students")
+        .select("id, student_id, full_name, email")
+        .eq("id", existingAudit.entity_id)
+        .maybeSingle();
+
+      if (registeredStudent) {
+        return {
+          success: true,
+          isNewStudent: false,
+          studentId: registeredStudent.student_id,
+          studentDbId: registeredStudent.id,
+          fullName: registeredStudent.full_name,
+          email: registeredStudent.email,
+          batchName: courseItem.batchName,
+          courseName: courseItem.name,
+          message: "Payment already verified and registered under Student ID: " + registeredStudent.student_id,
+        };
+      }
+    }
+
+    // 2. Resolve target Batch record from Supabase
     let targetBatchId: string | null = null;
     const { data: batchData } = await supabase
       .from("batches")
@@ -346,7 +376,7 @@ export async function enrollStudentAfterVerifiedPayment(
       }
     }
 
-    // 2. Resolve Student Record (Authenticated OR Existing by Email/Phone OR New)
+    // 3. Resolve Student Record (Authenticated OR Existing by Email/Phone OR New)
     let studentDbId = "";
     let studentId = "";
     let fullName = "";
@@ -364,55 +394,54 @@ export async function enrollStudentAfterVerifiedPayment(
       const cleanPhone = (params.phone || "").replace(/\D/g, "");
       const cleanName = (params.fullName || "").trim();
 
-      if (!cleanEmail || !cleanPhone) {
-        throw new Error("Student email and mobile number are required for enrollment.");
-      }
+      // Register brand new student for distinct purchase
+      isNewStudent = true;
+      studentId = await generateUniqueStudentId();
+      tempPassword = generateSecureTempPassword(10);
+      const passwordHash = hashStudentPassword(tempPassword);
+      fullName = cleanName || "EdgeIIT Aspirant";
 
-      // Check if student with this email or phone exists
-      const { data: existingStudent } = await supabase
-        .from("students")
-        .select("id, student_id, full_name, email, phone")
-        .or(`email.eq.${cleanEmail},phone.eq.${cleanPhone}`)
-        .maybeSingle();
-
-      if (existingStudent) {
-        studentDbId = existingStudent.id;
-        studentId = existingStudent.student_id;
-        fullName = existingStudent.full_name;
-        email = existingStudent.email;
-        isNewStudent = false;
-      } else {
-        // Register brand new student
-        isNewStudent = true;
-        studentId = await generateUniqueStudentId();
-        tempPassword = generateSecureTempPassword(10);
-        const passwordHash = hashStudentPassword(tempPassword);
-        fullName = cleanName || "EdgeIIT Aspirant";
-        email = cleanEmail;
-
-        const { data: newStudent, error: studentError } = await supabase
+      let finalEmail = cleanEmail;
+      if (finalEmail && finalEmail.includes("@")) {
+        const { data: emailExists } = await supabase
           .from("students")
-          .insert({
-            student_id: studentId,
-            full_name: fullName,
-            email: cleanEmail,
-            phone: cleanPhone,
-            target_exam: courseItem.examCategory,
-            target_year: params.targetYear || currentYear,
-            is_active: true,
-            password_hash: passwordHash,
-          })
-          .select("id, student_id, full_name, email")
-          .single();
+          .select("id")
+          .eq("email", finalEmail)
+          .maybeSingle();
 
-        if (studentError || !newStudent) {
-          console.error("[Enrollment Student Creation Error]:", studentError);
-          throw new Error(studentError?.message || "Failed to create student account.");
+        if (emailExists) {
+          const [localPart, domain] = finalEmail.split("@");
+          const studentSuffix = studentId.toLowerCase().replace(/[^a-z0-9]/g, "");
+          finalEmail = `${localPart}+${studentSuffix}@${domain}`;
         }
-
-        studentDbId = newStudent.id;
-        studentId = newStudent.student_id;
+      } else {
+        const studentSuffix = studentId.toLowerCase().replace(/[^a-z0-9]/g, "");
+        finalEmail = `${cleanPhone || "student"}.${studentSuffix}@student.edgeiit.in`;
       }
+      email = finalEmail;
+
+      const { data: newStudent, error: studentError } = await supabase
+        .from("students")
+        .insert({
+          student_id: studentId,
+          full_name: fullName,
+          email: finalEmail,
+          phone: cleanPhone || "0000000000",
+          target_exam: courseItem.examCategory,
+          target_year: params.targetYear || currentYear,
+          is_active: true,
+          password_hash: passwordHash,
+        })
+        .select("id, student_id, full_name, email")
+        .single();
+
+      if (studentError || !newStudent) {
+        console.error("[Enrollment Student Creation Error]:", studentError);
+        throw new Error(studentError?.message || "Failed to create student account.");
+      }
+
+      studentDbId = newStudent.id;
+      studentId = newStudent.student_id;
     }
 
     // 3. Assign / Update Enrollment (Idempotent)

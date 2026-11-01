@@ -7,10 +7,9 @@ import { BOOKING_URL } from "@/data/config";
 
 interface HeroProps {
   onExplorePrograms: () => void;
-  onTalkToTeam: () => void;
 }
 
-export default function Hero({ onExplorePrograms, onTalkToTeam }: HeroProps) {
+export default function Hero({ onExplorePrograms }: HeroProps) {
   const handleBookCounselling = () => {
     if (typeof window !== "undefined") {
       window.open(BOOKING_URL, "_blank", "noopener,noreferrer");

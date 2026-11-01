@@ -63,6 +63,14 @@ export default function StudentRegistrationFlow({
 
         if (res.ok && data.success) {
           setTokenData(data);
+          if (data.alreadyRegistered && data.existingStudentId) {
+            setIssuedCredentials({
+              studentId: data.existingStudentId,
+              fullName: data.studentName || "EdgeIIT Student",
+              courseName: data.courseName || "EdgeIIT Prep",
+              batchName: data.batchName || "Standard Cohort",
+            });
+          }
           if (data.prefillPhone) setMobileNumber(data.prefillPhone.replace(/\D/g, "").slice(-10));
           if (data.prefillEmail) setEmail(data.prefillEmail);
         } else {
@@ -325,7 +333,13 @@ export default function StudentRegistrationFlow({
         </Link>
         <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 flex items-center gap-1">
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span>Payment Verified (₹750 Paid)</span>
+          <span>
+            {tokenData?.amountPaise !== undefined
+              ? tokenData.amountPaise === 0
+                ? "Enrollment Verified (100% Coupon Discount / ₹0 Paid)"
+                : `Payment Verified (₹${tokenData.amountPaise / 100} Paid)`
+              : "Payment Verified"}
+          </span>
         </span>
       </div>
 
@@ -363,7 +377,11 @@ export default function StudentRegistrationFlow({
                 <span className="font-bold text-[#173F7A]">{tokenData?.courseName}</span>
               </div>
               <span className="font-extrabold text-[#173F7A] bg-white px-2.5 py-1 rounded-lg border border-[#315C96]/15">
-                ₹750
+                {tokenData?.amountPaise !== undefined
+                  ? tokenData.amountPaise === 0
+                    ? "FREE"
+                    : `₹${tokenData.amountPaise / 100}`
+                  : "₹750"}
               </span>
             </div>
 

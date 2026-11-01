@@ -2,7 +2,12 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 import { NextRequest, NextResponse } from "next/server";
-import { verifyRegistrationToken } from "@/lib/studentAuth";
+import {
+  verifyRegistrationToken,
+  createStudentSessionToken,
+  STUDENT_COOKIE_NAME,
+  STUDENT_SESSION_MAX_AGE_SECONDS,
+} from "@/lib/studentAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 
 export async function GET(request: NextRequest) {
@@ -31,12 +36,14 @@ export async function GET(request: NextRequest) {
   const supabase = getSupabaseServerClient();
   let alreadyRegistered = false;
   let existingStudentId = "";
+  let existingStudentName = "";
+  let existingStudentDbId = "";
 
   if (supabase) {
     try {
       const { data: audit } = await supabase
         .from("admin_audit_logs")
-        .select("details")
+        .select("entity_id, details")
         .eq("action", "STUDENT_ENROLLED_FROM_PAYMENT")
         .filter("details->>payment_id", "eq", payload.paymentId)
         .maybeSingle();
@@ -44,16 +51,19 @@ export async function GET(request: NextRequest) {
       if (audit && (audit.details as any)?.student_id) {
         alreadyRegistered = true;
         existingStudentId = (audit.details as any).student_id;
+        existingStudentName = (audit.details as any).full_name || "";
+        existingStudentDbId = audit.entity_id || "";
       }
     } catch {
       // Continue
     }
   }
 
-  return NextResponse.json({
+  const response = NextResponse.json({
     success: true,
     alreadyRegistered,
     existingStudentId: existingStudentId || undefined,
+    studentName: existingStudentName || undefined,
     courseName: payload.courseName,
     batchName: payload.batchName,
     examCategory: payload.examCategory,
@@ -63,4 +73,24 @@ export async function GET(request: NextRequest) {
     orderId: payload.orderId,
     paymentId: payload.paymentId,
   });
+
+  if (alreadyRegistered && existingStudentDbId && existingStudentId) {
+    const sessionToken = createStudentSessionToken({
+      id: existingStudentDbId,
+      student_id: existingStudentId,
+      full_name: existingStudentName || "EdgeIIT Student",
+    });
+
+    response.cookies.set({
+      name: STUDENT_COOKIE_NAME,
+      value: sessionToken,
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: STUDENT_SESSION_MAX_AGE_SECONDS,
+    });
+  }
+
+  return response;
 }

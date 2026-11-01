@@ -6,10 +6,9 @@ import { BOOKING_URL, CONTACT_PHONE, CONTACT_PHONE_TEL, CONTACT_EMAIL } from "@/
 
 interface FinalCtaProps {
   onExplorePrograms: () => void;
-  onContactTeam: () => void;
 }
 
-export default function FinalCta({ onExplorePrograms, onContactTeam }: FinalCtaProps) {
+export default function FinalCta({ onExplorePrograms }: FinalCtaProps) {
   return (
     <section className="relative py-16 sm:py-24 md:py-32 bg-gradient-to-b from-[#F1E4D2] via-[#E5CBA9]/60 to-[#FFFDF9] overflow-hidden text-center border-t border-[#315C96]/20">
       {/* Decorative background radial glow */}

@@ -69,7 +69,7 @@ export default function StudentPortalRootPage() {
   }
 
   // 1. If customer has a verified post-payment registration token, show registration flow
-  if (regToken && !student) {
+  if (regToken) {
     return (
       <StudentRegistrationFlow
         token={regToken}

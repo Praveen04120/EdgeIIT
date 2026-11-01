@@ -18,7 +18,6 @@ import AboutSection from "@/components/AboutSection";
 import FaqSection from "@/components/FaqSection";
 import FinalCta from "@/components/FinalCta";
 import Footer from "@/components/Footer";
-import InquiryModal from "@/components/InquiryModal";
 import LoginModal from "@/components/LoginModal";
 import PaymentSuccessModal from "@/components/PaymentSuccessModal";
 import DraggableCounsellingWidget from "@/components/DraggableCounsellingWidget";
@@ -33,8 +32,6 @@ declare global {
 }
 
 export default function Home() {
-  const [inquiryModalOpen, setInquiryModalOpen] = useState(false);
-  const [selectedProgram, setSelectedProgram] = useState("");
   const [loginModalOpen, setLoginModalOpen] = useState(false);
 
   // Buy Now payment state
@@ -238,19 +235,6 @@ export default function Home() {
     }
   };
 
-  const handleOpenInquiry = (programName?: string) => {
-    if (
-      programName &&
-      programName !== "Program Inquiry" &&
-      programName !== "General Enrollment Journey"
-    ) {
-      setSelectedProgram(programName);
-    } else {
-      setSelectedProgram("");
-    }
-    setInquiryModalOpen(true);
-  };
-
   const handleScrollToPrograms = () => {
     const el = document.getElementById("programs");
     if (el) {
@@ -265,14 +249,12 @@ export default function Home() {
       {/* SECTION A — Header and navigation */}
       <Navbar
         onOpenLogin={() => setLoginModalOpen(true)}
-        onOpenInquiry={() => handleOpenInquiry()}
       />
 
       <main className="flex-1">
         {/* SECTION B — Hero section */}
         <Hero
           onExplorePrograms={handleScrollToPrograms}
-          onTalkToTeam={() => handleOpenInquiry("General Guidance Inquiry")}
         />
 
         {/* Prominent Free Counselling Callout Banner */}
@@ -300,7 +282,7 @@ export default function Home() {
         <WhyScoreGrade />
 
         {/* SECTION K — How It Works */}
-        <HowItWorks onStartInquiry={() => handleOpenInquiry()} />
+        <HowItWorks />
 
         {/* SECTION L — Original visual showcase */}
         <VisualShowcase />
@@ -317,14 +299,12 @@ export default function Home() {
         {/* SECTION P — Final call to action */}
         <FinalCta
           onExplorePrograms={handleScrollToPrograms}
-          onContactTeam={() => handleOpenInquiry("General Guidance Inquiry")}
         />
       </main>
 
       {/* SECTION Q — Footer */}
       <Footer
         onOpenLogin={() => setLoginModalOpen(true)}
-        onOpenInquiry={handleOpenInquiry}
       />
 
       {/* Checkout and Coupon Code Modal */}
@@ -371,22 +351,14 @@ export default function Home() {
         </div>
       )}
 
-      {/* General Inquiry and Login Modals (Preserved for Counseling and Existing Students) */}
-      <InquiryModal
-        isOpen={inquiryModalOpen}
-        onClose={() => setInquiryModalOpen(false)}
-        initialProgram={selectedProgram}
-      />
-
+      {/* Login Modal */}
       <LoginModal
         isOpen={loginModalOpen}
         onClose={() => setLoginModalOpen(false)}
-        onOpenInquiry={() => handleOpenInquiry("General Guidance Inquiry")}
       />
 
       {/* Floating Quick Navigation Bar */}
       <FloatingActionBar
-        onOpenInquiry={handleOpenInquiry}
         onExplorePrograms={handleScrollToPrograms}
       />
 

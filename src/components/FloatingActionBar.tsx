@@ -5,12 +5,10 @@ import { Phone, X, Compass, Mail } from "lucide-react";
 import { CONTACT_PHONE_TEL, CONTACT_EMAIL } from "@/data/config";
 
 interface FloatingActionBarProps {
-  onOpenInquiry?: (program?: string) => void;
   onExplorePrograms?: () => void;
 }
 
 export default function FloatingActionBar({
-  onOpenInquiry,
   onExplorePrograms,
 }: FloatingActionBarProps) {
   const [visible, setVisible] = useState(false);

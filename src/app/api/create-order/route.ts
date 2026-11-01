@@ -13,7 +13,8 @@ import {
   resolveCourseCatalogItem,
   enrollStudentAfterVerifiedPayment,
 } from "@/lib/razorpay";
-import { getAuthenticatedStudent } from "@/lib/studentAuth";
+import { createRegistrationToken } from "@/lib/studentAuth";
+import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import { validateCoupon, recordCouponRedemption, STANDARD_BATCH_MAP } from "@/lib/coupons";
 
 export async function POST(request: NextRequest) {
@@ -56,12 +57,10 @@ export async function POST(request: NextRequest) {
     const programIdentifier = body.programId || body.program || body.courseId || "";
     const courseItem = resolveCourseCatalogItem(programIdentifier);
 
-    // 4. Authenticated Student check or guest prefill info (optional)
-    const authenticatedStudent = await getAuthenticatedStudent(request);
-
-    const customerName = authenticatedStudent?.full_name || String(body.fullName || "").trim();
-    const customerEmail = authenticatedStudent?.email || String(body.email || "").trim().toLowerCase();
-    const customerPhone = authenticatedStudent?.phone || String(body.phone || "").replace(/\D/g, "");
+    // 4. Guest prefill info (optional, never inherit previous student's identity)
+    const customerName = String(body.fullName || body.customerName || "").trim();
+    const customerEmail = String(body.email || body.customerEmail || "").trim().toLowerCase();
+    const customerPhone = String(body.phone || body.customerPhone || "").replace(/\D/g, "");
 
     // Validate email if provided
     if (customerEmail && !customerEmail.includes("@")) {
@@ -100,30 +99,27 @@ export async function POST(request: NextRequest) {
     const finalPricePaise = Math.round(finalPriceInr * 100);
 
     // 6. Handle 100% Free Coupon (Zero Amount Order)
-    // Razorpay does not accept ₹0 orders. We process 100% free coupons via direct secure enrollment.
+    // Razorpay does not accept ₹0 orders. We process 100% free coupons via direct secure zero-payment onboarding.
     if (finalPricePaise === 0) {
-      if (!customerEmail) {
+      if (!validatedCoupon) {
         return NextResponse.json(
           {
             success: false,
-            error: "For 100% discount coupons, please provide your name and email address or log in first.",
+            error: "Zero-rupee enrollment requires a valid full-discount coupon code.",
           },
           { status: 400 }
         );
       }
 
-      const freePaymentId = `free_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
-      const freeOrderId = `order_free_${Date.now()}`;
+      const freePaymentId = `pay_free_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
+      const freeOrderId = `order_free_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
       const batchId = STANDARD_BATCH_MAP[courseItem.batchName] || "";
 
-      // Atomically record redemption
+      // Atomically record redemption in Supabase
       await recordCouponRedemption({
         couponId: validatedCoupon.id,
         couponCode: validatedCoupon.code,
         batchId,
-        studentId: authenticatedStudent?.id,
-        studentName: customerName || customerEmail,
-        studentEmail: customerEmail,
         razorpayOrderId: freeOrderId,
         razorpayPaymentId: freePaymentId,
         originalAmountPaise: COURSE_PRICE_PAISE,
@@ -131,24 +127,57 @@ export async function POST(request: NextRequest) {
         finalAmountPaise: 0,
       });
 
-      // Enroll student
-      await enrollStudentAfterVerifiedPayment({
-        courseItem,
+      // Audit log zero-payment transaction in Supabase
+      const supabase = getSupabaseServerClient();
+      if (supabase) {
+        try {
+          await supabase.from("admin_audit_logs").insert({
+            action: "ZERO_PAYMENT_PURCHASE_COMPLETED",
+            entity_type: "payments",
+            entity_id: freePaymentId,
+            details: {
+              order_id: freeOrderId,
+              payment_id: freePaymentId,
+              amount_paise: 0,
+              amount_inr: 0,
+              original_price: originalPriceInr,
+              discount_amount: discountAmountInr,
+              coupon_code: validatedCoupon.code,
+              currency: COURSE_CURRENCY,
+              course_id: courseItem.id,
+              course_name: courseItem.name,
+              batch_name: courseItem.batchName,
+              is_zero_payment: true,
+              timestamp: new Date().toISOString(),
+            },
+          });
+        } catch (auditErr) {
+          console.warn("[Zero Payment Audit Warning]:", auditErr);
+        }
+      }
+
+      // Generate a fresh, purchase-specific registration token for student details onboarding
+      const registrationToken = createRegistrationToken({
         orderId: freeOrderId,
         paymentId: freePaymentId,
+        courseId: courseItem.id,
+        courseName: courseItem.name,
+        batchName: courseItem.batchName,
+        examCategory: courseItem.examCategory,
         amountPaise: 0,
-        fullName: customerName,
-        email: customerEmail,
-        phone: customerPhone,
-        targetExam: courseItem.examCategory,
-        authenticatedStudent,
       });
+
+      const redirectUrl = `/student?reg_token=${encodeURIComponent(registrationToken)}`;
 
       return NextResponse.json(
         {
           success: true,
           isFree: true,
+          isZeroPayment: true,
           amount: 0,
+          orderId: freeOrderId,
+          paymentId: freePaymentId,
+          registrationToken,
           pricing: {
             originalPriceInr,
             discountAmountInr,
@@ -157,8 +186,8 @@ export async function POST(request: NextRequest) {
             finalPricePaise: 0,
             couponCode: validatedCoupon.code,
           },
-          redirectUrl: "/student",
-          message: `Congratulations! Coupon ${validatedCoupon.code} applied for 100% discount. Your enrollment for ${courseItem.name} is activated!`,
+          redirectUrl,
+          message: `Congratulations! Coupon ${validatedCoupon.code} applied for 100% discount. Redirecting to student registration...`,
         },
         { status: 200 }
       );
@@ -179,8 +208,6 @@ export async function POST(request: NextRequest) {
       priceInr: String(COURSE_PRICE_INR),
       originalInr: String(originalPriceInr),
       finalInr: String(finalPriceInr),
-      studentDbId: authenticatedStudent?.id || "",
-      studentId: authenticatedStudent?.student_id || "",
       studentName: customerName || "",
       studentEmail: customerEmail || "",
       studentPhone: customerPhone || "",

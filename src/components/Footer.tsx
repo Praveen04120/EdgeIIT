@@ -2,16 +2,15 @@
 
 import React from "react";
 import Link from "next/link";
-import { LogIn, Phone, ArrowRight, ShieldCheck, Calendar, Mail } from "lucide-react";
+import { LogIn, Phone, ShieldCheck, Calendar, Mail } from "lucide-react";
 import ScoreGradeLogo from "./ScoreGradeLogo";
 import { BOOKING_URL, CONTACT_PHONE, CONTACT_PHONE_TEL, CONTACT_EMAIL } from "@/data/config";
 
 interface FooterProps {
   onOpenLogin: () => void;
-  onOpenInquiry: (program?: string) => void;
 }
 
-export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
+export default function Footer({ onOpenLogin }: FooterProps) {
   return (
     <footer className="bg-[#0C1E38] text-slate-300 pt-16 pb-12 border-t border-[#315C96]/30">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -202,14 +201,6 @@ export default function Footer({ onOpenLogin, onOpenInquiry }: FooterProps) {
               >
                 <LogIn className="w-3.5 h-3.5 text-[#E5CBA9]" />
                 <span>Student Portal Login</span>
-              </button>
-
-              <button
-                onClick={() => onOpenInquiry("General Guidance Inquiry")}
-                className="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors border border-white/10 shadow-xs"
-              >
-                <span>Submit Program Inquiry</span>
-                <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>

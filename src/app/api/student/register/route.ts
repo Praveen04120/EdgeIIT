@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const token = String(body.token || "").trim();
+    const token = String(body.token || body.registrationToken || "").trim();
     const fullName = String(body.fullName || "").trim();
     const rawPhone = String(body.phone || "").trim();
     const cleanPhone = rawPhone.replace(/\D/g, "").slice(-10); // Standard 10-digit Indian mobile
@@ -150,104 +150,70 @@ export async function POST(request: NextRequest) {
       targetBatchId = anyBatch?.id || null;
     }
 
-    // Determine safe email to satisfy unique non-null DB constraint
-    const finalEmail =
-      userEmail ||
-      payload.customerEmail ||
-      `${cleanPhone}@student.edgeiit.in`;
+    // 5. Always generate a fresh unique Student ID and temporary password for every distinct purchase
+    const studentId = await generateUniqueStudentId();
+    const tempPassword = generateSecureTempPassword(10);
+    const passwordHash = hashStudentPassword(tempPassword);
 
-    // 5. Check if student already exists by Phone or Email
-    const { data: existingStudent } = await supabase
-      .from("students")
-      .select("id, student_id, full_name, email, phone, is_active")
-      .or(`phone.eq.${cleanPhone},email.eq.${finalEmail}`)
-      .maybeSingle();
-
-    let studentDbId = "";
-    let studentId = "";
-    let isNewStudent = false;
-    let tempPassword = "";
-
-    if (existingStudent) {
-      // Existing student: Link new batch enrollment
-      studentDbId = existingStudent.id;
-      studentId = existingStudent.student_id;
-      isNewStudent = false;
-
-      // Update name/phone if changed
-      await supabase
+    // Determine unique email to safely satisfy database schema constraints without collisions
+    let finalEmail = userEmail || payload.customerEmail || "";
+    if (finalEmail && finalEmail.includes("@")) {
+      const { data: existingWithEmail } = await supabase
         .from("students")
-        .update({
-          full_name: fullName,
-          phone: cleanPhone,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", studentDbId);
-    } else {
-      // New Student: Auto-generate Student ID & Secure Temporary Password
-      isNewStudent = true;
-      studentId = await generateUniqueStudentId();
-      tempPassword = generateSecureTempPassword(10);
-      const passwordHash = hashStudentPassword(tempPassword);
-
-      const { data: createdStudent, error: createError } = await supabase
-        .from("students")
-        .insert({
-          student_id: studentId,
-          full_name: fullName,
-          email: finalEmail,
-          phone: cleanPhone,
-          target_exam: payload.examCategory || "JEE",
-          target_year: new Date().getFullYear(),
-          is_active: true,
-          password_hash: passwordHash,
-        })
-        .select("id, student_id, full_name, email")
-        .single();
-
-      if (createError || !createdStudent) {
-        console.error("[Student Registration Create Error]:", createError);
-        return NextResponse.json(
-          {
-            success: false,
-            error: "Failed to initialize student account. Please retry.",
-          },
-          { status: 500 }
-        );
-      }
-
-      studentDbId = createdStudent.id;
-    }
-
-    // 6. Assign / Update Batch Enrollment
-    if (targetBatchId && studentDbId) {
-      const { data: existingEnrollment } = await supabase
-        .from("student_enrollments")
         .select("id")
-        .eq("student_id", studentDbId)
-        .eq("batch_id", targetBatchId)
+        .eq("email", finalEmail)
         .maybeSingle();
 
-      if (existingEnrollment) {
-        await supabase
-          .from("student_enrollments")
-          .update({
-            status: "active",
-            payment_status: "verified",
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", existingEnrollment.id);
-      } else {
-        await supabase.from("student_enrollments").insert({
-          student_id: studentDbId,
-          batch_id: targetBatchId,
-          status: "active",
-          payment_status: "verified",
-        });
+      if (existingWithEmail) {
+        const [localPart, domain] = finalEmail.split("@");
+        const studentSuffix = studentId.toLowerCase().replace(/[^a-z0-9]/g, "");
+        finalEmail = `${localPart}+${studentSuffix}@${domain}`;
       }
+    } else {
+      const studentSuffix = studentId.toLowerCase().replace(/[^a-z0-9]/g, "");
+      finalEmail = `${cleanPhone}.${studentSuffix}@student.edgeiit.in`;
     }
 
-    // 7. Audit Log Enrollment Link to Payment
+    // 6. Insert new Student record in Supabase
+    const { data: createdStudent, error: createError } = await supabase
+      .from("students")
+      .insert({
+        student_id: studentId,
+        full_name: fullName,
+        email: finalEmail,
+        phone: cleanPhone,
+        target_exam: payload.examCategory || "JEE",
+        target_year: new Date().getFullYear(),
+        is_active: true,
+        password_hash: passwordHash,
+      })
+      .select("id, student_id, full_name, email")
+      .single();
+
+    if (createError || !createdStudent) {
+      console.error("[Student Registration Create Error]:", createError);
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Failed to initialize student account. Please retry.",
+        },
+        { status: 500 }
+      );
+    }
+
+    const studentDbId = createdStudent.id;
+
+    // 7. Assign Course Enrollment in Supabase
+    if (targetBatchId && studentDbId) {
+      await supabase.from("student_enrollments").insert({
+        student_id: studentDbId,
+        batch_id: targetBatchId,
+        status: "active",
+        payment_status: "verified",
+      });
+    }
+
+    // 8. Audit Log Enrollment Link to Payment
     await supabase.from("admin_audit_logs").insert({
       action: "STUDENT_ENROLLED_FROM_PAYMENT",
       entity_type: "students",
@@ -263,13 +229,13 @@ export async function POST(request: NextRequest) {
         full_name: fullName,
         phone: cleanPhone,
         email: finalEmail,
-        is_new_student: isNewStudent,
+        is_new_student: true,
         amount_paid: payload.amountPaise / 100,
         timestamp: new Date().toISOString(),
       },
     });
 
-    // 8. Establish Authenticated Student Session
+    // 9. Establish Authenticated Student Session for the newly created student
     const sessionToken = createStudentSessionToken({
       id: studentDbId,
       student_id: studentId,
@@ -278,15 +244,13 @@ export async function POST(request: NextRequest) {
 
     const response = NextResponse.json({
       success: true,
-      isNewStudent,
+      isNewStudent: true,
       studentId,
-      temporaryPassword: isNewStudent ? tempPassword : undefined, // Displayed only on initial issuance
+      temporaryPassword: tempPassword,
       fullName,
       courseName: payload.courseName,
       batchName: payload.batchName,
-      message: isNewStudent
-        ? "Your account and credentials have been successfully created!"
-        : "Your enrollment has been successfully linked to your existing student account.",
+      message: "Your account and credentials have been successfully created!",
     });
 
     response.cookies.set({
