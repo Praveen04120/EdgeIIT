@@ -91,11 +91,11 @@ export function calculateDiscount(
 async function getStorageMode(supabase: SupabaseClient): Promise<"coupons_table" | "audit_table"> {
   try {
     const { error } = await supabase.from("coupons").select("id").limit(1);
-    if (!error || error.code !== "PGRST205") {
+    if (!error) {
       return "coupons_table";
     }
   } catch {
-    // Schema cache lookup returned PGRST205
+    // Schema cache lookup returned PGRST205 or table does not exist
   }
   return "audit_table";
 }
@@ -129,7 +129,42 @@ async function fetchCouponsFromDb(supabase: SupabaseClient): Promise<Coupon[]> {
     throw new Error(error.message);
   }
 
-  return (data || []).map((row) => row.details as Coupon);
+  const couponMap = new Map<string, Coupon>();
+  for (const row of data || []) {
+    let raw = row.details;
+    if (typeof raw === "string") {
+      try {
+        raw = JSON.parse(raw);
+      } catch {
+        continue;
+      }
+    }
+    if (!raw || typeof raw !== "object") continue;
+    const c = raw as Coupon;
+    if (!c.code || !c.id) continue;
+    const normalizedCode = c.code.trim().toUpperCase();
+    if (!couponMap.has(normalizedCode)) {
+      couponMap.set(normalizedCode, {
+        id: c.id,
+        code: normalizedCode,
+        discount_amount: Number(c.discount_amount) || 0,
+        applicable_batch_ids: Array.isArray(c.applicable_batch_ids) ? c.applicable_batch_ids : [],
+        max_redemptions:
+          c.max_redemptions !== undefined && c.max_redemptions !== null && (c.max_redemptions as any) !== ""
+            ? Number(c.max_redemptions)
+            : null,
+        successful_redemptions: Number(c.successful_redemptions || 0),
+        starts_at: c.starts_at || null,
+        expires_at: c.expires_at || null,
+        is_active: Boolean(c.is_active),
+        description: c.description || null,
+        created_at: c.created_at || row.created_at || new Date().toISOString(),
+        updated_at: c.updated_at || row.created_at || new Date().toISOString(),
+      });
+    }
+  }
+
+  return Array.from(couponMap.values());
 }
 
 /**
@@ -503,26 +538,33 @@ export async function recordCouponRedemption(params: {
     }
 
     // Increment count on coupon record in Supabase
+    let couponEntityId = couponId;
+    if (!couponEntityId && couponCode) {
+      const allCoupons = await fetchCouponsFromDb(supabase);
+      const matched = allCoupons.find((c) => c.code.toUpperCase() === couponCode);
+      if (matched) couponEntityId = matched.id;
+    }
+
     const { data: cLog } = await supabase
       .from("admin_audit_logs")
-      .select("entity_id, details")
+      .select("id, entity_id, details")
       .eq("entity_type", "coupons")
-      .eq("entity_id", couponId)
+      .or(`entity_id.eq.${couponEntityId || "none"},details->>code.eq.${couponCode || "none"}`)
+      .limit(1)
       .maybeSingle();
 
     if (cLog?.details) {
       const cDetails = cLog.details as Coupon;
       const updatedDetails: Coupon = {
         ...cDetails,
-        successful_redemptions: (cDetails.successful_redemptions || 0) + 1,
+        successful_redemptions: (Number(cDetails.successful_redemptions) || 0) + 1,
         updated_at: new Date().toISOString(),
       };
 
       await supabase
         .from("admin_audit_logs")
         .update({ details: updatedDetails })
-        .eq("entity_type", "coupons")
-        .eq("entity_id", couponId);
+        .eq("id", cLog.id);
     }
 
     return { success: true, alreadyRedeemed: false };
@@ -781,6 +823,19 @@ export async function createCoupon(params: {
     return { success: false, error: insertErr?.message || "Database insert failed." };
   }
 
+  // 4. Strict Database Verification: Confirm the newly created coupon is actually queryable
+  const { data: verifiedRow, error: verifyErr } = await supabase
+    .from("admin_audit_logs")
+    .select("entity_id, details")
+    .eq("entity_type", "coupons")
+    .eq("entity_id", couponId)
+    .maybeSingle();
+
+  if (verifyErr || !verifiedRow) {
+    console.error("[Supabase insert verification failed]:", verifyErr);
+    return { success: false, error: "Database insert verification failed. Record was not saved." };
+  }
+
   return { success: true, coupon: newCoupon };
 }
 
@@ -804,11 +859,18 @@ export async function updateCoupon(
     return { success: false, error: "Supabase database client is not configured." };
   }
 
+  const cleanId = (id || "").trim();
+  if (!cleanId) {
+    return { success: false, error: "Missing coupon identifier." };
+  }
+
   const allCoupons = await fetchCouponsFromDb(supabase);
-  const existingCoupon = allCoupons.find((c) => c.id === id);
+  const existingCoupon = allCoupons.find(
+    (c) => c.id === cleanId || c.code.trim().toUpperCase() === cleanId.toUpperCase()
+  );
 
   if (!existingCoupon) {
-    return { success: false, error: "Coupon not found in database." };
+    return { success: false, error: `Coupon '${cleanId}' not found in database.` };
   }
 
   // Validate discount amount
@@ -877,7 +939,7 @@ export async function updateCoupon(
         description: updatedFields.description,
         updated_at: updatedFields.updated_at,
       })
-      .eq("id", id)
+      .eq("id", existingCoupon.id)
       .select("*")
       .single();
 
@@ -897,11 +959,10 @@ export async function updateCoupon(
       details: updatedFields,
     })
     .eq("entity_type", "coupons")
-    .eq("entity_id", id)
-    .select()
-    .single();
+    .or(`entity_id.eq.${existingCoupon.id},details->>id.eq.${existingCoupon.id},details->>code.eq.${existingCoupon.code}`)
+    .select();
 
-  if (error || !data) {
+  if (error || !data || data.length === 0) {
     console.error("[Supabase admin_audit_logs update error]:", error);
     return { success: false, error: error?.message || "Failed to update coupon in database." };
   }
@@ -914,56 +975,99 @@ export async function updateCoupon(
  */
 export async function deleteCoupon(
   id: string
-): Promise<{ success: boolean; error?: string; disabledInstead?: boolean }> {
+): Promise<{ success: boolean; error?: string; disabledInstead?: boolean; message?: string }> {
   const supabase = getSupabaseServerClient();
   if (!supabase) {
     return { success: false, error: "Supabase database client is not configured." };
   }
 
-  const allCoupons = await fetchCouponsFromDb(supabase);
-  const existingCoupon = allCoupons.find((c) => c.id === id);
-
-  if (!existingCoupon) {
-    return { success: false, error: "Coupon not found in database." };
+  const cleanId = (id || "").trim();
+  if (!cleanId) {
+    return { success: false, error: "Missing coupon identifier." };
   }
 
-  // If coupon already has redemptions, soft-disable it to preserve financial audit records
+  const allCoupons = await fetchCouponsFromDb(supabase);
+  const existingCoupon = allCoupons.find(
+    (c) => c.id === cleanId || c.code.trim().toUpperCase() === cleanId.toUpperCase()
+  );
+
+  if (!existingCoupon) {
+    return { success: false, error: `Coupon '${cleanId}' not found in database.` };
+  }
+
+  // If coupon already has redemptions, soft-deactivate it to preserve financial audit records
   if (existingCoupon.successful_redemptions > 0) {
-    const updateRes = await updateCoupon(id, { is_active: false });
+    const updateRes = await updateCoupon(existingCoupon.id, { is_active: false });
     if (!updateRes.success) {
       return { success: false, error: updateRes.error };
     }
+    const reasonMsg = `Coupon '${existingCoupon.code}' has ${existingCoupon.successful_redemptions} successful redemption records and was deactivated instead of deleted to protect financial audit history.`;
     return {
       success: true,
       disabledInstead: true,
-      error: `Coupon '${existingCoupon.code}' has ${existingCoupon.successful_redemptions} successful redemption records and was deactivated instead of deleted to protect financial audit history.`,
+      message: reasonMsg,
+      error: reasonMsg,
     };
   }
 
   const mode = await getStorageMode(supabase);
 
   if (mode === "coupons_table") {
-    const { error } = await supabase.from("coupons").delete().eq("id", id);
+    const { error } = await supabase.from("coupons").delete().eq("id", existingCoupon.id);
     if (error) {
       console.error("[Supabase coupons delete error]:", error);
       return { success: false, error: error.message };
     }
-    return { success: true };
+    return {
+      success: true,
+      disabledInstead: false,
+      message: `Coupon '${existingCoupon.code}' was permanently deleted from the database.`,
+    };
   }
 
   // audit_table mode in Supabase
-  const { error } = await supabase
+  // Delete all rows matching entity_id or details->>code
+  const { error: delErr1 } = await supabase
     .from("admin_audit_logs")
     .delete()
     .eq("entity_type", "coupons")
-    .eq("entity_id", id);
+    .eq("entity_id", existingCoupon.id);
 
-  if (error) {
-    console.error("[Supabase admin_audit_logs delete error]:", error);
-    return { success: false, error: error.message };
+  if (delErr1) {
+    console.error("[Supabase admin_audit_logs delete error by entity_id]:", delErr1);
+    return { success: false, error: delErr1.message };
   }
 
-  return { success: true };
+  // Also clean any rows matching code or id in details
+  await supabase
+    .from("admin_audit_logs")
+    .delete()
+    .eq("entity_type", "coupons")
+    .eq("details->>code", existingCoupon.code);
+
+  await supabase
+    .from("admin_audit_logs")
+    .delete()
+    .eq("entity_type", "coupons")
+    .eq("details->>id", existingCoupon.id);
+
+  // Strict Database Verification: Confirm the deleted coupon no longer exists
+  const { data: remainingRow } = await supabase
+    .from("admin_audit_logs")
+    .select("id")
+    .eq("entity_type", "coupons")
+    .eq("entity_id", existingCoupon.id)
+    .maybeSingle();
+
+  if (remainingRow) {
+    return { success: false, error: "Database failed to delete coupon record." };
+  }
+
+  return {
+    success: true,
+    disabledInstead: false,
+    message: `Coupon '${existingCoupon.code}' was permanently deleted from the database.`,
+  };
 }
 
 /**

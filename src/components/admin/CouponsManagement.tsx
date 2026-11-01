@@ -110,34 +110,35 @@ export default function CouponsManagement() {
   const [formDescription, setFormDescription] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Fetch Coupons and Batches
+  // Fetch Coupons and Batches directly from real Supabase database
   const fetchData = useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
+      const timestamp = Date.now();
       const [couponsRes, batchesRes] = await Promise.all([
-        fetch("/api/admin/coupons"),
-        fetch("/api/admin/batches"),
+        fetch(`/api/admin/coupons?_t=${timestamp}`, { cache: "no-store" }),
+        fetch(`/api/admin/batches?_t=${timestamp}`, { cache: "no-store" }),
       ]);
 
-      const couponsData = await couponsRes.json();
-      if (couponsData.success) {
+      const couponsData = await couponsRes.json().catch(() => null);
+      if (couponsRes.ok && couponsData?.success) {
         setCoupons(couponsData.coupons || []);
         if (Array.isArray(couponsData.batches) && couponsData.batches.length > 0) {
           setBatches((prev) => (prev.length === 0 ? couponsData.batches : prev));
         }
       } else {
-        setError(couponsData.error || "Failed to load coupons");
+        setError(couponsData?.error || "Unable to load coupons. Please try again.");
       }
 
       if (batchesRes.ok) {
-        const batchesData = await batchesRes.json();
-        if (batchesData.success && Array.isArray(batchesData.batches) && batchesData.batches.length > 0) {
+        const batchesData = await batchesRes.json().catch(() => null);
+        if (batchesData?.success && Array.isArray(batchesData.batches) && batchesData.batches.length > 0) {
           setBatches(batchesData.batches);
         }
       }
     } catch {
-      setError("Network error connecting to coupon management service");
+      setError("Unable to load coupons. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -341,21 +342,27 @@ export default function CouponsManagement() {
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success && data?.coupon) {
         setSuccessMessage(
           editingCoupon
-            ? `Coupon "${cleanCode}" updated successfully!`
+            ? `Coupon "${cleanCode}" updated successfully in Supabase!`
             : `Coupon "${cleanCode}" created successfully with ₹${formDiscount} discount!`
         );
         setShowCreateModal(false);
         setEditingCoupon(null);
+        // Clear active filters so the newly created coupon is immediately in view
+        setSearchQuery("");
+        setStatusFilter("all");
+        setBatchFilter("all");
+        // Prepend confirmed coupon immediately into state
+        setCoupons((prev) => [data.coupon, ...prev.filter((c) => c.id !== data.coupon.id)]);
         fetchData();
       } else {
-        setError(data.error || "Failed to save coupon.");
+        setError(data?.error || "Failed to save coupon in database.");
       }
     } catch {
-      setError("Network error while saving coupon.");
+      setError("Network error while saving coupon. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -372,26 +379,29 @@ export default function CouponsManagement() {
           is_active: !coupon.is_active,
         }),
       });
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
         setSuccessMessage(
           `Coupon "${coupon.code}" is now ${!coupon.is_active ? "ACTIVE" : "INACTIVE"}.`
         );
+        setCoupons((prev) =>
+          prev.map((c) => (c.id === coupon.id ? { ...c, is_active: !coupon.is_active } : c))
+        );
         fetchData();
       } else {
-        setError(data.error || "Failed to toggle status");
+        setError(data?.error || "Failed to toggle status");
       }
     } catch {
-      setError("Failed to change coupon status.");
+      setError("Failed to change coupon status. Please try again.");
     }
   };
 
-  // Delete Coupon
+  // Delete or Deactivate Coupon (distinguishes permanent delete vs financial deactivation)
   const handleDeleteCoupon = async (coupon: CouponItem) => {
     const isRedeemed = coupon.successful_redemptions > 0;
     const confirmPrompt = isRedeemed
-      ? `Coupon "${coupon.code}" has ${coupon.successful_redemptions} successful redemptions. Deleting it will deactivate it permanently to preserve financial audit history. Proceed?`
-      : `Are you sure you want to permanently delete coupon "${coupon.code}"?`;
+      ? `Coupon "${coupon.code}" has ${coupon.successful_redemptions} successful redemptions. To preserve financial audit records, it will be deactivated (not permanently deleted). Proceed with deactivation?`
+      : `Are you sure you want to permanently delete coupon "${coupon.code}"? This will remove the record from the database.`;
 
     if (!window.confirm(confirmPrompt)) return;
 
@@ -399,15 +409,28 @@ export default function CouponsManagement() {
       const res = await fetch(`/api/admin/coupons?id=${encodeURIComponent(coupon.id)}`, {
         method: "DELETE",
       });
-      const data = await res.json();
-      if (data.success) {
-        setSuccessMessage(`Coupon "${coupon.code}" was successfully removed.`);
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
+        if (data.disabledInstead) {
+          setSuccessMessage(
+            data.message ||
+              `Coupon "${coupon.code}" has ${coupon.successful_redemptions} redemptions and was deactivated to protect financial audit history.`
+          );
+          setCoupons((prev) =>
+            prev.map((c) => (c.id === coupon.id ? { ...c, is_active: false } : c))
+          );
+        } else {
+          setSuccessMessage(
+            data.message || `Coupon "${coupon.code}" was permanently deleted from the database.`
+          );
+          setCoupons((prev) => prev.filter((c) => c.id !== coupon.id));
+        }
         fetchData();
       } else {
-        setError(data.error || "Failed to delete coupon");
+        setError(data?.error || "Failed to delete coupon.");
       }
     } catch {
-      setError("Failed to delete coupon");
+      setError("Unable to delete coupon. Please try again.");
     }
   };
 
@@ -610,7 +633,7 @@ export default function CouponsManagement() {
               <TicketPercent className="w-6 h-6" />
             </div>
             <h3 className="text-sm font-bold text-foreground">
-              {coupons.length === 0 ? "No coupons created yet" : "No matching coupon codes found"}
+              {coupons.length === 0 ? "No coupons created yet." : "No matching coupon codes found"}
             </h3>
             <p className="text-xs text-muted-foreground max-w-sm mx-auto">
               {coupons.length === 0

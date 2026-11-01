@@ -467,6 +467,8 @@ async function runPurchaseIsolationTests() {
       }
       await supabase.from("students").delete().eq("student_id", sid);
     }
+    await (supabase as any).from("admin_audit_logs").delete().eq("entity_type", "coupons").eq("details->>code", freeCouponCode);
+    await (supabase as any).from("admin_audit_logs").delete().eq("entity_type", "coupon_redemptions").eq("details->>coupon_code_snapshot", freeCouponCode);
     await deleteCoupon(freeCouponCode);
   }
 
