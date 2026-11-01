@@ -114,7 +114,7 @@ export default function CheckoutCouponModal({
               <span className="text-[10px] uppercase font-bold tracking-wider text-[#E5CBA9]">
                 Secure Checkout
               </span>
-              <h3 className="text-base sm:text-lg font-bold text-[#FFFDF9] leading-tight">
+              <h3 className="text-base sm:text-lg font-bold text-white !text-white leading-tight">
                 {programName}
               </h3>
             </div>

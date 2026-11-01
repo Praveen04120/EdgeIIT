@@ -90,7 +90,7 @@ export default function StudentLoginGate({ onLoginSuccess }: StudentLoginGatePro
             <span className="text-[10px] font-bold uppercase tracking-widest text-[#E5CBA9] block">
               Official Student Portal
             </span>
-            <h1 className="text-xl font-bold font-display mt-0.5">Student Sign In</h1>
+            <h1 className="text-xl font-bold font-display mt-0.5 text-white !text-white">Student Sign In</h1>
             <p className="text-xs text-white/80 mt-1 max-w-xs mx-auto">
               Access your JEE & NEET CBT mock tests, chapter mind maps, and IITian counselling.
             </p>

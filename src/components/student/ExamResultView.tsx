@@ -164,7 +164,7 @@ export default function ExamResultView({ scorecard, review }: ExamResultViewProp
             <Award className="w-4 h-4 text-[#E5CBA9]" />
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl sm:text-4xl font-extrabold font-display">
+            <span className="text-3xl sm:text-4xl font-extrabold font-display text-white !text-white">
               {scorecard.totalScore}
             </span>
             <span className="text-sm font-semibold text-white/70">/ {scorecard.maxMarks}</span>

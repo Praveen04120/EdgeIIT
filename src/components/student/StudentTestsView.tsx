@@ -307,7 +307,7 @@ export default function StudentTestsView() {
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#E5CBA9]">
                   {selectedTestForInstructions.examType} Examination
                 </span>
-                <h2 className="text-lg font-bold font-display">
+                <h2 className="text-lg font-bold font-display text-white !text-white">
                   {selectedTestForInstructions.title}
                 </h2>
               </div>

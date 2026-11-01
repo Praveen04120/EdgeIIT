@@ -222,7 +222,7 @@ export default function StudentRegistrationFlow({
             <span className="text-[10px] font-bold uppercase tracking-widest text-[#E5CBA9] block">
               Enrollment Confirmed
             </span>
-            <h1 className="text-xl sm:text-2xl font-bold font-display mt-0.5">
+            <h1 className="text-xl sm:text-2xl font-bold font-display mt-0.5 text-white !text-white">
               Welcome to EdgeIIT, {issuedCredentials.fullName}!
             </h1>
             <p className="text-xs text-white/85 mt-1 max-w-sm mx-auto">
@@ -360,7 +360,7 @@ export default function StudentRegistrationFlow({
             <span className="text-[10px] font-bold uppercase tracking-widest text-[#E5CBA9] block">
               Official Student Registration
             </span>
-            <h1 className="text-xl font-bold font-display mt-0.5">Complete Your Enrollment</h1>
+            <h1 className="text-xl font-bold font-display mt-0.5 text-white !text-white">Complete Your Enrollment</h1>
             <p className="text-xs text-white/80 mt-1 max-w-xs mx-auto">
               Please enter your details to generate your official Student ID and portal credentials.
             </p>

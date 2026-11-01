@@ -164,7 +164,7 @@ export default function StudentAnalyticsView() {
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#E5CBA9] block">
                 Tests Completed
               </span>
-              <p className="mt-2 text-3xl sm:text-4xl font-extrabold font-display">
+              <p className="mt-2 text-3xl sm:text-4xl font-extrabold font-display text-white !text-white">
                 {summary.totalCompleted}
               </p>
               <p className="mt-1 text-xs text-white/70">Verified attempts evaluated</p>

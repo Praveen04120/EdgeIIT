@@ -454,7 +454,7 @@ export default function CbtExamInterface({
             />
           </div>
           <div className="border-l border-white/20 pl-3">
-            <h1 className="font-bold text-sm sm:text-base leading-tight font-display tracking-tight text-white line-clamp-1">
+            <h1 className="font-bold text-sm sm:text-base leading-tight font-display tracking-tight text-white !text-white line-clamp-1">
               {test.title}
             </h1>
             <div className="flex items-center gap-2 text-[11px] text-[#E5CBA9] font-medium">
@@ -917,7 +917,7 @@ export default function CbtExamInterface({
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#E5CBA9]">
                   Confirm Final Submission
                 </span>
-                <h2 className="text-lg font-bold font-display">{test.title}</h2>
+                <h2 className="text-lg font-bold font-display text-white !text-white">{test.title}</h2>
               </div>
               <button
                 onClick={() => setShowSubmitModal(false)}

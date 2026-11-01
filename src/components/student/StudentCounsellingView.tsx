@@ -111,7 +111,7 @@ export default function StudentCounsellingView() {
             <span>{data.batchName || "Enrolled Batch"} Exclusive Session</span>
           </div>
 
-          <h2 className="text-2xl sm:text-3xl font-extrabold font-display leading-tight">
+          <h2 className="text-2xl sm:text-3xl font-extrabold font-display leading-tight text-white !text-white">
             Schedule Your Personalized Mentorship Session
           </h2>
 

@@ -105,10 +105,10 @@ export default function StudentDashboard({ student }: StudentDashboardProps) {
           </div>
 
           <div className="flex flex-wrap md:flex-col items-start md:items-end gap-2 text-xs">
-            <div className="px-3.5 py-1.5 rounded-xl bg-white/10 border border-white/10 font-mono text-[11px] font-bold">
+            <div className="px-3.5 py-1.5 rounded-xl bg-white/10 border border-white/10 font-mono text-[11px] font-bold text-white !text-white">
               ID: {student.studentId}
             </div>
-            <div className="px-3.5 py-1.5 rounded-xl bg-white/10 border border-white/10 flex items-center gap-1.5 font-medium">
+            <div className="px-3.5 py-1.5 rounded-xl bg-white/10 border border-white/10 flex items-center gap-1.5 font-medium text-white !text-white">
               <GraduationCap className="w-3.5 h-3.5 text-[#E5CBA9]" />
               <span>{student.batch}</span>
             </div>
