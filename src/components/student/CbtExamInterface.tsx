@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Clock,
@@ -24,6 +25,9 @@ import {
   Shield,
   AlertOctagon,
   FileText,
+  User,
+  Globe,
+  ArrowDown,
 } from "lucide-react";
 
 export type QuestionStatus =
@@ -110,6 +114,8 @@ export default function CbtExamInterface({
   const [zoomedImage, setZoomedImage] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showMobilePalette, setShowMobilePalette] = useState(false);
+  const [isPaletteCollapsed, setIsPaletteCollapsed] = useState(false);
+  const [selectedLanguage, setSelectedLanguage] = useState("English");
 
   // Pre-exam instructions modal
   const [showInstructionsModal, setShowInstructionsModal] = useState(false);
@@ -545,6 +551,11 @@ export default function CbtExamInterface({
     }
   };
 
+  // Two-digit question formatting matching NTA layout (01, 02, etc.)
+  const formatTwoDigit = (num: number) => {
+    return num < 10 ? `0${num}` : `${num}`;
+  };
+
   // Question summary counts
   const summaryCounts = React.useMemo(() => {
     let answered = 0;
@@ -577,101 +588,148 @@ export default function CbtExamInterface({
   );
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-800 flex flex-col font-sans select-none relative">
-      {/* 1. Official CBT Header */}
-      <header className="bg-[#173F7A] text-white px-4 py-2.5 shadow-md flex items-center justify-between z-30 shrink-0">
+    <div className="min-h-screen bg-[#F4F6F9] text-slate-800 flex flex-col font-sans select-none relative">
+      {/* 1. Official Top Header (NTA-Style White Header with EdgeIIT Branding) */}
+      <header className="bg-white border-b border-slate-300 px-4 py-2 flex items-center justify-between z-30 shrink-0 shadow-xs">
         <div className="flex items-center gap-3">
-          <div className="bg-white p-1 rounded-lg">
-            <Image
-              src="/images/logo-horizontal-transparent.png"
-              alt="EdgeIIT"
-              width={110}
-              height={32}
-              className="h-6 w-auto object-contain"
-              priority
-            />
-          </div>
-          <div className="border-l border-white/20 pl-3">
-            <h1 className="font-bold text-sm sm:text-base leading-tight font-display tracking-tight text-white line-clamp-1">
-              {test.title}
-            </h1>
-            <div className="flex items-center gap-2 text-[11px] text-[#E5CBA9] font-medium">
-              <span>{test.examType === "NEET" ? "NEET Practice CBT" : "JEE Main CBT"}</span>
-              <span>•</span>
-              <span>{questions.length} Questions</span>
-              <span>•</span>
-              <span>{test.totalMarks} Marks</span>
-            </div>
+          <Image
+            src="/images/logo-horizontal-transparent.png"
+            alt="EdgeIIT — Examination Portal"
+            width={130}
+            height={36}
+            className="h-8 sm:h-9 w-auto object-contain"
+            priority
+          />
+          <div className="hidden md:block border-l border-slate-300 pl-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#173F7A]">
+              EdgeIIT Online Testing Service
+            </span>
           </div>
         </div>
 
-        {/* Candidate Info, Timer, & Controls */}
-        <div className="flex items-center gap-2 sm:gap-4">
-          {/* Candidate Pill */}
-          <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-white/10 rounded-xl text-xs border border-white/10">
-            <div className="w-6 h-6 rounded-full bg-[#E5CBA9] text-[#173F7A] font-bold text-[11px] flex items-center justify-center">
-              {student.fullName.charAt(0)}
-            </div>
-            <div className="text-left leading-tight">
-              <p className="font-semibold text-white">{student.fullName}</p>
-              <p className="text-[10px] text-slate-300 font-mono">{student.studentId}</p>
-            </div>
-          </div>
-
-          {/* Remaining Time Box */}
-          <div
-            className={`flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-xl font-mono text-sm sm:text-base font-bold tracking-wider shadow-inner border transition-all ${
-              remainingTime <= 300
-                ? "bg-rose-600 text-white border-rose-400 animate-pulse"
-                : remainingTime <= 900
-                ? "bg-amber-500 text-slate-950 border-amber-300"
-                : "bg-white text-[#173F7A] border-white/20"
-            }`}
+        {/* Top Right: Home Button, Language Selector, Help & Fullscreen Controls */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          <Link
+            href="/student"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-[#2E7D32] hover:bg-[#1B5E20] text-white text-xs font-bold transition-colors shadow-xs"
+            title="Return to Student Home"
           >
-            <Clock className="w-4 h-4 shrink-0" />
-            <div className="flex flex-col sm:flex-row sm:items-center sm:gap-1.5 leading-none">
-              <span className="text-[9px] uppercase tracking-wider font-sans opacity-75 hidden sm:inline">
-                Time Left:
-              </span>
-              <span>{formatTime(remainingTime)}</span>
-            </div>
+            <User className="w-3.5 h-3.5" />
+            <span>Home</span>
+          </Link>
+
+          <div className="relative inline-flex items-center">
+            <select
+              value={selectedLanguage}
+              onChange={(e) => setSelectedLanguage(e.target.value)}
+              className="appearance-none border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium text-xs rounded pl-6 pr-6 py-1 focus:outline-none cursor-pointer"
+            >
+              <option value="English">English</option>
+              <option value="Hindi">Hindi</option>
+            </select>
+            <Globe className="w-3.5 h-3.5 text-slate-500 absolute left-1.5 pointer-events-none" />
+            <span className="text-[9px] text-slate-500 absolute right-1.5 pointer-events-none">▼</span>
           </div>
 
-          {/* Instructions button */}
+          {/* Instructions Modal Trigger Button (NTA-style purple round badge) */}
           <button
+            type="button"
             onClick={() => setShowInstructionsModal(true)}
-            title="View Instructions"
-            className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors"
+            title="View Test Instructions"
+            className="w-7 h-7 rounded-full bg-[#6A1B9A] hover:bg-[#4A148C] text-white flex items-center justify-center text-xs font-bold transition-colors shadow-xs"
           >
-            <FileText className="w-4 h-4" />
+            <HelpCircle className="w-4 h-4" />
           </button>
 
           {/* Fullscreen Toggle */}
           <button
+            type="button"
             onClick={toggleFullscreen}
-            title="Toggle Fullscreen"
-            className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors hidden sm:block"
+            title="Toggle Fullscreen Mode"
+            className="p-1.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition-colors hidden sm:block"
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
 
           {/* Mobile Palette Drawer Toggle */}
           <button
+            type="button"
             onClick={() => setShowMobilePalette(!showMobilePalette)}
             title="Toggle Question Palette"
-            className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors lg:hidden"
+            className="p-1.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition-colors lg:hidden"
           >
             <Menu className="w-4 h-4" />
           </button>
         </div>
       </header>
 
-      {/* 2. Section Navigation Tabs & Autosave Pill */}
-      <div className="bg-[#FFFDF9] border-b border-slate-200 px-4 py-2 flex items-center justify-between gap-4 overflow-x-auto shrink-0 shadow-xs">
-        <div className="flex items-center gap-1 sm:gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500 mr-1 hidden sm:inline">
-            Sections:
-          </span>
+      {/* 2. Candidate & Exam Information Section (Exact NTA Reference Arrangement) */}
+      <section className="bg-white border-b border-slate-300 px-4 py-3 sm:py-3.5 shadow-xs shrink-0">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
+          {/* Left: Silhouette Avatar & Candidate/Exam Metadata */}
+          <div className="flex items-center gap-3 sm:gap-4">
+            {/* Square Candidate Silhouette Placeholder Frame */}
+            <div className="w-18 h-18 sm:w-20 sm:h-20 bg-slate-100 border border-slate-300 rounded flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
+              <svg className="w-14 h-14 sm:w-16 sm:h-16 text-slate-500" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+              </svg>
+            </div>
+
+            {/* Candidate & Exam Metadata Rows with Orange Highlighting */}
+            <div className="space-y-0.5 text-xs sm:text-sm">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <span className="font-semibold text-slate-700 w-28 sm:w-32 shrink-0">Candidate Name</span>
+                <span className="text-slate-500 font-bold">:</span>
+                <span className="font-bold text-[#E65100] truncate max-w-xs sm:max-w-md">{student.fullName}</span>
+              </div>
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <span className="font-semibold text-slate-700 w-28 sm:w-32 shrink-0">Exam Name</span>
+                <span className="text-slate-500 font-bold">:</span>
+                <span className="font-bold text-[#E65100] truncate max-w-xs sm:max-w-md">{test.title}</span>
+              </div>
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <span className="font-semibold text-slate-700 w-28 sm:w-32 shrink-0">Subject Name</span>
+                <span className="text-slate-500 font-bold">:</span>
+                <span className="font-bold text-[#E65100]">{activeSubject || test.examType}</span>
+              </div>
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <span className="font-semibold text-slate-700 w-28 sm:w-32 shrink-0">Remaining Time</span>
+                <span className="text-slate-500 font-bold">:</span>
+                <span
+                  className={`inline-flex items-center px-2.5 py-0.5 rounded font-mono font-bold text-xs sm:text-sm tracking-wider text-white shadow-2xs ${
+                    remainingTime <= 300
+                      ? "bg-rose-600 animate-pulse"
+                      : remainingTime <= 900
+                      ? "bg-amber-600"
+                      : "bg-[#0088CC]"
+                  }`}
+                >
+                  {formatTime(remainingTime)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Secondary Language Selection Box */}
+          <div className="hidden md:flex flex-col items-end gap-1">
+            <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+              Language / माध्यम
+            </label>
+            <select
+              value={selectedLanguage}
+              onChange={(e) => setSelectedLanguage(e.target.value)}
+              className="border border-slate-300 rounded px-3 py-1 text-xs font-semibold bg-white text-slate-700 focus:outline-none cursor-pointer"
+            >
+              <option value="English">English</option>
+              <option value="Hindi">Hindi</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Subject Navigation Tabs Bar */}
+      <div className="bg-[#EBEFF5] border-b border-slate-300 px-4 py-1.5 flex items-center justify-between gap-3 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto">
           {subjects.map((sub) => {
             const count = questions.filter(
               (q) => (q.section || q.subject || "General") === sub
@@ -691,6 +749,7 @@ export default function CbtExamInterface({
             return (
               <button
                 key={sub}
+                type="button"
                 onClick={() => {
                   setActiveSubject(sub);
                   const targetIdx = questions.findIndex(
@@ -698,15 +757,15 @@ export default function CbtExamInterface({
                   );
                   if (targetIdx !== -1) setCurrentIndex(targetIdx);
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 border ${
+                className={`px-3 py-1 rounded text-xs font-bold transition-all flex items-center gap-2 border ${
                   isActive
-                    ? "bg-[#173F7A] text-white border-[#173F7A] shadow-xs"
-                    : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                    ? "bg-[#1E88E5] text-white border-[#1E88E5] shadow-xs"
+                    : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100"
                 }`}
               >
                 <span>{sub}</span>
                 <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                  className={`text-[10px] px-1.5 py-0.2 rounded ${
                     isActive ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
                   }`}
                 >
@@ -717,85 +776,81 @@ export default function CbtExamInterface({
           })}
         </div>
 
-        {/* Autosave Status Indicator */}
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 bg-slate-50 px-2.5 py-1 rounded-full border border-slate-200">
-            {autosaveStatus === "saving" ? (
-              <>
-                <Loader2 className="w-3 h-3 text-amber-500 animate-spin" />
-                <span className="text-amber-700 font-semibold">Autosaving...</span>
-              </>
-            ) : autosaveStatus === "saved" ? (
-              <>
-                <Check className="w-3 h-3 text-emerald-600 stroke-[3]" />
-                <span className="text-emerald-700 font-semibold">Autosaved</span>
-              </>
-            ) : (
-              <>
-                <AlertTriangle className="w-3 h-3 text-rose-500" />
-                <span className="text-rose-700 font-semibold">Sync pending</span>
-              </>
-            )}
-          </div>
+        {/* Autosave Sync Status */}
+        <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 shrink-0">
+          {autosaveStatus === "saving" ? (
+            <>
+              <Loader2 className="w-3 h-3 text-amber-500 animate-spin" />
+              <span className="text-amber-700 hidden sm:inline">Syncing...</span>
+            </>
+          ) : autosaveStatus === "saved" ? (
+            <>
+              <Check className="w-3 h-3 text-emerald-600 stroke-[3]" />
+              <span className="text-emerald-700 hidden sm:inline">Saved</span>
+            </>
+          ) : (
+            <>
+              <AlertTriangle className="w-3 h-3 text-rose-500" />
+              <span className="text-rose-700 hidden sm:inline">Sync pending</span>
+            </>
+          )}
         </div>
       </div>
 
-      {/* 3. Main CBT Examination Body */}
+      {/* 4. Main Examination Layout (Left Question Panel + Right Question Palette) */}
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
-        {/* Left/Center: Question Presentation & Answering Area */}
-        <div className="flex-1 flex flex-col overflow-y-auto bg-white p-4 sm:p-6 lg:border-r border-slate-200">
+        {/* Left: Question Area */}
+        <div className="flex-1 flex flex-col overflow-y-auto bg-white p-4 sm:p-6 lg:border-r border-slate-300">
           {currentQuestion ? (
-            <div className="max-w-4xl w-full mx-auto flex-1 flex flex-col justify-between space-y-6">
-              {/* Question Top Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-1 rounded-md bg-[#173F7A]/10 text-[#173F7A] font-bold text-xs uppercase tracking-wider">
-                    Question {currentIndex + 1} of {questions.length}
-                  </span>
-                  <span className="text-xs font-semibold text-slate-500">
-                    {currentQuestion.subject}{" "}
-                    {currentQuestion.chapter ? `• ${currentQuestion.chapter}` : ""}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">
-                    {currentQuestion.questionType === "MCQ_SINGLE"
-                      ? "Single Correct MCQ"
-                      : currentQuestion.questionType === "MCQ_MULTIPLE"
-                      ? "Multiple Correct MCQ"
-                      : "Numerical Answer"}
-                  </span>
+            <div className="w-full flex-1 flex flex-col justify-between space-y-4">
+              {/* Question Top Header Bar */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between pb-1">
+                  <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+                    Question {currentIndex + 1}:
+                  </h2>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                      +{currentQuestion.positiveMarks}
+                    </span>
+                    <span className="text-xs font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
+                      -{currentQuestion.negativeMarks}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowInstructionsModal(true)}
+                      className="w-6 h-6 rounded-full bg-[#1E88E5] text-white flex items-center justify-center text-xs font-bold hover:bg-[#1976D2] transition-colors"
+                      title="View Marking & Instructions"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
-
-                <div className="flex items-center gap-3 text-xs">
-                  <span className="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                    +{currentQuestion.positiveMarks} Correct
-                  </span>
-                  <span className="text-rose-700 font-bold bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200">
-                    -{currentQuestion.negativeMarks} Incorrect
-                  </span>
-                </div>
+                <hr className="border-slate-300" />
               </div>
 
-              {/* Question Content */}
-              <div className="space-y-4 text-slate-900 leading-relaxed text-sm sm:text-base">
+              {/* Question Body Content */}
+              <div className="space-y-4 text-slate-900 text-sm sm:text-base leading-relaxed overflow-y-auto max-h-[50vh] pr-2">
                 {/* Question Text */}
                 {currentQuestion.questionText && (
-                  <div className="whitespace-pre-line font-medium text-slate-800 leading-relaxed">
+                  <div className="whitespace-pre-line font-medium text-slate-800 leading-relaxed font-sans">
                     {currentQuestion.questionText}
                   </div>
                 )}
 
                 {/* Question Diagram */}
                 {currentQuestion.questionImageUrl && (
-                  <div className="my-4 p-2 bg-slate-50 rounded-2xl border border-slate-200 max-w-2xl relative group">
+                  <div className="my-3 p-2 bg-slate-50 rounded border border-slate-200 max-w-2xl relative group">
                     <img
                       src={currentQuestion.questionImageUrl}
                       alt={`Question ${currentIndex + 1} Diagram`}
-                      className="max-h-80 w-auto object-contain rounded-xl mx-auto cursor-zoom-in"
+                      className="max-h-80 w-auto object-contain rounded mx-auto cursor-zoom-in"
                       onClick={() => setZoomedImage(currentQuestion.questionImageUrl)}
                     />
                     <button
+                      type="button"
                       onClick={() => setZoomedImage(currentQuestion.questionImageUrl)}
-                      className="absolute top-3 right-3 p-1.5 rounded-lg bg-black/60 text-white hover:bg-black/80 transition-colors opacity-80 group-hover:opacity-100"
+                      className="absolute top-2 right-2 p-1.5 rounded bg-black/60 text-white hover:bg-black/80 transition-colors"
                       title="Enlarge Diagram"
                     >
                       <ZoomIn className="w-4 h-4" />
@@ -803,22 +858,23 @@ export default function CbtExamInterface({
                   </div>
                 )}
 
-                {/* Options / Input Section */}
-                <div className="pt-4 border-t border-slate-100">
+                {/* Options List */}
+                <div className="pt-2">
+                  <p className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                    Options :
+                  </p>
+
                   {currentQuestion.questionType === "MCQ_SINGLE" ? (
-                    <div className="space-y-3">
-                      <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-                        Select one option:
-                      </p>
-                      {currentQuestion.options.map((opt) => {
+                    <div className="space-y-2">
+                      {currentQuestion.options.map((opt, optIdx) => {
                         const isSelected = selectedOptionId === opt.id;
                         return (
                           <label
                             key={opt.id}
-                            className={`flex items-start gap-3.5 p-3.5 rounded-2xl border transition-all cursor-pointer ${
+                            className={`flex items-start gap-3 p-3 rounded border transition-all cursor-pointer ${
                               isSelected
-                                ? "bg-[#173F7A]/5 border-[#173F7A] ring-2 ring-[#173F7A]/20"
-                                : "bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/50"
+                                ? "bg-blue-50/70 border-blue-500 ring-1 ring-blue-500"
+                                : "bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50"
                             }`}
                           >
                             <input
@@ -826,18 +882,12 @@ export default function CbtExamInterface({
                               name={`question-${currentQuestion.questionId}`}
                               checked={isSelected}
                               onChange={() => setSelectedOptionId(opt.id)}
-                              className="w-4 h-4 mt-1 text-[#173F7A] focus:ring-[#173F7A] border-slate-300"
+                              className="w-4 h-4 mt-0.5 text-[#1E88E5] focus:ring-[#1E88E5] border-slate-300"
                             />
-                            <div className="flex-1 space-y-2">
+                            <div className="flex-1 space-y-1">
                               <div className="flex items-center gap-2">
-                                <span
-                                  className={`w-6 h-6 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 ${
-                                    isSelected
-                                      ? "bg-[#173F7A] text-white"
-                                      : "bg-slate-100 text-slate-700"
-                                  }`}
-                                >
-                                  {opt.letter}
+                                <span className="font-bold text-xs text-slate-800 shrink-0">
+                                  {optIdx + 1}.
                                 </span>
                                 {opt.text && (
                                   <span className="text-sm font-medium text-slate-800">
@@ -845,13 +895,12 @@ export default function CbtExamInterface({
                                   </span>
                                 )}
                               </div>
-
                               {opt.imageUrl && (
-                                <div className="mt-2 pl-8">
+                                <div className="mt-1 pl-5">
                                   <img
                                     src={opt.imageUrl}
-                                    alt={`Option ${opt.letter}`}
-                                    className="max-h-40 w-auto object-contain rounded-lg border border-slate-200 cursor-zoom-in"
+                                    alt={`Option ${optIdx + 1}`}
+                                    className="max-h-40 w-auto object-contain rounded border border-slate-200 cursor-zoom-in"
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       setZoomedImage(opt.imageUrl);
@@ -865,20 +914,19 @@ export default function CbtExamInterface({
                       })}
                     </div>
                   ) : currentQuestion.questionType === "MCQ_MULTIPLE" ? (
-                    /* Multiple Correct MCQ */
-                    <div className="space-y-3">
-                      <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-                        Select one or more correct options:
+                    <div className="space-y-2">
+                      <p className="text-[11px] font-semibold text-slate-500 mb-1">
+                        Select one or more options:
                       </p>
-                      {currentQuestion.options.map((opt) => {
+                      {currentQuestion.options.map((opt, optIdx) => {
                         const isSelected = selectedMultiIds.includes(opt.id);
                         return (
                           <label
                             key={opt.id}
-                            className={`flex items-start gap-3.5 p-3.5 rounded-2xl border transition-all cursor-pointer ${
+                            className={`flex items-start gap-3 p-3 rounded border transition-all cursor-pointer ${
                               isSelected
-                                ? "bg-[#173F7A]/5 border-[#173F7A] ring-2 ring-[#173F7A]/20"
-                                : "bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/50"
+                                ? "bg-blue-50/70 border-blue-500 ring-1 ring-blue-500"
+                                : "bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50"
                             }`}
                           >
                             <input
@@ -892,18 +940,12 @@ export default function CbtExamInterface({
                                   setSelectedMultiIds((prev) => [...prev, opt.id]);
                                 }
                               }}
-                              className="w-4 h-4 mt-1 rounded text-[#173F7A] focus:ring-[#173F7A] border-slate-300"
+                              className="w-4 h-4 mt-0.5 rounded text-[#1E88E5] focus:ring-[#1E88E5] border-slate-300"
                             />
-                            <div className="flex-1 space-y-2">
+                            <div className="flex-1 space-y-1">
                               <div className="flex items-center gap-2">
-                                <span
-                                  className={`w-6 h-6 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 ${
-                                    isSelected
-                                      ? "bg-[#173F7A] text-white"
-                                      : "bg-slate-100 text-slate-700"
-                                  }`}
-                                >
-                                  {opt.letter}
+                                <span className="font-bold text-xs text-slate-800 shrink-0">
+                                  {optIdx + 1}.
                                 </span>
                                 {opt.text && (
                                   <span className="text-sm font-medium text-slate-800">
@@ -911,13 +953,12 @@ export default function CbtExamInterface({
                                   </span>
                                 )}
                               </div>
-
                               {opt.imageUrl && (
-                                <div className="mt-2 pl-8">
+                                <div className="mt-1 pl-5">
                                   <img
                                     src={opt.imageUrl}
-                                    alt={`Option ${opt.letter}`}
-                                    className="max-h-40 w-auto object-contain rounded-lg border border-slate-200 cursor-zoom-in"
+                                    alt={`Option ${optIdx + 1}`}
+                                    className="max-h-40 w-auto object-contain rounded border border-slate-200 cursor-zoom-in"
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       setZoomedImage(opt.imageUrl);
@@ -931,100 +972,101 @@ export default function CbtExamInterface({
                       })}
                     </div>
                   ) : (
-                    /* Numerical Question Input */
-                    <div className="space-y-4 max-w-md">
-                      <div>
-                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
-                          Enter Numerical Value:
-                        </label>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="number"
-                            step="any"
-                            placeholder="e.g. 24 or 3.14"
-                            value={numericalInput}
-                            onChange={(e) => setNumericalInput(e.target.value)}
-                            className="w-full px-4 py-3 rounded-xl border border-slate-300 font-mono text-lg font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#173F7A] focus:border-transparent bg-slate-50"
-                          />
-                          {numericalInput && (
-                            <button
-                              type="button"
-                              onClick={() => setNumericalInput("")}
-                              className="px-3 py-3 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
-                            >
-                              Clear
-                            </button>
-                          )}
-                        </div>
-                        <p className="text-[11px] text-slate-500 mt-1.5">
-                          Enter numeric integers or decimals. Standard rounding applies.
-                        </p>
+                    /* Numerical Input */
+                    <div className="space-y-3 max-w-md">
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                        Enter Numerical Answer:
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="number"
+                          step="any"
+                          placeholder="e.g. 24 or 3.14"
+                          value={numericalInput}
+                          onChange={(e) => setNumericalInput(e.target.value)}
+                          className="w-full px-4 py-2.5 rounded border border-slate-300 font-mono text-base font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1E88E5] focus:border-transparent bg-slate-50"
+                        />
+                        {numericalInput && (
+                          <button
+                            type="button"
+                            onClick={() => setNumericalInput("")}
+                            className="px-3 py-2.5 rounded border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors"
+                          >
+                            Clear
+                          </button>
+                        )}
                       </div>
                     </div>
                   )}
                 </div>
               </div>
 
-              {/* Bottom Action Bar */}
-              <div className="pt-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              {/* NTA-Style Bottom Navigation and Action Buttons */}
+              <div className="pt-4 border-t border-slate-300 space-y-2.5">
+                {/* Row 1: Save & Next, Clear, Save & Mark for Review, Mark for Review & Next */}
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={handleSaveAndNext}
-                    className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors flex items-center gap-1.5"
+                    className="px-4 py-2 rounded bg-[#4CAF50] hover:bg-[#43A047] text-white font-bold text-xs sm:text-sm tracking-wide shadow-xs transition-colors"
                   >
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Save &amp; Next</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleSaveAndMarkForReview}
-                    className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-xs transition-colors flex items-center gap-1.5"
-                  >
-                    <Bookmark className="w-3.5 h-3.5" />
-                    <span>Save &amp; Mark for Review</span>
+                    SAVE &amp; NEXT
                   </button>
 
                   <button
                     type="button"
                     onClick={handleClearResponse}
-                    className="px-3.5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs transition-colors flex items-center gap-1.5"
+                    className="px-4 py-2 rounded bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs sm:text-sm tracking-wide transition-colors"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Clear Response</span>
+                    CLEAR
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleSaveAndMarkForReview}
+                    className="px-4 py-2 rounded bg-[#F57C00] hover:bg-[#EF6C00] text-white font-bold text-xs sm:text-sm tracking-wide shadow-xs transition-colors"
+                  >
+                    SAVE &amp; MARK FOR REVIEW
                   </button>
 
                   <button
                     type="button"
                     onClick={handleMarkForReviewAndNext}
-                    className="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-xs transition-colors flex items-center gap-1.5"
+                    className="px-4 py-2 rounded bg-[#1E88E5] hover:bg-[#1976D2] text-white font-bold text-xs sm:text-sm tracking-wide shadow-xs transition-colors"
                   >
-                    <Bookmark className="w-3.5 h-3.5" />
-                    <span>Mark for Review &amp; Next</span>
+                    MARK FOR REVIEW &amp; NEXT
                   </button>
                 </div>
 
-                <div className="flex items-center gap-2">
+                {/* Row 2: << BACK, NEXT >>, and SUBMIT on the far right */}
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={currentIndex === 0}
+                      onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
+                      className="px-4 py-1.5 rounded bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs sm:text-sm tracking-wide transition-colors disabled:opacity-40"
+                    >
+                      &lt;&lt; BACK
+                    </button>
+                    <button
+                      type="button"
+                      disabled={currentIndex === questions.length - 1}
+                      onClick={() =>
+                        setCurrentIndex((prev) => Math.min(questions.length - 1, prev + 1))
+                      }
+                      className="px-4 py-1.5 rounded bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs sm:text-sm tracking-wide transition-colors disabled:opacity-40"
+                    >
+                      NEXT &gt;&gt;
+                    </button>
+                  </div>
+
                   <button
                     type="button"
-                    disabled={currentIndex === 0}
-                    onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
-                    className="p-2.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs transition-colors disabled:opacity-40"
-                    title="Previous Question"
+                    onClick={() => setShowSubmitModal(true)}
+                    className="px-6 py-2 rounded bg-[#4CAF50] hover:bg-[#43A047] text-white font-bold text-xs sm:text-sm tracking-wide shadow-xs transition-colors"
                   >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={currentIndex === questions.length - 1}
-                    onClick={() =>
-                      setCurrentIndex((prev) => Math.min(questions.length - 1, prev + 1))
-                    }
-                    className="p-2.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs transition-colors disabled:opacity-40"
-                    title="Next Question"
-                  >
-                    <ChevronRight className="w-4 h-4" />
+                    SUBMIT
                   </button>
                 </div>
               </div>
@@ -1036,78 +1078,96 @@ export default function CbtExamInterface({
           )}
         </div>
 
-        {/* Right Sidebar / Collapsible Drawer: Question Palette */}
+        {/* Collapsible Chevron Toggle Button (on the vertical border between question and palette) */}
+        <button
+          type="button"
+          onClick={() => setIsPaletteCollapsed(!isPaletteCollapsed)}
+          className="hidden lg:flex items-center justify-center w-5 h-12 bg-black text-white hover:bg-slate-800 transition-colors z-20 absolute right-80 xl:right-96 top-1/2 -translate-y-1/2 rounded-l cursor-pointer shadow-md"
+          style={{ right: isPaletteCollapsed ? "0" : undefined }}
+          title={isPaletteCollapsed ? "Expand Question Palette" : "Collapse Question Palette"}
+        >
+          {isPaletteCollapsed ? (
+            <ChevronLeft className="w-4 h-4 text-white" />
+          ) : (
+            <ChevronRight className="w-4 h-4 text-white" />
+          )}
+        </button>
+
+        {/* Right: Question Palette Panel (Exact NTA Reference Arrangement) */}
         <div
-          className={`w-full lg:w-80 bg-[#FFFDF9] border-t lg:border-t-0 border-slate-200 flex flex-col shrink-0 ${
+          className={`${
+            isPaletteCollapsed ? "lg:hidden" : "w-full lg:w-80 xl:w-96"
+          } bg-[#F8FAFC] border-t lg:border-t-0 border-slate-300 flex flex-col shrink-0 ${
             showMobilePalette ? "block" : "hidden lg:flex"
           }`}
         >
-          {/* Status Legend */}
-          <div className="p-4 border-b border-slate-200 bg-slate-50/50">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 mb-3">
-              Question Palette Legend
-            </h3>
-            <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-700">
-              <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-md bg-emerald-600 text-white font-bold flex items-center justify-center shrink-0">
-                  {summaryCounts.answered}
-                </span>
-                <span>Answered</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-md bg-rose-600 text-white font-bold flex items-center justify-center shrink-0">
-                  {summaryCounts.notAnswered}
-                </span>
-                <span>Not Answered</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-md bg-white border border-slate-300 text-slate-700 font-bold flex items-center justify-center shrink-0">
-                  {summaryCounts.notVisited}
-                </span>
-                <span>Not Visited</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-md bg-purple-600 text-white font-bold flex items-center justify-center shrink-0">
-                  {summaryCounts.markedForReview}
-                </span>
-                <span>Marked for Review</span>
-              </div>
-              <div className="col-span-2 flex items-center gap-2 pt-1 border-t border-slate-200/60">
-                <span className="w-6 h-6 rounded-md bg-purple-600 text-white font-bold flex items-center justify-center shrink-0 relative">
-                  {summaryCounts.answeredAndMarked}
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 absolute top-0.5 right-0.5" />
-                </span>
-                <span>Answered &amp; Marked for Review (Evaluated)</span>
+          {/* NTA Boxed Legend at Top */}
+          <div className="p-3 bg-white border-b border-slate-300">
+            <div className="p-2.5 border border-dashed border-slate-400 rounded bg-[#FAFAFA]">
+              <div className="grid grid-cols-2 gap-x-2 gap-y-2 text-[11px] text-slate-700">
+                <div className="flex items-center gap-2">
+                  <span className="w-7 h-7 rounded border border-slate-400 bg-slate-100 text-slate-800 font-bold text-xs flex items-center justify-center shrink-0">
+                    {summaryCounts.notVisited}
+                  </span>
+                  <span className="font-medium text-slate-700">Not Visited</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-7 h-7 rounded bg-[#E65100] text-white font-bold text-xs flex items-center justify-center shrink-0">
+                    {summaryCounts.notAnswered}
+                  </span>
+                  <span className="font-medium text-slate-700">Not Answered</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-7 h-7 rounded bg-[#2E7D32] text-white font-bold text-xs flex items-center justify-center shrink-0">
+                    {summaryCounts.answered}
+                  </span>
+                  <span className="font-medium text-slate-700">Answered</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-7 h-7 rounded-full bg-[#6A1B9A] text-white font-bold text-xs flex items-center justify-center shrink-0">
+                    {summaryCounts.markedForReview}
+                  </span>
+                  <span className="font-medium text-slate-700">Marked for Review</span>
+                </div>
+                <div className="col-span-2 flex items-start gap-2 pt-1 border-t border-slate-200">
+                  <span className="w-7 h-7 rounded-full bg-[#6A1B9A] text-white font-bold text-xs flex items-center justify-center shrink-0 relative mt-0.5">
+                    {summaryCounts.answeredAndMarked}
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 absolute bottom-0 right-0 border border-white" />
+                  </span>
+                  <span className="leading-tight text-[10px] text-slate-600 font-medium">
+                    Answered &amp; Marked for Review (will be considered for evaluation)
+                  </span>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Question Number Grid for Active Subject */}
-          <div className="flex-1 p-4 overflow-y-auto">
+          {/* 7-Column Numbered Question Grid (Scrollable) */}
+          <div className="flex-1 p-3 overflow-y-auto max-h-[calc(100vh-320px)]">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-                {activeSubject} Questions ({activeSubjectQuestions.length})
+              <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                {activeSubject} ({activeSubjectQuestions.length})
               </span>
             </div>
 
-            <div className="grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
               {activeSubjectQuestions.map((q) => {
                 const globalIdx = questions.findIndex((g) => g.questionId === q.questionId);
                 const isCurrent = globalIdx === currentIndex;
                 const resp = responses[q.questionId];
                 const status = resp ? resp.responseStatus : "not_visited";
 
-                let btnClass = "bg-white border-slate-300 text-slate-700 hover:bg-slate-50";
+                let btnClass = "bg-slate-100 border border-slate-300 text-slate-800 hover:bg-slate-200 rounded";
                 let hasDot = false;
 
                 if (status === "answered") {
-                  btnClass = "bg-emerald-600 border-emerald-600 text-white";
+                  btnClass = "bg-[#2E7D32] border-[#2E7D32] text-white rounded";
                 } else if (status === "not_answered") {
-                  btnClass = "bg-rose-600 border-rose-600 text-white";
+                  btnClass = "bg-[#E65100] border-[#E65100] text-white rounded";
                 } else if (status === "marked_for_review") {
-                  btnClass = "bg-purple-600 border-purple-600 text-white";
+                  btnClass = "bg-[#6A1B9A] border-[#6A1B9A] text-white rounded-full";
                 } else if (status === "answered_and_marked_for_review") {
-                  btnClass = "bg-purple-600 border-purple-600 text-white";
+                  btnClass = "bg-[#6A1B9A] border-[#6A1B9A] text-white rounded-full relative";
                   hasDot = true;
                 }
 
@@ -1119,30 +1179,18 @@ export default function CbtExamInterface({
                       setCurrentIndex(globalIdx);
                       setShowMobilePalette(false);
                     }}
-                    className={`h-9 rounded-lg font-bold text-xs flex items-center justify-center border transition-all relative ${btnClass} ${
-                      isCurrent ? "ring-2 ring-offset-1 ring-[#173F7A] scale-105 shadow-sm" : ""
+                    className={`h-8 sm:h-9 font-bold text-xs flex items-center justify-center transition-all ${btnClass} ${
+                      isCurrent ? "ring-2 ring-blue-600 ring-offset-1 font-black scale-105" : ""
                     }`}
                   >
-                    {globalIdx + 1}
+                    {formatTwoDigit(globalIdx + 1)}
                     {hasDot && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 absolute top-1 right-1" />
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 absolute bottom-0 right-0 border border-white" />
                     )}
                   </button>
                 );
               })}
             </div>
-          </div>
-
-          {/* Submit Test Button */}
-          <div className="p-4 bg-slate-50 border-t border-slate-200">
-            <button
-              type="button"
-              onClick={() => setShowSubmitModal(true)}
-              className="w-full py-3 px-4 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-xs tracking-wider uppercase shadow-md transition-all flex items-center justify-center gap-2"
-            >
-              <Send className="w-4 h-4" />
-              <span>Submit Examination</span>
-            </button>
           </div>
         </div>
       </div>
