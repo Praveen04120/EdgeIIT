@@ -320,3 +320,4 @@ export default function ImageCropModal({
     </div>
   );
 }
+

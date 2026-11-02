@@ -11,8 +11,8 @@ export const CONTACT_PHONE = "+91 78368 29289";
 export const CONTACT_PHONE_TEL = "+917836829289";
 export const CONTACT_EMAIL = "contact@EdgeIIT.in";
 
-// Canonical Production Site URL
-export const SITE_URL = "https://www.edgeiit.in";
+// Canonical Production Site URL (Confirmed Apex Production Destination)
+export const SITE_URL = "https://edgeiit.in";
 
 // Brand Information
 export const BRAND_NAME = "EdgeIIT";

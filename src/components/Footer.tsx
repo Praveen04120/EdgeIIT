@@ -7,7 +7,7 @@ import ScoreGradeLogo from "./ScoreGradeLogo";
 import { BOOKING_URL, CONTACT_PHONE, CONTACT_PHONE_TEL, CONTACT_EMAIL } from "@/data/config";
 
 interface FooterProps {
-  onOpenLogin: () => void;
+  onOpenLogin?: () => void;
 }
 
 export default function Footer({ onOpenLogin }: FooterProps) {
@@ -50,25 +50,35 @@ export default function Footer({ onOpenLogin }: FooterProps) {
             <h4 className="text-xs font-bold uppercase tracking-wider text-white">
               Navigation
             </h4>
-            <ul className="space-y-2.5 text-xs text-slate-300">
+            <ul className="space-y-2 text-xs text-slate-300">
               <li>
-                <Link href="/#mentorship" className="hover:text-[#E5CBA9] transition-colors">
-                  IITian Mentors
+                <Link href="/jee-preparation" className="hover:text-[#E5CBA9] transition-colors">
+                  JEE Preparation
                 </Link>
               </li>
               <li>
-                <Link href="/#programs" className="hover:text-[#E5CBA9] transition-colors">
-                  Our Programs
+                <Link href="/neet-preparation" className="hover:text-[#E5CBA9] transition-colors">
+                  NEET Preparation
                 </Link>
               </li>
               <li>
-                <Link href="/#how-it-works" className="hover:text-[#E5CBA9] transition-colors">
-                  How It Works
+                <Link href="/jee-test-series" className="hover:text-[#E5CBA9] transition-colors">
+                  JEE CBT Mock Tests
                 </Link>
               </li>
               <li>
-                <Link href="/#mentorship" className="hover:text-[#E5CBA9] transition-colors">
-                  Mentorship
+                <Link href="/neet-test-series" className="hover:text-[#E5CBA9] transition-colors">
+                  NEET Mock Test Series
+                </Link>
+              </li>
+              <li>
+                <Link href="/iitian-mentorship" className="hover:text-[#E5CBA9] transition-colors">
+                  1-on-1 IITian Mentorship
+                </Link>
+              </li>
+              <li>
+                <Link href="/mind-maps-formula-sheets" className="hover:text-[#E5CBA9] transition-colors">
+                  Mind Maps & Formula Sheets
                 </Link>
               </li>
               <li>
@@ -77,13 +87,8 @@ export default function Footer({ onOpenLogin }: FooterProps) {
                 </Link>
               </li>
               <li>
-                <Link href="/#about" className="hover:text-[#E5CBA9] transition-colors">
-                  About Us
-                </Link>
-              </li>
-              <li>
                 <Link href="/#faq" className="hover:text-[#E5CBA9] transition-colors">
-                  FAQ
+                  Frequently Asked Questions
                 </Link>
               </li>
             </ul>
@@ -195,13 +200,24 @@ export default function Footer({ onOpenLogin }: FooterProps) {
                 <span>Book Free Counselling</span>
               </a>
 
-              <button
-                onClick={onOpenLogin}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#173F7A] hover:bg-[#315C96] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors border border-[#315C96]/50 shadow-xs"
-              >
-                <LogIn className="w-3.5 h-3.5 text-[#E5CBA9]" />
-                <span>Student Portal Login</span>
-              </button>
+              {onOpenLogin ? (
+                <button
+                  type="button"
+                  onClick={onOpenLogin}
+                  className="w-full py-2.5 px-4 rounded-xl bg-[#173F7A] hover:bg-[#315C96] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors border border-[#315C96]/50 shadow-xs"
+                >
+                  <LogIn className="w-3.5 h-3.5 text-[#E5CBA9]" />
+                  <span>Student Portal Login</span>
+                </button>
+              ) : (
+                <Link
+                  href="/student"
+                  className="w-full py-2.5 px-4 rounded-xl bg-[#173F7A] hover:bg-[#315C96] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors border border-[#315C96]/50 shadow-xs"
+                >
+                  <LogIn className="w-3.5 h-3.5 text-[#E5CBA9]" />
+                  <span>Student Portal Login</span>
+                </Link>
+              )}
             </div>
           </div>
 

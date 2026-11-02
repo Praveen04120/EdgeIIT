@@ -89,7 +89,7 @@ export const metadata: Metadata = {
     shortcut: "/favicon-edgeiit.png?v=2",
   },
   verification: {
-    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || "CPXqAwrEmIS8dYUulPJg9Dez0KwqsexlXDJKx4H-W_s",
   },
 };
 

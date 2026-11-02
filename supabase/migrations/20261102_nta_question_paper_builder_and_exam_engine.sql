@@ -45,3 +45,4 @@ CREATE INDEX IF NOT EXISTS idx_exam_attempts_student_test ON public.exam_attempt
 
 -- 6. Refresh PostgREST schema cache
 NOTIFY pgrst, 'reload schema';
+

@@ -14,7 +14,40 @@ const nextConfig = {
             value: "edgeiit.vercel.app",
           },
         ],
-        destination: "https://www.edgeiit.in/:path*",
+        destination: "https://edgeiit.in/:path*",
+        permanent: true,
+      },
+      {
+        source: "/:path*",
+        has: [
+          {
+            type: "host",
+            value: "www.edgeiit.in",
+          },
+        ],
+        destination: "https://edgeiit.in/:path*",
+        permanent: true,
+      },
+      {
+        source: "/:path*",
+        has: [
+          {
+            type: "host",
+            value: "score-grade.vercel.app",
+          },
+        ],
+        destination: "https://edgeiit.in/:path*",
+        permanent: true,
+      },
+      {
+        source: "/:path*",
+        has: [
+          {
+            type: "host",
+            value: "scoregrade.vercel.app",
+          },
+        ],
+        destination: "https://edgeiit.in/:path*",
         permanent: true,
       },
     ];
