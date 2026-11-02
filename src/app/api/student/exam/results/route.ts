@@ -103,8 +103,20 @@ export async function GET(request: NextRequest) {
       let correctAnswer = "N/A";
       let status: "correct" | "incorrect" | "unanswered" = "unanswered";
 
-      if (q.question_type === "MCQ_SINGLE") {
-        const correctOpt = (q.question_options || []).find((opt: any) => opt.is_correct);
+      const correctOpts = (q.question_options || []).filter((opt: any) => opt.is_correct);
+      const isMulti = q.question_type === "MCQ_MULTIPLE" || correctOpts.length > 1;
+
+      if (isMulti) {
+        correctAnswer = correctOpts.length > 0
+          ? correctOpts.map((opt: any) => `Option ${opt.option_letter}`).join(", ")
+          : "Not specified";
+
+        if (resp?.selected_option_letter) {
+          studentAnswer = `Option(s) ${resp.selected_option_letter}`;
+          status = resp.is_correct ? "correct" : "incorrect";
+        }
+      } else if (q.question_type === "MCQ_SINGLE") {
+        const correctOpt = correctOpts[0] || (q.question_options || []).find((opt: any) => opt.is_correct);
         correctAnswer = correctOpt ? `Option ${correctOpt.option_letter}${correctOpt.option_text ? `: ${correctOpt.option_text}` : ""}` : "Not specified";
 
         if (resp?.selected_option_letter || resp?.selected_option_id) {
@@ -146,6 +158,10 @@ export async function GET(request: NextRequest) {
       };
     });
 
+    const snapshot = (attempt.marking_snapshot as Record<string, any>) || {};
+    const isTerminated = attempt.status === "terminated" || Boolean(snapshot.isTerminated);
+    const terminationReason = attempt.termination_reason || snapshot.terminationReason || null;
+
     return NextResponse.json({
       success: true,
       scorecard: {
@@ -164,6 +180,8 @@ export async function GET(request: NextRequest) {
         incorrectCount: attempt.incorrect_count,
         unansweredCount: attempt.unanswered_count,
         subjectBreakdown: attempt.subject_breakdown,
+        isTerminated,
+        terminationReason,
       },
       review: detailedReview,
     });

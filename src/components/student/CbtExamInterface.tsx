@@ -20,6 +20,10 @@ import {
   Check,
   X,
   ZoomIn,
+  Menu,
+  Shield,
+  AlertOctagon,
+  FileText,
 } from "lucide-react";
 
 export type QuestionStatus =
@@ -36,7 +40,7 @@ export interface ExamQuestion {
   section: string;
   subject: string;
   chapter: string;
-  questionType: "MCQ_SINGLE" | "NUMERICAL";
+  questionType: "MCQ_SINGLE" | "MCQ_MULTIPLE" | "NUMERICAL";
   questionText: string;
   questionImageUrl: string | null;
   positiveMarks: number;
@@ -52,6 +56,7 @@ export interface ExamQuestion {
 export interface StudentResponse {
   selectedOptionId?: string | null;
   selectedOptionLetter?: string | null;
+  selectedOptionIds?: string[]; // for multi-correct
   numericalValue?: string | null;
   responseStatus: QuestionStatus;
 }
@@ -66,12 +71,14 @@ interface CbtExamInterfaceProps {
     positiveMarks: number;
     negativeMarks: number;
     totalQuestions: number;
+    instructions?: string;
   };
   attempt: {
     id: string;
     startedAt: string;
     deadlineAt: string;
     remainingSeconds: number;
+    violationCount?: number;
   };
   questions: ExamQuestion[];
   initialResponses: Record<string, StudentResponse>;
@@ -102,6 +109,18 @@ export default function CbtExamInterface({
   const [autosaveStatus, setAutosaveStatus] = useState<"saved" | "saving" | "error">("saved");
   const [zoomedImage, setZoomedImage] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showMobilePalette, setShowMobilePalette] = useState(false);
+
+  // Pre-exam instructions modal
+  const [showInstructionsModal, setShowInstructionsModal] = useState(false);
+
+  // Exam Integrity & Violations (3 Strikes Rule)
+  const [violationCount, setViolationCount] = useState<number>(attempt.violationCount || 0);
+  const [violationWarning, setViolationWarning] = useState<string | null>(null);
+  const [isTerminated, setIsTerminated] = useState<boolean>(
+    (attempt.violationCount || 0) >= 3
+  );
+  const violationLockRef = useRef(false);
 
   // Group questions by section/subject
   const subjects = React.useMemo(() => {
@@ -131,6 +150,9 @@ export default function CbtExamInterface({
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(
     currentResponse.selectedOptionId || null
   );
+  const [selectedMultiIds, setSelectedMultiIds] = useState<string[]>(
+    currentResponse.selectedOptionIds || []
+  );
   const [numericalInput, setNumericalInput] = useState<string>(
     currentResponse.numericalValue ? String(currentResponse.numericalValue) : ""
   );
@@ -140,6 +162,18 @@ export default function CbtExamInterface({
     if (!currentQuestion) return;
     const resp = responses[currentQuestion.questionId] || { responseStatus: "not_visited" };
     setSelectedOptionId(resp.selectedOptionId || null);
+
+    // Multi-select option letters parse
+    if (resp.selectedOptionLetter && (!resp.selectedOptionIds || resp.selectedOptionIds.length === 0)) {
+      const letters = resp.selectedOptionLetter.split(/[\s,]+/).map((l) => l.trim().toUpperCase());
+      const matchedIds = currentQuestion.options
+        .filter((opt) => letters.includes(opt.letter.toUpperCase()))
+        .map((opt) => opt.id);
+      setSelectedMultiIds(matchedIds);
+    } else {
+      setSelectedMultiIds(resp.selectedOptionIds || []);
+    }
+
     setNumericalInput(resp.numericalValue ? String(resp.numericalValue) : "");
 
     // If status was not_visited, mark as not_answered upon opening
@@ -193,12 +227,16 @@ export default function CbtExamInterface({
         setIsSubmitting(false);
       }
     } catch {
-      setSubmitError("Network failure during submission. Please check connection and click submit again.");
+      setSubmitError(
+        "Network failure during submission. Please check connection and click submit again."
+      );
       setIsSubmitting(false);
     }
   }, [isSubmitting, attempt.id, router]);
 
   useEffect(() => {
+    if (isTerminated) return;
+
     const tick = () => {
       const deadlineMs = new Date(attempt.deadlineAt).getTime();
       const diff = Math.max(0, Math.floor((deadlineMs - Date.now()) / 1000));
@@ -217,17 +255,86 @@ export default function CbtExamInterface({
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [attempt.deadlineAt, handleFinalSubmit]);
+  }, [attempt.deadlineAt, handleFinalSubmit, isTerminated]);
 
   // Format remaining seconds into HH:MM:SS
   const formatTime = (secs: number) => {
     const h = Math.floor(secs / 3600);
     const m = Math.floor((secs % 3600) / 60);
     const s = secs % 60;
-    return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+    return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}:${s
+      .toString()
+      .padStart(2, "0")}`;
   };
 
-  // 3. Autosave Helper
+  // 3. Tab Switching & Browser Back Navigation Violation Handler
+  const recordViolation = useCallback(
+    async (violationType: "tab_switch" | "window_blur" | "back_navigation") => {
+      if (isTerminated || violationLockRef.current) return;
+      violationLockRef.current = true;
+
+      try {
+        const res = await fetch("/api/student/exam/violation", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            attemptId: attempt.id,
+            violationType,
+          }),
+        });
+
+        const data = await res.json();
+        if (data.success) {
+          setViolationCount(data.violationCount);
+          if (data.isTerminated) {
+            setIsTerminated(true);
+            if (timerRef.current) clearInterval(timerRef.current);
+          } else {
+            setViolationWarning(
+              data.message ||
+                `Warning: Window switch detected (${data.violationCount}/3). You have ${data.remainingWarnings} warning(s) remaining.`
+            );
+          }
+        }
+      } catch (err) {
+        console.error("Violation recording error:", err);
+      } finally {
+        setTimeout(() => {
+          violationLockRef.current = false;
+        }, 1500);
+      }
+    },
+    [attempt.id, isTerminated]
+  );
+
+  useEffect(() => {
+    if (isTerminated) return;
+
+    // A. Detect Tab Switch / Window Blur
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        recordViolation("tab_switch");
+      }
+    };
+
+    // B. Detect Back Navigation
+    const handlePopState = (e: PopStateEvent) => {
+      e.preventDefault();
+      window.history.pushState(null, "", window.location.href);
+      recordViolation("back_navigation");
+    };
+
+    window.history.pushState(null, "", window.location.href);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("popstate", handlePopState);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, [recordViolation, isTerminated]);
+
+  // 4. Autosave Helper
   const saveResponseToServer = async (
     qId: string,
     resp: {
@@ -237,6 +344,7 @@ export default function CbtExamInterface({
       responseStatus: QuestionStatus;
     }
   ) => {
+    if (isTerminated) return;
     setAutosaveStatus("saving");
     try {
       const res = await fetch("/api/student/exam/save-response", {
@@ -263,20 +371,32 @@ export default function CbtExamInterface({
     }
   };
 
-  // 4. Action Handlers
+  // 5. Action Handlers
 
   // Save & Next
   const handleSaveAndNext = () => {
-    if (!currentQuestion) return;
+    if (!currentQuestion || isTerminated) return;
 
     let hasAnswer = false;
     let selectedLetter: string | null = null;
+    let optIdToSave: string | null = null;
 
     if (currentQuestion.questionType === "MCQ_SINGLE") {
       if (selectedOptionId) {
         hasAnswer = true;
+        optIdToSave = selectedOptionId;
         const opt = currentQuestion.options.find((o) => o.id === selectedOptionId);
         selectedLetter = opt?.letter || null;
+      }
+    } else if (currentQuestion.questionType === "MCQ_MULTIPLE") {
+      if (selectedMultiIds.length > 0) {
+        hasAnswer = true;
+        const matchedLetters = currentQuestion.options
+          .filter((o) => selectedMultiIds.includes(o.id))
+          .map((o) => o.letter)
+          .sort();
+        selectedLetter = matchedLetters.join(", ");
+        optIdToSave = selectedMultiIds[0] || null;
       }
     } else {
       if (numericalInput.trim() !== "") {
@@ -286,8 +406,9 @@ export default function CbtExamInterface({
 
     const newStatus: QuestionStatus = hasAnswer ? "answered" : "not_answered";
     const updatedResp: StudentResponse = {
-      selectedOptionId: currentQuestion.questionType === "MCQ_SINGLE" ? selectedOptionId : null,
+      selectedOptionId: optIdToSave,
       selectedOptionLetter: selectedLetter,
+      selectedOptionIds: selectedMultiIds,
       numericalValue: currentQuestion.questionType === "NUMERICAL" ? numericalInput.trim() : null,
       responseStatus: newStatus,
     };
@@ -306,16 +427,28 @@ export default function CbtExamInterface({
 
   // Save & Mark for Review
   const handleSaveAndMarkForReview = () => {
-    if (!currentQuestion) return;
+    if (!currentQuestion || isTerminated) return;
 
     let hasAnswer = false;
     let selectedLetter: string | null = null;
+    let optIdToSave: string | null = null;
 
     if (currentQuestion.questionType === "MCQ_SINGLE") {
       if (selectedOptionId) {
         hasAnswer = true;
+        optIdToSave = selectedOptionId;
         const opt = currentQuestion.options.find((o) => o.id === selectedOptionId);
         selectedLetter = opt?.letter || null;
+      }
+    } else if (currentQuestion.questionType === "MCQ_MULTIPLE") {
+      if (selectedMultiIds.length > 0) {
+        hasAnswer = true;
+        const matchedLetters = currentQuestion.options
+          .filter((o) => selectedMultiIds.includes(o.id))
+          .map((o) => o.letter)
+          .sort();
+        selectedLetter = matchedLetters.join(", ");
+        optIdToSave = selectedMultiIds[0] || null;
       }
     } else {
       if (numericalInput.trim() !== "") {
@@ -328,8 +461,9 @@ export default function CbtExamInterface({
       : "marked_for_review";
 
     const updatedResp: StudentResponse = {
-      selectedOptionId: currentQuestion.questionType === "MCQ_SINGLE" ? selectedOptionId : null,
+      selectedOptionId: optIdToSave,
       selectedOptionLetter: selectedLetter,
+      selectedOptionIds: selectedMultiIds,
       numericalValue: currentQuestion.questionType === "NUMERICAL" ? numericalInput.trim() : null,
       responseStatus: newStatus,
     };
@@ -348,16 +482,18 @@ export default function CbtExamInterface({
 
   // Mark for Review & Next (without answer)
   const handleMarkForReviewAndNext = () => {
-    if (!currentQuestion) return;
+    if (!currentQuestion || isTerminated) return;
 
     const updatedResp: StudentResponse = {
       selectedOptionId: null,
       selectedOptionLetter: null,
+      selectedOptionIds: [],
       numericalValue: null,
       responseStatus: "marked_for_review",
     };
 
     setSelectedOptionId(null);
+    setSelectedMultiIds([]);
     setNumericalInput("");
 
     setResponses((prev) => ({
@@ -374,14 +510,16 @@ export default function CbtExamInterface({
 
   // Clear Response
   const handleClearResponse = () => {
-    if (!currentQuestion) return;
+    if (!currentQuestion || isTerminated) return;
 
     setSelectedOptionId(null);
+    setSelectedMultiIds([]);
     setNumericalInput("");
 
     const updatedResp: StudentResponse = {
       selectedOptionId: null,
       selectedOptionLetter: null,
+      selectedOptionIds: [],
       numericalValue: null,
       responseStatus: "not_answered",
     };
@@ -439,7 +577,7 @@ export default function CbtExamInterface({
   );
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-800 flex flex-col font-sans select-none">
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-800 flex flex-col font-sans select-none relative">
       {/* 1. Official CBT Header */}
       <header className="bg-[#173F7A] text-white px-4 py-2.5 shadow-md flex items-center justify-between z-30 shrink-0">
         <div className="flex items-center gap-3">
@@ -454,11 +592,11 @@ export default function CbtExamInterface({
             />
           </div>
           <div className="border-l border-white/20 pl-3">
-            <h1 className="font-bold text-sm sm:text-base leading-tight font-display tracking-tight text-white !text-white line-clamp-1">
+            <h1 className="font-bold text-sm sm:text-base leading-tight font-display tracking-tight text-white line-clamp-1">
               {test.title}
             </h1>
             <div className="flex items-center gap-2 text-[11px] text-[#E5CBA9] font-medium">
-              <span>{test.examType} CBT Exam</span>
+              <span>{test.examType === "NEET" ? "NEET Practice CBT" : "JEE Main CBT"}</span>
               <span>•</span>
               <span>{questions.length} Questions</span>
               <span>•</span>
@@ -467,8 +605,8 @@ export default function CbtExamInterface({
           </div>
         </div>
 
-        {/* Candidate Info & Timer */}
-        <div className="flex items-center gap-3 sm:gap-6">
+        {/* Candidate Info, Timer, & Controls */}
+        <div className="flex items-center gap-2 sm:gap-4">
           {/* Candidate Pill */}
           <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-white/10 rounded-xl text-xs border border-white/10">
             <div className="w-6 h-6 rounded-full bg-[#E5CBA9] text-[#173F7A] font-bold text-[11px] flex items-center justify-center">
@@ -499,6 +637,15 @@ export default function CbtExamInterface({
             </div>
           </div>
 
+          {/* Instructions button */}
+          <button
+            onClick={() => setShowInstructionsModal(true)}
+            title="View Instructions"
+            className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors"
+          >
+            <FileText className="w-4 h-4" />
+          </button>
+
           {/* Fullscreen Toggle */}
           <button
             onClick={toggleFullscreen}
@@ -506,6 +653,15 @@ export default function CbtExamInterface({
             className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors hidden sm:block"
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
+
+          {/* Mobile Palette Drawer Toggle */}
+          <button
+            onClick={() => setShowMobilePalette(!showMobilePalette)}
+            title="Toggle Question Palette"
+            className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors lg:hidden"
+          >
+            <Menu className="w-4 h-4" />
           </button>
         </div>
       </header>
@@ -523,7 +679,11 @@ export default function CbtExamInterface({
             const answeredInSub = questions.filter((q) => {
               if ((q.section || q.subject || "General") !== sub) return false;
               const r = responses[q.questionId];
-              return r && (r.responseStatus === "answered" || r.responseStatus === "answered_and_marked_for_review");
+              return (
+                r &&
+                (r.responseStatus === "answered" ||
+                  r.responseStatus === "answered_and_marked_for_review")
+              );
             }).length;
 
             const isActive = activeSubject === sub;
@@ -533,7 +693,6 @@ export default function CbtExamInterface({
                 key={sub}
                 onClick={() => {
                   setActiveSubject(sub);
-                  // Find first question of this section
                   const targetIdx = questions.findIndex(
                     (q) => (q.section || q.subject || "General") === sub
                   );
@@ -581,7 +740,7 @@ export default function CbtExamInterface({
         </div>
       </div>
 
-      {/* 3. Main CBT Examination Body: Question Panel + Question Palette */}
+      {/* 3. Main CBT Examination Body */}
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
         {/* Left/Center: Question Presentation & Answering Area */}
         <div className="flex-1 flex flex-col overflow-y-auto bg-white p-4 sm:p-6 lg:border-r border-slate-200">
@@ -594,10 +753,15 @@ export default function CbtExamInterface({
                     Question {currentIndex + 1} of {questions.length}
                   </span>
                   <span className="text-xs font-semibold text-slate-500">
-                    {currentQuestion.subject} {currentQuestion.chapter ? `• ${currentQuestion.chapter}` : ""}
+                    {currentQuestion.subject}{" "}
+                    {currentQuestion.chapter ? `• ${currentQuestion.chapter}` : ""}
                   </span>
                   <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">
-                    {currentQuestion.questionType === "MCQ_SINGLE" ? "Single Correct MCQ" : "Numerical Value"}
+                    {currentQuestion.questionType === "MCQ_SINGLE"
+                      ? "Single Correct MCQ"
+                      : currentQuestion.questionType === "MCQ_MULTIPLE"
+                      ? "Multiple Correct MCQ"
+                      : "Numerical Answer"}
                   </span>
                 </div>
 
@@ -620,7 +784,7 @@ export default function CbtExamInterface({
                   </div>
                 )}
 
-                {/* Question Image (if any) */}
+                {/* Question Diagram */}
                 {currentQuestion.questionImageUrl && (
                   <div className="my-4 p-2 bg-slate-50 rounded-2xl border border-slate-200 max-w-2xl relative group">
                     <img
@@ -700,6 +864,72 @@ export default function CbtExamInterface({
                         );
                       })}
                     </div>
+                  ) : currentQuestion.questionType === "MCQ_MULTIPLE" ? (
+                    /* Multiple Correct MCQ */
+                    <div className="space-y-3">
+                      <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
+                        Select one or more correct options:
+                      </p>
+                      {currentQuestion.options.map((opt) => {
+                        const isSelected = selectedMultiIds.includes(opt.id);
+                        return (
+                          <label
+                            key={opt.id}
+                            className={`flex items-start gap-3.5 p-3.5 rounded-2xl border transition-all cursor-pointer ${
+                              isSelected
+                                ? "bg-[#173F7A]/5 border-[#173F7A] ring-2 ring-[#173F7A]/20"
+                                : "bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/50"
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              name={`question-${currentQuestion.questionId}`}
+                              checked={isSelected}
+                              onChange={() => {
+                                if (isSelected) {
+                                  setSelectedMultiIds((prev) => prev.filter((id) => id !== opt.id));
+                                } else {
+                                  setSelectedMultiIds((prev) => [...prev, opt.id]);
+                                }
+                              }}
+                              className="w-4 h-4 mt-1 rounded text-[#173F7A] focus:ring-[#173F7A] border-slate-300"
+                            />
+                            <div className="flex-1 space-y-2">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`w-6 h-6 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 ${
+                                    isSelected
+                                      ? "bg-[#173F7A] text-white"
+                                      : "bg-slate-100 text-slate-700"
+                                  }`}
+                                >
+                                  {opt.letter}
+                                </span>
+                                {opt.text && (
+                                  <span className="text-sm font-medium text-slate-800">
+                                    {opt.text}
+                                  </span>
+                                )}
+                              </div>
+
+                              {opt.imageUrl && (
+                                <div className="mt-2 pl-8">
+                                  <img
+                                    src={opt.imageUrl}
+                                    alt={`Option ${opt.letter}`}
+                                    className="max-h-40 w-auto object-contain rounded-lg border border-slate-200 cursor-zoom-in"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setZoomedImage(opt.imageUrl);
+                                    }}
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          </label>
+                        );
+                      })}
+                    </div>
                   ) : (
                     /* Numerical Question Input */
                     <div className="space-y-4 max-w-md">
@@ -727,7 +957,7 @@ export default function CbtExamInterface({
                           )}
                         </div>
                         <p className="text-[11px] text-slate-500 mt-1.5">
-                          Enter numeric integers or decimals up to 2 decimal places as applicable.
+                          Enter numeric integers or decimals. Standard rounding applies.
                         </p>
                       </div>
                     </div>
@@ -788,7 +1018,9 @@ export default function CbtExamInterface({
                   <button
                     type="button"
                     disabled={currentIndex === questions.length - 1}
-                    onClick={() => setCurrentIndex((prev) => Math.min(questions.length - 1, prev + 1))}
+                    onClick={() =>
+                      setCurrentIndex((prev) => Math.min(questions.length - 1, prev + 1))
+                    }
                     className="p-2.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs transition-colors disabled:opacity-40"
                     title="Next Question"
                   >
@@ -804,8 +1036,12 @@ export default function CbtExamInterface({
           )}
         </div>
 
-        {/* Right Sidebar: Question Palette & Final Submission */}
-        <div className="w-full lg:w-80 bg-[#FFFDF9] border-t lg:border-t-0 border-slate-200 flex flex-col shrink-0">
+        {/* Right Sidebar / Collapsible Drawer: Question Palette */}
+        <div
+          className={`w-full lg:w-80 bg-[#FFFDF9] border-t lg:border-t-0 border-slate-200 flex flex-col shrink-0 ${
+            showMobilePalette ? "block" : "hidden lg:flex"
+          }`}
+        >
           {/* Status Legend */}
           <div className="p-4 border-b border-slate-200 bg-slate-50/50">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 mb-3">
@@ -879,7 +1115,10 @@ export default function CbtExamInterface({
                   <button
                     key={q.questionId}
                     type="button"
-                    onClick={() => setCurrentIndex(globalIdx)}
+                    onClick={() => {
+                      setCurrentIndex(globalIdx);
+                      setShowMobilePalette(false);
+                    }}
                     className={`h-9 rounded-lg font-bold text-xs flex items-center justify-center border transition-all relative ${btnClass} ${
                       isCurrent ? "ring-2 ring-offset-1 ring-[#173F7A] scale-105 shadow-sm" : ""
                     }`}
@@ -917,7 +1156,7 @@ export default function CbtExamInterface({
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#E5CBA9]">
                   Confirm Final Submission
                 </span>
-                <h2 className="text-lg font-bold font-display text-white !text-white">{test.title}</h2>
+                <h2 className="text-lg font-bold font-display text-white">{test.title}</h2>
               </div>
               <button
                 onClick={() => setShowSubmitModal(false)}
@@ -934,7 +1173,8 @@ export default function CbtExamInterface({
                 <div>
                   <p className="font-bold">Are you sure you want to finish?</p>
                   <p className="mt-0.5 text-amber-900 leading-relaxed">
-                    Once submitted, you will not be able to change any of your responses. Your test will be evaluated instantly and your detailed scorecard will be generated.
+                    Once submitted, you will not be able to change any of your responses. Your test
+                    will be evaluated instantly and your detailed scorecard will be generated.
                   </p>
                 </div>
               </div>
@@ -1029,7 +1269,7 @@ export default function CbtExamInterface({
         </div>
       )}
 
-      {/* 5. Diagram Fullscreen Zoom Modal */}
+      {/* 5. DIAGRAM FULLSCREEN ZOOM MODAL */}
       {zoomedImage && (
         <div
           className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 cursor-zoom-out animate-fadeIn"
@@ -1047,6 +1287,139 @@ export default function CbtExamInterface({
               alt="Enlarged Diagram"
               className="max-h-[85vh] w-auto object-contain mx-auto rounded-lg"
             />
+          </div>
+        </div>
+      )}
+
+      {/* 6. TAB SWITCH / NAVIGATION WARNING MODAL (Strikes 1 & 2) */}
+      {violationWarning && !isTerminated && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+          <div className="max-w-md w-full bg-white rounded-3xl p-6 border-2 border-rose-500 shadow-2xl space-y-4 text-center">
+            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+              <AlertTriangle className="w-6 h-6 animate-pulse" />
+            </div>
+            <div>
+              <span className="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[10px] uppercase tracking-wider">
+                Exam Policy Violation Strike {violationCount} of 3
+              </span>
+              <h3 className="text-lg font-bold text-slate-800 mt-2">
+                Window Switch Activity Recorded
+              </h3>
+              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                You have switched away from the active examination window or attempted back navigation.
+                This incident has been securely recorded on the server.
+              </p>
+              <p className="text-xs font-bold text-rose-700 mt-2">
+                Warning: Reaching 3 violations will immediately terminate and submit your examination.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setViolationWarning(null)}
+              className="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md transition-colors"
+            >
+              I Understand &amp; Return to Exam
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 7. THREE-STRIKE TERMINATION MODAL */}
+      {isTerminated && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn">
+          <div className="max-w-lg w-full bg-white rounded-3xl p-6 sm:p-8 border-2 border-rose-600 shadow-2xl space-y-5 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+              <AlertOctagon className="w-8 h-8" />
+            </div>
+            <div>
+              <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white font-bold text-[10px] uppercase tracking-wider">
+                Examination Terminated
+              </span>
+              <h2 className="text-xl font-extrabold text-slate-900 mt-2 font-display">
+                Permitted Violation Limit Exceeded
+              </h2>
+              <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+                Your examination has been automatically ended because 3 confirmed window/tab switch
+                or browser navigation violations were recorded during your attempt.
+              </p>
+              <p className="text-xs text-slate-500 mt-1">
+                All responses recorded up to the moment of termination have been saved and
+                submitted.
+              </p>
+            </div>
+
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={handleFinalSubmit}
+                className="w-full py-3 px-4 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-xs tracking-wider uppercase shadow-md transition-all flex items-center justify-center gap-2"
+              >
+                <Send className="w-4 h-4" />
+                <span>View Evaluation Scorecard</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 8. INSTRUCTIONS MODAL */}
+      {showInstructionsModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+          <div className="w-full max-w-xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[88vh]">
+            <div className="bg-[#173F7A] p-5 text-white flex items-center justify-between">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#E5CBA9]">
+                  {test.examType} Exam Instructions
+                </span>
+                <h2 className="text-base font-bold text-white">{test.title}</h2>
+              </div>
+              <button
+                onClick={() => setShowInstructionsModal(false)}
+                className="p-1 rounded-full hover:bg-white/10 text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4 overflow-y-auto text-xs text-slate-700 leading-relaxed flex-1">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <p className="font-bold text-[#173F7A] mb-1">General Examination Rules:</p>
+                <ul className="list-disc pl-4 space-y-1 text-slate-600">
+                  <li>Total Duration: {test.durationMinutes} minutes.</li>
+                  <li>Total Marks: {test.totalMarks} points across {questions.length} questions.</li>
+                  <li>Positive Marks: +{test.positiveMarks} for every correct response.</li>
+                  <li>Negative Marks: -{test.negativeMarks} for every incorrect response.</li>
+                  <li>No negative marks are deducted for unattempted questions.</li>
+                </ul>
+              </div>
+
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200">
+                <p className="font-bold text-rose-800 mb-1">Anti-Cheating Integrity Rules:</p>
+                <ul className="list-disc pl-4 space-y-1 text-rose-900">
+                  <li>Do not switch browser tabs, open other applications, or minimize this window.</li>
+                  <li>Do not press the browser back button or refresh the page unnecessarily.</li>
+                  <li>Each detected event records an integrity violation strike.</li>
+                  <li>Reaching 3 strikes will automatically terminate your exam session.</li>
+                </ul>
+              </div>
+
+              {test.instructions && (
+                <div className="p-3 rounded-xl bg-blue-50 border border-blue-200">
+                  <p className="font-bold text-blue-900 mb-1">Test Specific Instructions:</p>
+                  <p className="whitespace-pre-line text-blue-950">{test.instructions}</p>
+                </div>
+              )}
+            </div>
+
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowInstructionsModal(false)}
+                className="px-5 py-2 rounded-xl bg-[#173F7A] text-white font-bold text-xs"
+              >
+                Close &amp; Continue Test
+              </button>
+            </div>
           </div>
         </div>
       )}

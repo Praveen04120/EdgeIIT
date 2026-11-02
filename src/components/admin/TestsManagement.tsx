@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import QuestionPaperEditor from "./QuestionPaperEditor";
 import {
   FileQuestion,
   FolderPlus,
@@ -107,6 +108,8 @@ interface StudentOption {
 
 export default function TestsManagement() {
   const [activeTab, setActiveTab] = useState<"tests" | "bank" | "folders" | "assignments">("tests");
+  const [editingTestId, setEditingTestId] = useState<string | null>(null);
+  const [activeFolderFilter, setActiveFolderFilter] = useState<TestFolder | null>(null);
   const [tests, setTests] = useState<TestItem[]>([]);
   const [folders, setFolders] = useState<TestFolder[]>([]);
   const [questions, setQuestions] = useState<QuestionItem[]>([]);
@@ -278,12 +281,13 @@ export default function TestsManagement() {
       });
       const data = await res.json();
       if (data.success) {
+        const createdTestId = data.test.id;
         setSuccessMessage(`Test "${testForm.title}" created successfully as draft.`);
         setShowTestModal(false);
         setTestForm({
           title: "",
-          folderId: "",
-          examType: "JEE",
+          folderId: activeFolderFilter ? activeFolderFilter.id : "",
+          examType: activeFolderFilter ? (activeFolderFilter.exam_category as any) : "JEE",
           durationMinutes: 180,
           totalMarks: 300,
           positiveMarks: 4.0,
@@ -292,6 +296,10 @@ export default function TestsManagement() {
           instructions: "Standard NTA marking scheme applies.",
         });
         fetchData();
+        // Immediately open Question Paper Editor for the new test!
+        if (createdTestId) {
+          setEditingTestId(createdTestId);
+        }
       } else {
         setError(data.error);
       }
@@ -487,7 +495,8 @@ export default function TestsManagement() {
   const filteredTests = tests.filter((t) => {
     const matchSearch = t.title.toLowerCase().includes(searchQuery.toLowerCase());
     const matchExam = selectedExam === "all" || t.exam_type === selectedExam;
-    return matchSearch && matchExam;
+    const matchFolder = !activeFolderFilter || t.folder_id === activeFolderFilter.id;
+    return matchSearch && matchExam && matchFolder;
   });
 
   const filteredQuestions = questions.filter((q) => {
@@ -497,6 +506,22 @@ export default function TestsManagement() {
     const matchSubject = selectedSubject === "all" || q.subject === selectedSubject;
     return matchSearch && matchSubject;
   });
+
+  if (editingTestId) {
+    return (
+      <QuestionPaperEditor
+        testId={editingTestId}
+        onBack={() => {
+          setEditingTestId(null);
+          fetchData();
+        }}
+        onPublishSuccess={() => {
+          setEditingTestId(null);
+          fetchData();
+        }}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -673,7 +698,39 @@ export default function TestsManagement() {
           <p className="text-sm font-medium">Loading test records from Supabase...</p>
         </div>
       ) : activeTab === "tests" ? (
-        filteredTests.length === 0 ? (
+        <>
+          {activeFolderFilter && (
+            <div className="flex items-center justify-between p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs font-semibold text-amber-700 dark:text-amber-400">
+              <div className="flex items-center gap-2">
+                <Folder className="w-4 h-4 text-amber-500" />
+                <span>Viewing folder: <strong>{activeFolderFilter.name}</strong> ({activeFolderFilter.exam_category})</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTestForm((prev) => ({
+                      ...prev,
+                      folderId: activeFolderFilter.id,
+                      examType: (activeFolderFilter.exam_category as any) || "JEE",
+                    }));
+                    setShowTestModal(true);
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-primary text-primary-foreground text-[11px] font-bold"
+                >
+                  + Create Test in this Folder
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveFolderFilter(null)}
+                  className="px-2 py-1 rounded-lg hover:bg-amber-500/20 text-[11px]"
+                >
+                  Clear Filter
+                </button>
+              </div>
+            </div>
+          )}
+          {filteredTests.length === 0 ? (
           <div className="p-12 text-center rounded-2xl border border-dashed border-border/70 bg-card/40">
             <Award className="w-10 h-10 mx-auto text-muted-foreground/50 mb-3" />
             <h3 className="text-base font-semibold text-foreground">No tests created yet</h3>
@@ -764,14 +821,21 @@ export default function TestsManagement() {
 
                 <div className="mt-4 pt-3 border-t border-border/40 flex flex-wrap items-center justify-between gap-2">
                   <button
-                    onClick={() => openTestQuestions(test)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                    onClick={() => setEditingTestId(test.id)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-xs shadow-sm transition-all"
                   >
-                    <Eye className="w-3.5 h-3.5" />
-                    Manage Questions ({test.question_count})
+                    <FileQuestion className="w-3.5 h-3.5 text-[#E5CBA9]" />
+                    <span>Question Paper Editor</span>
                   </button>
 
                   <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => openTestQuestions(test)}
+                      className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors text-xs"
+                      title="View Question Details"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                    </button>
                     <button
                       onClick={() => {
                         setAssignForm({
@@ -811,7 +875,8 @@ export default function TestsManagement() {
               </div>
             ))}
           </div>
-        )
+          )}
+        </>
       ) : activeTab === "bank" ? (
         /* Tab 2: Question Bank */
         filteredTests.length === 0 ? null : (
@@ -931,6 +996,36 @@ export default function TestsManagement() {
                   <span>Tests inside:</span>
                   <span className="font-semibold text-foreground">{f.test_count} Tests</span>
                 </div>
+              </div>
+
+              <div className="mt-4 pt-3 border-t border-border/40 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveFolderFilter(f);
+                    setActiveTab("tests");
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-card border border-border/80 hover:bg-muted/50 text-foreground font-semibold text-xs transition-colors"
+                >
+                  <Eye className="w-3.5 h-3.5 text-primary" />
+                  <span>Open Folder</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTestForm((prev) => ({
+                      ...prev,
+                      folderId: f.id,
+                      examType: (f.exam_category as any) || "JEE",
+                    }));
+                    setShowTestModal(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground font-semibold text-xs shadow-xs hover:bg-primary/90 transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Create Test</span>
+                </button>
               </div>
             </div>
           ))}

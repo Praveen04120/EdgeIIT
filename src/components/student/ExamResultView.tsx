@@ -58,6 +58,8 @@ interface ScorecardData {
   correctCount: number;
   incorrectCount: number;
   unansweredCount: number;
+  isTerminated?: boolean;
+  terminationReason?: string | null;
   subjectBreakdown: Record<
     string,
     {
@@ -152,6 +154,22 @@ export default function ExamResultView({ scorecard, review }: ExamResultViewProp
           </Link>
         </div>
       </div>
+
+      {/* Termination Notice if exam was ended due to 3 violations */}
+      {scorecard.isTerminated && (
+        <div className="p-4 rounded-2xl bg-rose-50 border-2 border-rose-300 text-rose-900 text-xs flex items-start gap-3">
+          <XCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+          <div>
+            <h4 className="font-bold text-sm text-rose-800">
+              Examination Terminated Due to Integrity Violations
+            </h4>
+            <p className="mt-1 leading-relaxed text-rose-900">
+              {scorecard.terminationReason ||
+                "This examination was automatically terminated because the permitted window/tab switch violation limit (3 strikes) was exceeded. Recorded responses up to termination have been evaluated."}
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* 2. Primary KPI Score Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

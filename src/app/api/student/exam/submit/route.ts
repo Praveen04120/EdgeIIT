@@ -140,7 +140,46 @@ export async function POST(request: NextRequest) {
       let isCorrect: boolean | null = null;
       let marksAwarded = 0;
 
-      if (q.question_type === "MCQ_SINGLE") {
+      const correctOptions = (q.question_options || []).filter((opt: any) => opt.is_correct);
+      const isMultiCorrect = q.question_type === "MCQ_MULTIPLE" || correctOptions.length > 1;
+
+      if (isMultiCorrect) {
+        const correctLetters = correctOptions.map((opt: any) => String(opt.option_letter).toUpperCase().trim()).sort();
+        const rawLetter = String(studentResp?.selected_option_letter || "");
+        const studentLetters = rawLetter
+          .split(/[\s,]+/)
+          .map((s: string) => s.trim().toUpperCase())
+          .filter(Boolean)
+          .sort();
+
+        if (studentLetters.length > 0) {
+          const hasIncorrectChoice = studentLetters.some((l: string) => !correctLetters.includes(l));
+          const allCorrectChosen =
+            correctLetters.length === studentLetters.length &&
+            correctLetters.every((l: string) => studentLetters.includes(l));
+
+          if (allCorrectChosen) {
+            isCorrect = true;
+            marksAwarded = posMarks;
+            correctCount += 1;
+            subjectStats[subject].correct += 1;
+          } else if (hasIncorrectChoice) {
+            isCorrect = false;
+            marksAwarded = -Math.abs(negMarks);
+            incorrectCount += 1;
+            subjectStats[subject].incorrect += 1;
+          } else {
+            // Partially correct with zero incorrect choices: award 1 mark per correct choice
+            isCorrect = true;
+            marksAwarded = Math.min(posMarks, studentLetters.length * 1.0);
+            correctCount += 1;
+            subjectStats[subject].correct += 1;
+          }
+        } else {
+          unansweredCount += 1;
+          subjectStats[subject].unanswered += 1;
+        }
+      } else if (q.question_type === "MCQ_SINGLE") {
         const correctOpt = (q.question_options || []).find((opt: any) => opt.is_correct);
         const selectedOptId = studentResp?.selected_option_id;
         const selectedLetter = studentResp?.selected_option_letter;

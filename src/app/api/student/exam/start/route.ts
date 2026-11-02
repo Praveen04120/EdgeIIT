@@ -103,6 +103,21 @@ export async function POST(request: NextRequest) {
 
     if (existingAttempts && existingAttempts.length > 0) {
       const att = existingAttempts[0];
+      const attSnapshot = (att.marking_snapshot as Record<string, any>) || {};
+
+      if (att.status === "terminated" || attSnapshot.isTerminated) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: att.termination_reason || attSnapshot.terminationReason || "Your examination was automatically ended because the permitted violation limit was exceeded.",
+            attemptId: att.id,
+            isCompleted: true,
+            isTerminated: true,
+          },
+          { status: 400 }
+        );
+      }
+
       if (att.status === "completed") {
         return NextResponse.json(
           {
@@ -259,6 +274,11 @@ export async function POST(request: NextRequest) {
     const deadlineMs = new Date(activeAttempt.deadline_at).getTime();
     const remainingSeconds = Math.max(0, Math.floor((deadlineMs - Date.now()) / 1000));
 
+    const activeSnapshot = (activeAttempt.marking_snapshot as Record<string, any>) || {};
+    const violationCount = typeof activeAttempt.violation_count === "number"
+      ? activeAttempt.violation_count
+      : (activeSnapshot.violationCount || 0);
+
     return NextResponse.json({
       success: true,
       attempt: {
@@ -266,6 +286,7 @@ export async function POST(request: NextRequest) {
         startedAt: activeAttempt.started_at,
         deadlineAt: activeAttempt.deadline_at,
         remainingSeconds,
+        violationCount,
       },
       test: {
         id: test.id,
