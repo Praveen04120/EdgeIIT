@@ -669,7 +669,7 @@ async function runImprovementsTestSuite() {
         .single();
 
       assert(
-        checkRedemption && checkRedemption.student_id === null,
+        Boolean(checkRedemption && checkRedemption.student_id === null),
         "5.10: Financial history preserved: coupon redemption remains intact with student_id = NULL"
       );
 
