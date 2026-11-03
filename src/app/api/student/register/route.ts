@@ -150,10 +150,25 @@ export async function POST(request: NextRequest) {
       targetBatchId = anyBatch?.id || null;
     }
 
-    // 5. Always generate a fresh unique Student ID and temporary password for every distinct purchase
+    // 5. Handle password setup: student preferred password (new flow) or generated temporary (fallback)
+    const rawCustomPassword = String(body.preferredPassword || body.password || "").trim();
+    let tempPassword: string | undefined = undefined;
+    let passwordHash = "";
+
+    if (rawCustomPassword) {
+      if (rawCustomPassword.length < 8) {
+        return NextResponse.json(
+          { success: false, error: "Password must be at least 8 characters in length." },
+          { status: 400 }
+        );
+      }
+      passwordHash = hashStudentPassword(rawCustomPassword);
+    } else {
+      tempPassword = generateSecureTempPassword(10);
+      passwordHash = hashStudentPassword(tempPassword);
+    }
+
     const studentId = await generateUniqueStudentId();
-    const tempPassword = generateSecureTempPassword(10);
-    const passwordHash = hashStudentPassword(tempPassword);
 
     // Determine unique email to safely satisfy database schema constraints without collisions
     let finalEmail = userEmail || payload.customerEmail || "";

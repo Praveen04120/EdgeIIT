@@ -25,6 +25,11 @@ import {
   UserCheck,
   X,
   ExternalLink,
+  Trash2,
+  AlertOctagon,
+  Lock,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 
 interface Batch {
@@ -74,7 +79,43 @@ export default function StudentsManagement() {
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
 
   // Success credential alert modal
-  const [credentialModal, setCredentialModal] = useState<{
+  // Reset Password Modal
+  const [resetModal, setResetModal] = useState<{
+    open: boolean;
+    student: Student | null;
+    mode: "custom" | "generate";
+    customPassword: string;
+    showPassword: boolean;
+    submitting: boolean;
+    error: string | null;
+  }>({
+    open: false,
+    student: null,
+    mode: "custom",
+    customPassword: "",
+    showPassword: false,
+    submitting: false,
+    error: null,
+  });
+
+  // Two-Step Delete Student Modal
+  const [deleteModal, setDeleteModal] = useState<{
+    open: boolean;
+    student: Student | null;
+    step: 1 | 2;
+    confirmationInput: string;
+    deleting: boolean;
+    error: string | null;
+  }>({
+    open: false,
+    student: null,
+    step: 1,
+    confirmationInput: "",
+    deleting: false,
+    error: null,
+  });
+
+    const [credentialModal, setCredentialModal] = useState<{
     open: boolean;
     studentId: string;
     fullName: string;
@@ -275,36 +316,140 @@ export default function StudentsManagement() {
     }
   };
 
-  // Password reset action
-  const handleResetPassword = async (student: Student) => {
-    if (!window.confirm(`Generate a new temporary password for ${student.full_name} (${student.student_id})?`)) {
-      return;
+  // Open Reset Password Modal
+  const handleOpenResetModal = (student: Student) => {
+    setResetModal({
+      open: true,
+      student,
+      mode: "custom",
+      customPassword: "",
+      showPassword: false,
+      submitting: false,
+      error: null,
+    });
+  };
+
+  // Submit Reset Password (either custom password >= 8 chars or auto-generate)
+  const handlePerformResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetModal.student) return;
+
+    if (resetModal.mode === "custom") {
+      if (resetModal.customPassword.trim().length < 8) {
+        setResetModal((prev) => ({
+          ...prev,
+          error: "Password must be at least 8 characters long.",
+        }));
+        return;
+      }
     }
+
+    setResetModal((prev) => ({ ...prev, submitting: true, error: null }));
 
     try {
       const res = await fetch("/api/admin/students", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          id: student.id,
+          id: resetModal.student.id,
           action: "reset_password",
+          newPassword:
+            resetModal.mode === "custom"
+              ? resetModal.customPassword.trim()
+              : undefined,
         }),
       });
 
       const data = await res.json();
       if (res.ok && data.success) {
+        const student = resetModal.student;
+        setResetModal({
+          open: false,
+          student: null,
+          mode: "custom",
+          customPassword: "",
+          showPassword: false,
+          submitting: false,
+          error: null,
+        });
         setCredentialModal({
           open: true,
           studentId: student.student_id,
           fullName: student.full_name,
           tempPassword: data.temporaryPassword,
-          title: "Student Password Reset Successfully",
+          title: "Student Password Updated Successfully",
         });
       } else {
-        alert(data.error || "Failed to reset password");
+        setResetModal((prev) => ({
+          ...prev,
+          submitting: false,
+          error: data.error || "Failed to reset student password.",
+        }));
       }
     } catch (err) {
-      console.error("Reset error:", err);
+      setResetModal((prev) => ({
+        ...prev,
+        submitting: false,
+        error: "Network error occurred while resetting password.",
+      }));
+    }
+  };
+
+  // Open Two-Step Delete Modal (Step 1)
+  const handleOpenDeleteModal = (student: Student) => {
+    setDeleteModal({
+      open: true,
+      student,
+      step: 1,
+      confirmationInput: "",
+      deleting: false,
+      error: null,
+    });
+  };
+
+  // Proceed to Step 2 of Delete Modal
+  const handleProceedDeleteStep2 = () => {
+    setDeleteModal((prev) => ({
+      ...prev,
+      step: 2,
+      error: null,
+    }));
+  };
+
+  // Confirm Permanent Deletion of Student (Step 2)
+  const handleConfirmDeleteStudent = async () => {
+    if (!deleteModal.student) return;
+    setDeleteModal((prev) => ({ ...prev, deleting: true, error: null }));
+
+    try {
+      const res = await fetch(`/api/admin/students?id=${deleteModal.student.id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        setDeleteModal({
+          open: false,
+          student: null,
+          step: 1,
+          confirmationInput: "",
+          deleting: false,
+          error: null,
+        });
+        fetchStudents();
+      } else {
+        setDeleteModal((prev) => ({
+          ...prev,
+          deleting: false,
+          error: data.error || "Failed to delete student account.",
+        }));
+      }
+    } catch (err) {
+      setDeleteModal((prev) => ({
+        ...prev,
+        deleting: false,
+        error: "Network error while connecting to server.",
+      }));
     }
   };
 
@@ -488,7 +633,6 @@ export default function StudentsManagement() {
                   <th className="py-3.5 px-3 whitespace-nowrap">Batch</th>
                   <th className="py-3.5 px-3 whitespace-nowrap">Payment Status</th>
                   <th className="py-3.5 px-3 whitespace-nowrap">Account Status</th>
-                  <th className="py-3.5 px-3 whitespace-nowrap">Password</th>
                   <th className="py-3.5 px-3 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
@@ -623,22 +767,7 @@ export default function StudentsManagement() {
                         </span>
                       </td>
 
-                      {/* 9. Student Password (Masked with Reset/Reissue action) */}
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-mono text-slate-400 select-none">••••••••</span>
-                          <button
-                            onClick={() => handleResetPassword(student)}
-                            className="px-2 py-0.5 rounded bg-slate-100 hover:bg-amber-50 text-slate-600 hover:text-amber-700 font-semibold text-[10px] border border-slate-200 hover:border-amber-200 transition-colors flex items-center gap-1"
-                            title="Reset / Reissue credential"
-                          >
-                            <KeyRound className="w-3 h-3" />
-                            <span>Reset</span>
-                          </button>
-                        </div>
-                      </td>
-
-                      {/* 10. Actions */}
+                      {/* Actions */}
                       <td className="py-3 px-3 text-right whitespace-nowrap space-x-1">
                         <button
                           type="button"
@@ -648,6 +777,16 @@ export default function StudentsManagement() {
                           aria-label={`Open Student Portal for ${student.full_name}`}
                         >
                           <ExternalLink className="w-4 h-4 text-[#173F7A]" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleOpenResetModal(student)}
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 transition-colors"
+                          title="Set / Reset Student Password"
+                          aria-label={`Reset password for ${student.full_name}`}
+                        >
+                          <KeyRound className="w-4 h-4" />
                         </button>
 
                         <button
@@ -674,6 +813,16 @@ export default function StudentsManagement() {
                           title={student.is_active ? "Suspend access" : "Activate access"}
                         >
                           {student.is_active ? <UserX className="w-4 h-4" /> : <UserCheck className="w-4 h-4" />}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleOpenDeleteModal(student)}
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
+                          title="Permanently Delete Student"
+                          aria-label={`Permanently Delete Student ${student.full_name}`}
+                        >
+                          <Trash2 className="w-4 h-4 text-red-500 hover:text-red-700" />
                         </button>
                       </td>
                     </tr>
@@ -1055,6 +1204,346 @@ export default function StudentsManagement() {
                 Done
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* RESET PASSWORD MODAL */}
+      {resetModal.open && resetModal.student && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-amber-500/10 text-amber-600">
+                  <KeyRound className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-[#173F7A]">
+                    Reset Student Password
+                  </h3>
+                  <p className="text-xs text-slate-500 font-mono">
+                    {resetModal.student.full_name} ({resetModal.student.student_id})
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() =>
+                  setResetModal((prev) => ({ ...prev, open: false, student: null }))
+                }
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handlePerformResetPassword} className="space-y-4 pt-4 text-xs">
+              {resetModal.error && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs">
+                  {resetModal.error}
+                </div>
+              )}
+
+              {/* Mode Selection */}
+              <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setResetModal((prev) => ({ ...prev, mode: "custom", error: null }))
+                  }
+                  className={`py-2 px-3 rounded-lg font-bold text-xs transition-all ${
+                    resetModal.mode === "custom"
+                      ? "bg-white text-[#173F7A] shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  Set Custom Password
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setResetModal((prev) => ({ ...prev, mode: "generate", error: null }))
+                  }
+                  className={`py-2 px-3 rounded-lg font-bold text-xs transition-all ${
+                    resetModal.mode === "generate"
+                      ? "bg-white text-[#173F7A] shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  Auto-Generate
+                </button>
+              </div>
+
+              {resetModal.mode === "custom" ? (
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    New Password (Min 8 characters) *
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type={resetModal.showPassword ? "text" : "password"}
+                      value={resetModal.customPassword}
+                      onChange={(e) =>
+                        setResetModal((prev) => ({
+                          ...prev,
+                          customPassword: e.target.value,
+                          error: null,
+                        }))
+                      }
+                      placeholder="Enter at least 8 characters"
+                      required
+                      className="w-full pl-9 pr-10 py-2 border rounded-xl text-xs focus:outline-none focus:border-[#173F7A]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setResetModal((prev) => ({
+                          ...prev,
+                          showPassword: !prev.showPassword,
+                        }))
+                      }
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    >
+                      {resetModal.showPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Password will be hashed with scrypt before storing. Plaintext will not be saved.
+                  </p>
+                </div>
+              ) : (
+                <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/60 text-blue-900 text-xs leading-relaxed">
+                  A high-entropy, cryptographically random temporary password will be created, hashed, and displayed once for you to provide to the student.
+                </div>
+              )}
+
+              <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setResetModal((prev) => ({ ...prev, open: false, student: null }))
+                  }
+                  className="px-4 py-2 border rounded-xl text-slate-600 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={resetModal.submitting}
+                  className="px-5 py-2 bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold rounded-xl disabled:opacity-60 transition-colors"
+                >
+                  {resetModal.submitting
+                    ? "Updating..."
+                    : resetModal.mode === "custom"
+                    ? "Set Password"
+                    : "Generate Password"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* TWO-STEP DELETE STUDENT MODAL */}
+      {deleteModal.open && deleteModal.student && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-red-200">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-red-100 text-red-600">
+                  <AlertOctagon className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-red-950">
+                    {deleteModal.step === 1
+                      ? "Delete Student Account — Step 1 of 2"
+                      : "Final Confirmation — Step 2 of 2"}
+                  </h3>
+                  <p className="text-xs text-slate-500 font-mono">
+                    {deleteModal.student.full_name} ({deleteModal.student.student_id})
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() =>
+                  setDeleteModal({
+                    open: false,
+                    student: null,
+                    step: 1,
+                    confirmationInput: "",
+                    deleting: false,
+                    error: null,
+                  })
+                }
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {deleteModal.error && (
+              <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs">
+                {deleteModal.error}
+              </div>
+            )}
+
+            {/* STEP 1: Impact Warning */}
+            {deleteModal.step === 1 ? (
+              <div className="mt-4 space-y-4 text-xs">
+                <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 space-y-2">
+                  <div className="font-bold flex items-center gap-1.5 text-amber-900">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>Review Impact Before Deletion:</span>
+                  </div>
+                  <ul className="list-disc pl-5 space-y-1 text-slate-700 text-[11px] leading-relaxed">
+                    <li>
+                      <strong>Login Access:</strong> The student will immediately lose access to the Student Portal, CBT test engine, and IITian mentorship.
+                    </li>
+                    <li>
+                      <strong>Assignments:</strong> All individual and batch resource/test assignments will be unlinked.
+                    </li>
+                    <li>
+                      <strong>Attempts:</strong> Test attempt history for this student will be permanently removed.
+                    </li>
+                    <li>
+                      <strong>Financial Audit Safety:</strong> Official payment records and coupon redemption statistics are safely preserved with an anonymous reference to protect accounting integrity.
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <span className="text-slate-400 block">Student ID:</span>
+                      <span className="font-bold font-mono text-[#173F7A]">
+                        {deleteModal.student.student_id}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block">Email:</span>
+                      <span className="font-semibold text-slate-800 truncate block">
+                        {deleteModal.student.email}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDeleteModal({
+                        open: false,
+                        student: null,
+                        step: 1,
+                        confirmationInput: "",
+                        deleting: false,
+                        error: null,
+                      })
+                    }
+                    className="px-4 py-2 border rounded-xl text-slate-600 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleProceedDeleteStep2}
+                    className="px-5 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl flex items-center gap-1.5 transition-colors"
+                  >
+                    <span>Proceed to Final Confirmation</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              /* STEP 2: Explicit Confirmation */
+              <div className="mt-4 space-y-4 text-xs">
+                <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-950 space-y-2">
+                  <p className="font-bold text-red-900">
+                    Are you absolutely certain you want to permanently delete this student?
+                  </p>
+                  <p className="text-[11px] text-red-800 leading-relaxed">
+                    This action is immediate and cannot be undone. To prevent accidental deletion, type the Student ID{" "}
+                    <strong className="font-mono bg-red-100 px-1 py-0.5 rounded text-red-900">
+                      {deleteModal.student.student_id}
+                    </strong>{" "}
+                    below to confirm:
+                  </p>
+                </div>
+
+                <div>
+                  <input
+                    type="text"
+                    value={deleteModal.confirmationInput}
+                    onChange={(e) =>
+                      setDeleteModal((prev) => ({
+                        ...prev,
+                        confirmationInput: e.target.value,
+                        error: null,
+                      }))
+                    }
+                    placeholder={`Type "${deleteModal.student.student_id}" to confirm`}
+                    className="w-full px-3 py-2 border border-red-300 rounded-xl font-mono text-xs focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-600"
+                  />
+                </div>
+
+                <div className="pt-2 flex items-center justify-between border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDeleteModal((prev) => ({ ...prev, step: 1, error: null }))
+                    }
+                    className="px-3 py-2 text-slate-500 hover:text-slate-800 text-xs"
+                  >
+                    ← Back to Step 1
+                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDeleteModal({
+                          open: false,
+                          student: null,
+                          step: 1,
+                          confirmationInput: "",
+                          deleting: false,
+                          error: null,
+                        })
+                      }
+                      className="px-4 py-2 border rounded-xl text-slate-600 hover:bg-slate-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={
+                        deleteModal.confirmationInput.trim() !==
+                          deleteModal.student.student_id || deleteModal.deleting
+                      }
+                      onClick={handleConfirmDeleteStudent}
+                      className="px-5 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-xl transition-colors shadow-sm flex items-center gap-1.5"
+                    >
+                      {deleteModal.deleting ? (
+                        <>
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                          <span>Deleting...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Permanently Delete Student</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

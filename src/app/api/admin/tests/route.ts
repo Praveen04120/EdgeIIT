@@ -272,3 +272,97 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }
+
+// DELETE: Permanent delete test (or safe archival if genuine student attempts exist)
+export async function DELETE(request: NextRequest) {
+  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
+  if (!verifyAdminSessionToken(token)) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
+  const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json({ success: false, error: "Database not configured" }, { status: 500 });
+  }
+
+  try {
+    const id = request.nextUrl.searchParams.get("id");
+    if (!id) {
+      return NextResponse.json({ success: false, error: "Missing test ID." }, { status: 400 });
+    }
+
+    const { data: test, error: fetchErr } = await supabase
+      .from("tests")
+      .select("id, title, status, is_published, folder_id")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (fetchErr || !test) {
+      return NextResponse.json({ success: false, error: "Test not found or already deleted." }, { status: 404 });
+    }
+
+    // Check student attempts
+    const { count: attemptsCount } = await supabase
+      .from("exam_attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("test_id", id);
+
+    if (attemptsCount && attemptsCount > 0) {
+      // Historical attempts exist: preserve student records, unpublish and archive
+      await supabase
+        .from("tests")
+        .update({ status: "archived", is_published: false, updated_at: new Date().toISOString() })
+        .eq("id", id);
+
+      // Remove access assignments
+      await supabase.from("test_assignments").delete().eq("test_id", id);
+
+      await supabase.from("admin_audit_logs").insert({
+        action: "ARCHIVE_TEST_SAFE_DELETION",
+        entity_type: "tests",
+        entity_id: id,
+        details: {
+          title: test.title,
+          attempts_count: attemptsCount,
+          note: "Test unassigned and archived to preserve authentic student examination results.",
+          timestamp: new Date().toISOString(),
+        },
+      });
+
+      return NextResponse.json({
+        success: true,
+        archivedInstead: true,
+        message: `Test "${test.title}" has ${attemptsCount} student attempt(s). To preserve evaluation history, it has been unassigned and permanently archived.`,
+      });
+    }
+
+    // No attempts: permanently delete mapping and test row
+    await supabase.from("test_questions").delete().eq("test_id", id);
+    await supabase.from("test_assignments").delete().eq("test_id", id);
+    const { error: delErr } = await supabase.from("tests").delete().eq("id", id);
+
+    if (delErr) {
+      return NextResponse.json({ success: false, error: delErr.message }, { status: 500 });
+    }
+
+    await supabase.from("admin_audit_logs").insert({
+      action: "DELETE_TEST",
+      entity_type: "tests",
+      entity_id: id,
+      details: {
+        title: test.title,
+        folder_id: test.folder_id,
+        timestamp: new Date().toISOString(),
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      archivedInstead: false,
+      message: `Test "${test.title}" has been permanently deleted.`,
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to delete test";
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}

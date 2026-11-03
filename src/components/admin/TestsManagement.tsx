@@ -22,6 +22,8 @@ import {
   Send,
   Eye,
   Trash2,
+  AlertTriangle,
+  AlertOctagon,
   GraduationCap,
   Users,
   Share2,
@@ -134,6 +136,25 @@ export default function TestsManagement() {
   const [selectedTestForQuestions, setSelectedTestForQuestions] = useState<TestItem | null>(null);
   const [viewQuestionsModal, setViewQuestionsModal] = useState(false);
   const [testQuestionsList, setTestQuestionsList] = useState<any[]>([]);
+
+  // Two-Step Deletion State
+  const [deleteModal, setDeleteModal] = useState<{
+    isOpen: boolean;
+    step: 1 | 2;
+    targetType: "test" | "folder";
+    id: string;
+    title: string;
+    isDeleting: boolean;
+    error: string | null;
+  }>({
+    isOpen: false,
+    step: 1,
+    targetType: "test",
+    id: "",
+    title: "",
+    isDeleting: false,
+    error: null,
+  });
 
   // Test form
   const [testForm, setTestForm] = useState({
@@ -492,6 +513,49 @@ export default function TestsManagement() {
   };
 
   // Filtered
+  
+  // Two-Step Delete Execution (Safe dependency-aware)
+  const handleExecuteDelete = async () => {
+    if (!deleteModal.id) return;
+    setDeleteModal((prev) => ({ ...prev, isDeleting: true, error: null }));
+
+    try {
+      const endpoint =
+        deleteModal.targetType === "test"
+          ? `/api/admin/tests?id=${deleteModal.id}`
+          : `/api/admin/tests/folders?id=${deleteModal.id}`;
+
+      const res = await fetch(endpoint, { method: "DELETE" });
+      const data = await res.json();
+
+      if (data.success) {
+        setSuccessMessage(data.message || "Record successfully removed.");
+        setDeleteModal({
+          isOpen: false,
+          step: 1,
+          targetType: "test",
+          id: "",
+          title: "",
+          isDeleting: false,
+          error: null,
+        });
+        fetchData();
+      } else {
+        setDeleteModal((prev) => ({
+          ...prev,
+          isDeleting: false,
+          error: data.error || "Failed to delete record.",
+        }));
+      }
+    } catch {
+      setDeleteModal((prev) => ({
+        ...prev,
+        isDeleting: false,
+        error: "Network error while connecting to server.",
+      }));
+    }
+  };
+
   const filteredTests = tests.filter((t) => {
     const matchSearch = t.title.toLowerCase().includes(searchQuery.toLowerCase());
     const matchExam = selectedExam === "all" || t.exam_type === selectedExam;
@@ -1696,64 +1760,100 @@ export default function TestsManagement() {
         </div>
       )}
 
-      {/* Modal: Test Assignment */}
-      {showAssignModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 sm:p-7 text-slate-800">
-            <h2 className="text-lg font-bold text-slate-900">Assign Test / Series</h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Unlock CBT tests for cohorts or individual students.
-            </p>
+      {/* TWO-STEP DELETION CONFIRMATION MODAL */}
+      {deleteModal.isOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 space-y-4 text-slate-800">
+            {deleteModal.step === 1 ? (
+              <>
+                <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+                  <AlertTriangle className="w-6 h-6" />
+                </div>
+                <div className="text-center space-y-1">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200">
+                    Step 1 of 2: Confirm Deletion
+                  </span>
+                  <h3 className="text-base font-bold text-slate-900 mt-2">
+                    Delete {deleteModal.targetType === "test" ? "Test" : "Test Folder"}?
+                  </h3>
+                  <div className="my-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-left">
+                    <p className="font-semibold text-slate-500">
+                      {deleteModal.targetType === "test" ? "Test Title:" : "Folder Name:"}
+                    </p>
+                    <p className="font-bold text-slate-800 text-sm mt-0.5">
+                      {deleteModal.title}
+                    </p>
+                  </div>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    {deleteModal.targetType === "test"
+                      ? "If this test has authentic student attempts, it will be safely unassigned and archived to preserve examination records. If no attempts exist, it will be permanently deleted."
+                      : "Deleting this folder will safely unlink all tests inside it. The tests themselves will not be deleted."}
+                  </p>
+                </div>
 
-            <form onSubmit={handleCreateAssignment} className="mt-4 space-y-3.5">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Target Batch *
-                </label>
-                <select
-                  required
-                  value={assignForm.batchId}
-                  onChange={(e) => setAssignForm({ ...assignForm, batchId: e.target.value })}
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
-                >
-                  {batches.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDeleteModal({ isOpen: false, step: 1, targetType: "test", id: "", title: "", isDeleting: false, error: null })
+                    }
+                    className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteModal((prev) => ({ ...prev, step: 2 }))}
+                    className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors"
+                  >
+                    Proceed to Final Confirmation
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center mx-auto">
+                  <AlertOctagon className="w-6 h-6 animate-pulse" />
+                </div>
+                <div className="text-center space-y-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 px-2.5 py-0.5 rounded-full bg-rose-50 border border-rose-200">
+                    Step 2 of 2: Final Confirmation
+                  </span>
+                  <h3 className="text-base font-bold text-slate-900 mt-2">
+                    Are you absolutely sure?
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    This operation cannot be undone. Please confirm to proceed with {deleteModal.targetType === "test" ? "test" : "folder"} deletion.
+                  </p>
+                  {deleteModal.error && (
+                    <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                      {deleteModal.error}
+                    </div>
+                  )}
+                </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Assignment Notes
-                </label>
-                <input
-                  type="text"
-                  value={assignForm.notes}
-                  onChange={(e) => setAssignForm({ ...assignForm, notes: e.target.value })}
-                  placeholder="e.g. Scheduled for Sunday 9 AM"
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => setShowAssignModal(false)}
-                  className="px-3.5 py-2 text-xs font-medium rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm disabled:opacity-50"
-                >
-                  {isSubmitting ? "Assigning..." : "Confirm Assignment"}
-                </button>
-              </div>
-            </form>
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    disabled={deleteModal.isDeleting}
+                    onClick={() =>
+                      setDeleteModal({ isOpen: false, step: 1, targetType: "test", id: "", title: "", isDeleting: false, error: null })
+                    }
+                    className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={deleteModal.isDeleting}
+                    onClick={handleExecuteDelete}
+                    className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all shadow-md shadow-rose-600/20 disabled:opacity-50"
+                  >
+                    {deleteModal.isDeleting ? "Processing..." : "Yes, Delete Record"}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

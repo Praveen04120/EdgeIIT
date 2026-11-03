@@ -219,8 +219,14 @@ export async function PUT(request: NextRequest) {
 
     // Action A: Reset password
     if (action === "reset_password") {
-      const newTemporaryPassword = generateSecureTempPassword(10);
-      const newHash = hashStudentPassword(newTemporaryPassword);
+      let finalPassword = "";
+      if (body.newPassword && typeof body.newPassword === "string" && body.newPassword.trim().length >= 8) {
+        finalPassword = body.newPassword.trim();
+      } else {
+        finalPassword = generateSecureTempPassword(10);
+      }
+
+      const newHash = hashStudentPassword(finalPassword);
 
       const { error } = await supabase
         .from("students")
@@ -235,13 +241,15 @@ export async function PUT(request: NextRequest) {
         action: "RESET_PASSWORD",
         entity_type: "students",
         entity_id: id,
-        details: { reset_timestamp: new Date().toISOString() },
+        details: { reset_timestamp: new Date().toISOString(), custom_set: Boolean(body.newPassword) },
       });
 
       return NextResponse.json({
         success: true,
-        temporaryPassword: newTemporaryPassword,
-        message: "Password reset successfully. Share this temporary password with the student.",
+        temporaryPassword: body.newPassword ? undefined : finalPassword,
+        message: body.newPassword
+          ? "Student password has been securely updated."
+          : "Temporary password generated. Share this temporary password with the student.",
       });
     }
 
@@ -334,6 +342,85 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ success: true, message: "Student record updated successfully." });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to update student";
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}
+
+// DELETE: Safe two-step student deletion with dependency handling
+export async function DELETE(request: NextRequest) {
+  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
+  if (!verifyAdminSessionToken(token)) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
+  const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json({ success: false, error: "Database not configured" }, { status: 500 });
+  }
+
+  try {
+    const id = request.nextUrl.searchParams.get("id");
+    if (!id) {
+      return NextResponse.json({ success: false, error: "Missing student ID" }, { status: 400 });
+    }
+
+    // 1. Fetch student to verify existence and gather metadata
+    const { data: student, error: fetchErr } = await supabase
+      .from("students")
+      .select("id, student_id, full_name, email, phone, target_exam, target_year")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (fetchErr || !student) {
+      return NextResponse.json({ success: false, error: "Student not found or already deleted." }, { status: 404 });
+    }
+
+    // 2. Gather dependency metrics for audit log
+    const [{ count: attemptsCount }, { count: enrollmentsCount }, { count: couponCount }] = await Promise.all([
+      supabase.from("exam_attempts").select("id", { count: "exact", head: true }).eq("student_id", id),
+      supabase.from("student_enrollments").select("id", { count: "exact", head: true }).eq("student_id", id),
+      supabase.from("coupon_redemptions").select("id", { count: "exact", head: true }).eq("student_id", id),
+    ]);
+
+    // 3. Remove access assignments
+    await Promise.all([
+      supabase.from("test_assignments").delete().eq("student_id", id),
+      supabase.from("resource_assignments").delete().eq("student_id", id),
+    ]);
+
+    // 4. Delete student record
+    // Note: Database foreign keys cascade enrollments and attempts; coupon_redemptions has ON DELETE SET NULL
+    const { error: delError } = await supabase.from("students").delete().eq("id", id);
+    if (delError) {
+      console.error("[Student Delete Error]:", delError);
+      return NextResponse.json({ success: false, error: delError.message }, { status: 500 });
+    }
+
+    // 5. Record permanent audit entry
+    await supabase.from("admin_audit_logs").insert({
+      action: "DELETE_STUDENT",
+      entity_type: "students",
+      entity_id: id,
+      details: {
+        student_id: student.student_id,
+        full_name: student.full_name,
+        email: student.email,
+        phone: student.phone,
+        target_exam: student.target_exam,
+        target_year: student.target_year,
+        historical_attempts_count: attemptsCount || 0,
+        historical_enrollments_count: enrollmentsCount || 0,
+        historical_coupon_redemptions: couponCount || 0,
+        timestamp: new Date().toISOString(),
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: `Student account ${student.full_name} (${student.student_id}) has been permanently deleted. Historical financial records and redemption audit trails remain safely preserved.`,
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to delete student";
     return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }

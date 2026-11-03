@@ -233,3 +233,44 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }
+
+export async function DELETE(request: NextRequest) {
+  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
+  if (!verifyAdminSessionToken(token)) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
+  const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json({ success: false, error: "Database not configured" }, { status: 500 });
+  }
+
+  try {
+    const id = request.nextUrl.searchParams.get("id");
+    if (!id) {
+      return NextResponse.json({ success: false, error: "Missing assignment ID." }, { status: 400 });
+    }
+
+    const { data, error } = await supabase
+      .from("test_assignments")
+      .delete()
+      .eq("id", id)
+      .select("id");
+
+    if (error || !data || data.length === 0) {
+      return NextResponse.json({ success: false, error: error?.message || "Test assignment not found." }, { status: 404 });
+    }
+
+    await supabase.from("admin_audit_logs").insert({
+      action: "DELETE_TEST_ASSIGNMENT",
+      entity_type: "test_assignments",
+      entity_id: id,
+      details: { timestamp: new Date().toISOString() },
+    });
+
+    return NextResponse.json({ success: true, message: "Test assignment deleted successfully." });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to delete test assignment";
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}

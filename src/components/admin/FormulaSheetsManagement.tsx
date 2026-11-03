@@ -17,6 +17,11 @@ import {
   Folder,
   Tag,
   Calculator,
+  Trash2,
+  AlertTriangle,
+  AlertOctagon,
+  X,
+  ArrowRight,
 } from "lucide-react";
 
 interface ResourceFolder {
@@ -85,7 +90,36 @@ export default function FormulaSheetsManagement() {
     description: "",
   });
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  // Two-Step Delete Modals State
+  const [deleteResourceModal, setDeleteResourceModal] = useState<{
+    open: boolean;
+    resource: FormulaSheetResource | null;
+    step: 1 | 2;
+    deleting: boolean;
+    error: string | null;
+  }>({
+    open: false,
+    resource: null,
+    step: 1,
+    deleting: false,
+    error: null,
+  });
+
+  const [deleteFolderModal, setDeleteFolderModal] = useState<{
+    open: boolean;
+    folder: ResourceFolder | null;
+    step: 1 | 2;
+    deleting: boolean;
+    error: string | null;
+  }>({
+    open: false,
+    folder: null,
+    step: 1,
+    deleting: false,
+    error: null,
+  });
+
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
   const fetchData = useCallback(async () => {
     setIsLoading(true);
@@ -285,7 +319,96 @@ export default function FormulaSheetsManagement() {
     }
   };
 
-  // Filtered
+  // Deletion Handlers
+  const handleOpenDeleteResourceModal = (resource: FormulaSheetResource) => {
+    setDeleteResourceModal({
+      open: true,
+      resource,
+      step: 1,
+      deleting: false,
+      error: null,
+    });
+  };
+
+  const handleConfirmDeleteResource = async () => {
+    if (!deleteResourceModal.resource) return;
+    setDeleteResourceModal((prev) => ({ ...prev, deleting: true, error: null }));
+    try {
+      const res = await fetch(`/api/admin/resources?id=${deleteResourceModal.resource.id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setSuccessMessage(`Formula sheet "${deleteResourceModal.resource.title}" deleted successfully.`);
+        setDeleteResourceModal({
+          open: false,
+          resource: null,
+          step: 1,
+          deleting: false,
+          error: null,
+        });
+        fetchData();
+      } else {
+        setDeleteResourceModal((prev) => ({
+          ...prev,
+          deleting: false,
+          error: data.error || "Failed to delete formula sheet.",
+        }));
+      }
+    } catch {
+      setDeleteResourceModal((prev) => ({
+        ...prev,
+        deleting: false,
+        error: "Network error while connecting to server.",
+      }));
+    }
+  };
+
+  const handleOpenDeleteFolderModal = (folder: ResourceFolder) => {
+    setDeleteFolderModal({
+      open: true,
+      folder,
+      step: 1,
+      deleting: false,
+      error: null,
+    });
+  };
+
+  const handleConfirmDeleteFolder = async () => {
+    if (!deleteFolderModal.folder) return;
+    setDeleteFolderModal((prev) => ({ ...prev, deleting: true, error: null }));
+    try {
+      const res = await fetch(`/api/admin/resources/folders?id=${deleteFolderModal.folder.id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setSuccessMessage(`Folder "${deleteFolderModal.folder.name}" deleted successfully.`);
+        setDeleteFolderModal({
+          open: false,
+          folder: null,
+          step: 1,
+          deleting: false,
+          error: null,
+        });
+        fetchData();
+      } else {
+        setDeleteFolderModal((prev) => ({
+          ...prev,
+          deleting: false,
+          error: data.error || "Failed to delete folder.",
+        }));
+      }
+    } catch {
+      setDeleteFolderModal((prev) => ({
+        ...prev,
+        deleting: false,
+        error: "Network error while connecting to server.",
+      }));
+    }
+  };
+
+    // Filtered
   const filteredResources = resources.filter((r) => {
     const matchesSearch =
       r.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -578,6 +701,13 @@ export default function FormulaSheetsManagement() {
                     >
                       <Archive className="w-3.5 h-3.5" />
                     </button>
+                    <button
+                      onClick={() => handleOpenDeleteResourceModal(res)}
+                      className="p-1.5 rounded-lg text-muted-foreground hover:text-red-600 hover:bg-red-500/10 transition-colors text-xs"
+                      title="Permanently Delete Formula Sheet"
+                    >
+                      <Trash2 className="w-3.5 h-3.5 text-red-500 hover:text-red-700" />
+                    </button>
                   </div>
                 </div>
               </div>
@@ -659,6 +789,14 @@ export default function FormulaSheetsManagement() {
                 >
                   <Archive className="w-3.5 h-3.5" />
                   {folder.is_active ? "Archive" : "Activate"}
+                </button>
+                <button
+                  onClick={() => handleOpenDeleteFolderModal(folder)}
+                  className="p-1.5 rounded-lg text-muted-foreground hover:text-red-600 hover:bg-red-500/10 transition-colors text-xs inline-flex items-center gap-1"
+                  title="Permanently Delete Folder"
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-red-500 hover:text-red-700" />
+                  Delete
                 </button>
               </div>
             </div>
@@ -898,6 +1036,336 @@ export default function FormulaSheetsManagement() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* TWO-STEP DELETE RESOURCE MODAL */}
+      {deleteResourceModal.open && deleteResourceModal.resource && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-red-200">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-red-100 text-red-600">
+                  <AlertOctagon className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-red-950">
+                    {deleteResourceModal.step === 1
+                      ? "Delete Formula Sheet — Step 1 of 2"
+                      : "Final Confirmation — Step 2 of 2"}
+                  </h3>
+                  <p className="text-xs text-slate-500 font-medium">
+                    {deleteResourceModal.resource.title}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() =>
+                  setDeleteResourceModal({
+                    open: false,
+                    resource: null,
+                    step: 1,
+                    deleting: false,
+                    error: null,
+                  })
+                }
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {deleteResourceModal.error && (
+              <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs">
+                {deleteResourceModal.error}
+              </div>
+            )}
+
+            {deleteResourceModal.step === 1 ? (
+              <div className="mt-4 space-y-4 text-xs">
+                <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 space-y-2">
+                  <div className="font-bold flex items-center gap-1.5 text-amber-900">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>Review Impact:</span>
+                  </div>
+                  <ul className="list-disc pl-5 space-y-1 text-slate-700 text-[11px] leading-relaxed">
+                    <li>This formula sheet study resource will be permanently removed from EdgeIIT.</li>
+                    <li>Any direct student or batch resource assignments pointing to it will be safely cleared.</li>
+                    <li>Other study materials and folders will remain unaffected.</li>
+                  </ul>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-[11px]">
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Subject / Chapter:</span>
+                    <span className="font-semibold text-slate-800">
+                      {deleteResourceModal.resource.subject} • {deleteResourceModal.resource.chapter}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Exam Category:</span>
+                    <span className="font-semibold text-slate-800 font-mono">
+                      {deleteResourceModal.resource.exam_category}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDeleteResourceModal({
+                        open: false,
+                        resource: null,
+                        step: 1,
+                        deleting: false,
+                        error: null,
+                      })
+                    }
+                    className="px-4 py-2 border rounded-xl text-slate-600 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDeleteResourceModal((prev) => ({ ...prev, step: 2, error: null }))
+                    }
+                    className="px-5 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl flex items-center gap-1.5 transition-colors"
+                  >
+                    <span>Proceed to Final Confirmation</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-4 space-y-4 text-xs">
+                <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-950 space-y-2">
+                  <p className="font-bold text-red-900">
+                    Are you sure you want to permanently delete &ldquo;{deleteResourceModal.resource.title}&rdquo;?
+                  </p>
+                  <p className="text-[11px] text-red-800 leading-relaxed">
+                    This action will permanently delete the resource metadata and unlink all active assignments. It cannot be recovered once executed.
+                  </p>
+                </div>
+
+                <div className="pt-2 flex items-center justify-between border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDeleteResourceModal((prev) => ({ ...prev, step: 1, error: null }))
+                    }
+                    className="px-3 py-2 text-slate-500 hover:text-slate-800 text-xs"
+                  >
+                    ← Back to Step 1
+                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDeleteResourceModal({
+                          open: false,
+                          resource: null,
+                          step: 1,
+                          deleting: false,
+                          error: null,
+                        })
+                      }
+                      className="px-4 py-2 border rounded-xl text-slate-600 hover:bg-slate-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deleteResourceModal.deleting}
+                      onClick={handleConfirmDeleteResource}
+                      className="px-5 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold rounded-xl transition-colors shadow-sm flex items-center gap-1.5"
+                    >
+                      {deleteResourceModal.deleting ? (
+                        <>
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                          <span>Deleting...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Confirm Permanent Deletion</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TWO-STEP DELETE FOLDER MODAL */}
+      {deleteFolderModal.open && deleteFolderModal.folder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-red-200">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-red-100 text-red-600">
+                  <AlertOctagon className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-red-950">
+                    {deleteFolderModal.step === 1
+                      ? "Delete Formula Sheet Folder — Step 1 of 2"
+                      : "Final Confirmation — Step 2 of 2"}
+                  </h3>
+                  <p className="text-xs text-slate-500 font-medium">
+                    {deleteFolderModal.folder.name}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() =>
+                  setDeleteFolderModal({
+                    open: false,
+                    folder: null,
+                    step: 1,
+                    deleting: false,
+                    error: null,
+                  })
+                }
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {deleteFolderModal.error && (
+              <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs">
+                {deleteFolderModal.error}
+              </div>
+            )}
+
+            {deleteFolderModal.step === 1 ? (
+              <div className="mt-4 space-y-4 text-xs">
+                <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 space-y-2">
+                  <div className="font-bold flex items-center gap-1.5 text-amber-900">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>Review Impact:</span>
+                  </div>
+                  <ul className="list-disc pl-5 space-y-1 text-slate-700 text-[11px] leading-relaxed">
+                    <li>
+                      <strong>Folder Removal:</strong> The folder container &ldquo;{deleteFolderModal.folder.name}&rdquo; will be deleted.
+                    </li>
+                    <li>
+                      <strong>Contained Materials:</strong> The {deleteFolderModal.folder.resource_count} formula sheet(s) inside this folder will NOT be destroyed; they will simply become unbundled (folder = Unassigned) so no materials are lost.
+                    </li>
+                    <li>
+                      <strong>Assignments:</strong> Any active cohort/student assignments explicitly linked to this folder container will be cleared.
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-[11px]">
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Contained Formula Sheets:</span>
+                    <span className="font-bold text-slate-800">
+                      {deleteFolderModal.folder.resource_count} resources
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Category:</span>
+                    <span className="font-semibold text-slate-800 font-mono">
+                      {deleteFolderModal.folder.exam_category}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDeleteFolderModal({
+                        open: false,
+                        folder: null,
+                        step: 1,
+                        deleting: false,
+                        error: null,
+                      })
+                    }
+                    className="px-4 py-2 border rounded-xl text-slate-600 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDeleteFolderModal((prev) => ({ ...prev, step: 2, error: null }))
+                    }
+                    className="px-5 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl flex items-center gap-1.5 transition-colors"
+                  >
+                    <span>Proceed to Final Confirmation</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-4 space-y-4 text-xs">
+                <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-950 space-y-2">
+                  <p className="font-bold text-red-900">
+                    Are you certain you want to permanently delete folder &ldquo;{deleteFolderModal.folder.name}&rdquo;?
+                  </p>
+                  <p className="text-[11px] text-red-800 leading-relaxed">
+                    This will delete the folder container and unassign it from all student cohorts. The contained formula sheets will remain safe and available in unbundled view.
+                  </p>
+                </div>
+
+                <div className="pt-2 flex items-center justify-between border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDeleteFolderModal((prev) => ({ ...prev, step: 1, error: null }))
+                    }
+                    className="px-3 py-2 text-slate-500 hover:text-slate-800 text-xs"
+                  >
+                    ← Back to Step 1
+                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDeleteFolderModal({
+                          open: false,
+                          folder: null,
+                          step: 1,
+                          deleting: false,
+                          error: null,
+                        })
+                      }
+                      className="px-4 py-2 border rounded-xl text-slate-600 hover:bg-slate-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deleteFolderModal.deleting}
+                      onClick={handleConfirmDeleteFolder}
+                      className="px-5 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold rounded-xl transition-colors shadow-sm flex items-center gap-1.5"
+                    >
+                      {deleteFolderModal.deleting ? (
+                        <>
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                          <span>Deleting...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Confirm Permanent Deletion</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

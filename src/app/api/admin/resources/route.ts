@@ -201,3 +201,56 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }
+
+export async function DELETE(request: NextRequest) {
+  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
+  if (!verifyAdminSessionToken(token)) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
+  const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json({ success: false, error: "Database not configured" }, { status: 500 });
+  }
+
+  try {
+    const id = request.nextUrl.searchParams.get("id");
+    if (!id) {
+      return NextResponse.json({ success: false, error: "Missing resource ID" }, { status: 400 });
+    }
+
+    const { data: resource, error: fetchErr } = await supabase
+      .from("study_resources")
+      .select("id, title, resource_type")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (fetchErr || !resource) {
+      return NextResponse.json({ success: false, error: "Study resource not found or already deleted." }, { status: 404 });
+    }
+
+    // 1. Remove assignments for this resource
+    await supabase.from("resource_assignments").delete().eq("resource_id", id);
+
+    // 2. Delete resource
+    const { error: delErr } = await supabase.from("study_resources").delete().eq("id", id);
+    if (delErr) {
+      return NextResponse.json({ success: false, error: delErr.message }, { status: 500 });
+    }
+
+    await supabase.from("admin_audit_logs").insert({
+      action: "DELETE_STUDY_RESOURCE",
+      entity_type: "study_resources",
+      entity_id: id,
+      details: { title: resource.title, resource_type: resource.resource_type, timestamp: new Date().toISOString() },
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: `${resource.resource_type === "MIND_MAP" ? "Mind Map" : "Formula Sheet"} "${resource.title}" deleted successfully.`,
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to delete resource";
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}

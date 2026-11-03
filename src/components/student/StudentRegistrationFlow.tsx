@@ -9,10 +9,13 @@ import {
   Copy,
   Check,
   ArrowRight,
+  ArrowLeft,
   User,
   Phone,
   Mail,
   Lock,
+  Eye,
+  EyeOff,
   Loader2,
   AlertCircle,
   Sparkles,
@@ -31,14 +34,24 @@ export default function StudentRegistrationFlow({
   const [verifyingError, setVerifyingError] = useState<string | null>(null);
   const [tokenData, setTokenData] = useState<any>(null);
 
-  // Form states
+  // Wizard Step: 1 = Student Details, 2 = Set Password, 3 = Confirmation
+  const [currentStep, setCurrentStep] = useState<1 | 2>(1);
+
+  // Form states - Step 1: Details
   const [fullName, setFullName] = useState("");
   const [mobileNumber, setMobileNumber] = useState("");
   const [email, setEmail] = useState("");
+
+  // Form states - Step 2: Password Creation
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Issued credentials state (confirmation screen)
+  // Issued credentials state (Step 3: Confirmation screen)
   const [issuedCredentials, setIssuedCredentials] = useState<{
     studentId: string;
     temporaryPassword?: string;
@@ -102,7 +115,6 @@ export default function StudentRegistrationFlow({
       setCopiedKey(key);
       setTimeout(() => setCopiedKey(null), 2000);
     } catch {
-      // Fallback
       const el = document.createElement("textarea");
       el.value = text;
       document.body.appendChild(el);
@@ -114,8 +126,8 @@ export default function StudentRegistrationFlow({
     }
   };
 
-  // Submit registration form
-  const handleSubmit = async (e: React.FormEvent) => {
+  // Step 1 Validation -> Proceed to Step 2
+  const handleProceedToPassword = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
@@ -131,6 +143,30 @@ export default function StudentRegistrationFlow({
       return;
     }
 
+    if (email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())) {
+      setFormError("Please enter a valid email address.");
+      return;
+    }
+
+    setCurrentStep(2);
+  };
+
+  // Step 2 Submission -> Register Student & Hash Password
+  const handleSubmitFinal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+
+    if (password.length < 8) {
+      setFormError("Your password must be at least 8 characters long.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setFormError("Passwords do not match. Please verify and retype.");
+      return;
+    }
+
+    const cleanPhone = mobileNumber.replace(/\D/g, "");
     setIsSubmitting(true);
 
     try {
@@ -142,6 +178,7 @@ export default function StudentRegistrationFlow({
           fullName: fullName.trim(),
           phone: cleanPhone,
           email: email.trim() || undefined,
+          preferredPassword: password.trim(),
         }),
       });
 
@@ -150,7 +187,7 @@ export default function StudentRegistrationFlow({
       if (res.ok && data.success) {
         setIssuedCredentials({
           studentId: data.studentId,
-          temporaryPassword: data.temporaryPassword,
+          temporaryPassword: data.temporaryPassword, // Only present if server generated
           fullName: data.fullName,
           courseName: data.courseName || tokenData?.courseName || "EdgeIIT Prep",
           batchName: data.batchName || tokenData?.batchName || "Standard Cohort",
@@ -209,7 +246,7 @@ export default function StudentRegistrationFlow({
     );
   }
 
-  // View C: Confirmation Screen (Student ID and Password issued)
+  // View C: STEP 3 - Confirmation Screen (Student ID & Password Confirmed)
   if (issuedCredentials) {
     return (
       <div className="min-h-screen bg-gradient-to-b from-[#FFFDF9] via-[#F1E4D2]/40 to-[#FFFDF9] flex flex-col items-center justify-center p-4 sm:p-6 text-[#202124]">
@@ -226,18 +263,18 @@ export default function StudentRegistrationFlow({
               Welcome to EdgeIIT, {issuedCredentials.fullName}!
             </h1>
             <p className="text-xs text-white/85 mt-1 max-w-sm mx-auto">
-              Your enrollment for <span className="font-semibold text-white">{issuedCredentials.courseName}</span> has been verified and your credentials are now active.
+              Your enrollment for <span className="font-semibold text-white">{issuedCredentials.courseName}</span> has been confirmed.
             </p>
           </div>
 
           {/* Credentials Card */}
           <div className="p-6 sm:p-8 space-y-6">
-            <div className="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4 text-xs text-amber-900 flex items-start gap-3">
-              <Sparkles className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-xs text-emerald-950 flex items-start gap-3">
+              <ShieldCheck className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
               <div className="space-y-1">
-                <span className="font-bold block">Important Security Notice:</span>
-                <p className="leading-relaxed">
-                  Please copy and securely record your Student ID and temporary password below. You will use these credentials whenever you sign in to access your CBT mock test series and IITian mentorship.
+                <span className="font-bold block">Password Encrypted & Saved:</span>
+                <p className="leading-relaxed text-emerald-800">
+                  Your password has been set and securely encrypted. You will use your assigned Student ID and this password to sign in.
                 </p>
               </div>
             </div>
@@ -247,16 +284,16 @@ export default function StudentRegistrationFlow({
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
-                    Student ID
+                    Your Assigned Student ID
                   </span>
-                  <span className="text-lg font-mono font-extrabold text-[#173F7A]">
+                  <span className="text-xl font-mono font-extrabold text-[#173F7A] select-text">
                     {issuedCredentials.studentId}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => copyToClipboard(issuedCredentials.studentId, "student_id")}
-                  className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200 shadow-xs flex items-center gap-1.5 transition-all"
+                  className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200 shadow-xs flex items-center gap-1.5 transition-all"
                 >
                   {copiedKey === "student_id" ? (
                     <>
@@ -272,14 +309,14 @@ export default function StudentRegistrationFlow({
                 </button>
               </div>
 
-              {/* Temporary Password (if generated) */}
+              {/* Temporary Password fallback (if auto-generated without custom input) */}
               {issuedCredentials.temporaryPassword && (
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
                       Generated Password
                     </span>
-                    <span className="text-lg font-mono font-extrabold text-slate-900">
+                    <span className="text-lg font-mono font-extrabold text-slate-900 select-text">
                       {issuedCredentials.temporaryPassword}
                     </span>
                   </div>
@@ -298,7 +335,7 @@ export default function StudentRegistrationFlow({
                     ) : (
                       <>
                         <Copy className="w-3.5 h-3.5" />
-                        <span>Copy Password</span>
+                        <span>Copy</span>
                       </>
                     )}
                   </button>
@@ -311,7 +348,7 @@ export default function StudentRegistrationFlow({
               onClick={() => onRegistrationComplete(issuedCredentials)}
               className="w-full py-3.5 px-6 rounded-2xl bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] font-bold text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2 transition-all active:scale-98"
             >
-              <span>Continue to Student Portal</span>
+              <span>Enter Student Portal</span>
               <ArrowRight className="w-4 h-4 text-[#E5CBA9]" />
             </button>
           </div>
@@ -320,7 +357,7 @@ export default function StudentRegistrationFlow({
     );
   }
 
-  // View D: Registration Form
+  // View D: Multi-Step Registration Form (Step 1: Details, Step 2: Password Creation)
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#FFFDF9] via-[#F1E4D2]/40 to-[#FFFDF9] flex flex-col justify-between p-4 sm:p-6 text-[#202124]">
       {/* Top Bar */}
@@ -358,16 +395,48 @@ export default function StudentRegistrationFlow({
               />
             </div>
             <span className="text-[10px] font-bold uppercase tracking-widest text-[#E5CBA9] block">
-              Official Student Registration
+              Step {currentStep} of 2 — {currentStep === 1 ? "Student Details" : "Set Your Password"}
             </span>
-            <h1 className="text-xl font-bold font-display mt-0.5 text-white !text-white">Complete Your Enrollment</h1>
+            <h1 className="text-xl font-bold font-display mt-0.5 text-white !text-white">
+              {currentStep === 1 ? "Complete Your Enrollment" : "Create Account Password"}
+            </h1>
             <p className="text-xs text-white/80 mt-1 max-w-xs mx-auto">
-              Please enter your details to generate your official Student ID and portal credentials.
+              {currentStep === 1
+                ? "Please enter your verified details to assign your official Student ID."
+                : "Choose your preferred password to access CBT mock tests and mentorship."}
             </p>
           </div>
 
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="p-6 sm:p-7 space-y-4">
+          {/* Stepper Progress Bar */}
+          <div className="grid grid-cols-2 bg-slate-100 border-b border-slate-200 text-[11px] font-bold">
+            <div
+              className={`py-2.5 text-center flex items-center justify-center gap-1.5 transition-all ${
+                currentStep === 1
+                  ? "bg-[#173F7A] text-white"
+                  : "bg-emerald-50 text-emerald-800"
+              }`}
+            >
+              <span className="w-4 h-4 rounded-full bg-white/20 flex items-center justify-center text-[10px]">
+                1
+              </span>
+              <span>Student Details</span>
+            </div>
+            <div
+              className={`py-2.5 text-center flex items-center justify-center gap-1.5 transition-all ${
+                currentStep === 2
+                  ? "bg-[#173F7A] text-white"
+                  : "bg-slate-100 text-slate-400"
+              }`}
+            >
+              <span className="w-4 h-4 rounded-full bg-white/20 flex items-center justify-center text-[10px]">
+                2
+              </span>
+              <span>Create Password</span>
+            </div>
+          </div>
+
+          {/* Form Content */}
+          <div className="p-6 sm:p-7 space-y-4">
             {/* Course Summary Banner */}
             <div className="p-3 rounded-2xl bg-[#F1E4D2]/50 border border-[#315C96]/20 flex items-center justify-between text-xs">
               <div>
@@ -395,98 +464,247 @@ export default function StudentRegistrationFlow({
               </div>
             )}
 
-            {/* Full Name */}
-            <div>
-              <label
-                htmlFor="reg-full-name"
-                className="block text-xs font-bold text-slate-700 mb-1"
-              >
-                Student Full Name <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
-                <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  id="reg-full-name"
-                  type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g. Aarav Sharma"
-                  className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] transition-all font-medium"
-                />
-              </div>
-            </div>
-
-            {/* Mobile Number */}
-            <div>
-              <label
-                htmlFor="reg-mobile"
-                className="block text-xs font-bold text-slate-700 mb-1"
-              >
-                Student Mobile Number <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
-                <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center gap-1 text-slate-500 text-xs font-bold">
-                  <span>+91</span>
+            {/* STEP 1: Student Details */}
+            {currentStep === 1 ? (
+              <form onSubmit={handleProceedToPassword} className="space-y-4">
+                {/* Full Name */}
+                <div>
+                  <label
+                    htmlFor="reg-full-name"
+                    className="block text-xs font-bold text-slate-700 mb-1"
+                  >
+                    Student Full Name <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      id="reg-full-name"
+                      type="text"
+                      required
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder="e.g. Aarav Sharma"
+                      className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] transition-all font-medium"
+                    />
+                  </div>
                 </div>
-                <input
-                  id="reg-mobile"
-                  type="tel"
-                  required
-                  maxLength={10}
-                  value={mobileNumber}
-                  onChange={(e) => setMobileNumber(e.target.value.replace(/\D/g, ""))}
-                  placeholder="9876543210"
-                  className="w-full pl-12 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] transition-all font-mono font-medium"
-                />
-              </div>
-              <span className="text-[10px] text-slate-400 mt-1 block">
-                Required for batch notifications & CBT performance SMS updates.
-              </span>
-            </div>
 
-            {/* Email (Optional) */}
-            <div>
-              <label
-                htmlFor="reg-email"
-                className="block text-xs font-bold text-slate-700 mb-1"
-              >
-                Email Address <span className="text-slate-400 font-normal">(Optional)</span>
-              </label>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  id="reg-email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="student@example.com"
-                  className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] transition-all font-medium"
-                />
-              </div>
-            </div>
+                {/* Mobile Number */}
+                <div>
+                  <label
+                    htmlFor="reg-mobile"
+                    className="block text-xs font-bold text-slate-700 mb-1"
+                  >
+                    Student Mobile Number <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center gap-1 text-slate-500 text-xs font-bold">
+                      <span>+91</span>
+                    </div>
+                    <input
+                      id="reg-mobile"
+                      type="tel"
+                      required
+                      maxLength={10}
+                      value={mobileNumber}
+                      onChange={(e) => setMobileNumber(e.target.value.replace(/\D/g, ""))}
+                      placeholder="9876543210"
+                      className="w-full pl-12 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] transition-all font-mono font-medium"
+                    />
+                  </div>
+                  <span className="text-[10px] text-slate-400 mt-1 block">
+                    Required for CBT performance notifications & batch updates.
+                  </span>
+                </div>
 
-            {/* Submit Button */}
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full py-3 px-4 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] font-bold text-xs sm:text-sm transition-all shadow-md active:scale-98 flex items-center justify-center gap-2 disabled:opacity-60"
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin text-[#E5CBA9]" />
-                    <span>Generating Student Credentials...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Generate Student ID & Credentials</span>
+                {/* Email (Optional) */}
+                <div>
+                  <label
+                    htmlFor="reg-email"
+                    className="block text-xs font-bold text-slate-700 mb-1"
+                  >
+                    Email Address <span className="text-slate-400 font-normal">(Optional)</span>
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      id="reg-email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="student@example.com"
+                      className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] transition-all font-medium"
+                    />
+                  </div>
+                </div>
+
+                {/* Continue to Step 2 Button */}
+                <div className="pt-2">
+                  <button
+                    type="submit"
+                    className="w-full py-3 px-4 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] font-bold text-xs sm:text-sm transition-all shadow-md active:scale-98 flex items-center justify-center gap-2"
+                  >
+                    <span>Continue to Set Password</span>
                     <ArrowRight className="w-4 h-4 text-[#E5CBA9]" />
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
+                  </button>
+                </div>
+              </form>
+            ) : (
+              /* STEP 2: Password Creation & Student ID Display */
+              <form onSubmit={handleSubmitFinal} className="space-y-4">
+                {/* Assigned Student ID Banner */}
+                <div className="p-3.5 rounded-2xl bg-blue-50/80 border border-blue-200 flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#173F7A] block">
+                      Assigned Student ID
+                    </span>
+                    <span className="text-base font-mono font-extrabold text-[#173F7A]">
+                      {tokenData?.previewStudentId || "EDGE-2026-PENDING"}
+                    </span>
+                  </div>
+                  <div className="text-right text-[11px] text-slate-600">
+                    <span className="font-semibold block">{fullName}</span>
+                    <span className="font-mono text-slate-500">+91 {mobileNumber}</span>
+                  </div>
+                </div>
+
+                {/* Preferred Password */}
+                <div>
+                  <label
+                    htmlFor="reg-password"
+                    className="block text-xs font-bold text-slate-700 mb-1"
+                  >
+                    Enter Your Preferred Password <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      id="reg-password"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Minimum 8 characters"
+                      className="w-full pl-10 pr-10 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] transition-all font-medium"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Confirm Password */}
+                <div>
+                  <label
+                    htmlFor="reg-confirm-password"
+                    className="block text-xs font-bold text-slate-700 mb-1"
+                  >
+                    Confirm Your Password <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      id="reg-confirm-password"
+                      type={showConfirmPassword ? "text" : "password"}
+                      required
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Retype password exactly"
+                      className="w-full pl-10 pr-10 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] transition-all font-medium"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    >
+                      {showConfirmPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Password Requirements Checklist */}
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    {password.length >= 8 ? (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    ) : (
+                      <span className="w-3.5 h-3.5 rounded-full border border-slate-300 block" />
+                    )}
+                    <span
+                      className={
+                        password.length >= 8
+                          ? "text-emerald-700 font-semibold"
+                          : "text-slate-500"
+                      }
+                    >
+                      At least 8 characters long
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {password && confirmPassword && password === confirmPassword ? (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    ) : (
+                      <span className="w-3.5 h-3.5 rounded-full border border-slate-300 block" />
+                    )}
+                    <span
+                      className={
+                        password && confirmPassword && password === confirmPassword
+                          ? "text-emerald-700 font-semibold"
+                          : "text-slate-500"
+                      }
+                    >
+                      Passwords match
+                    </span>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="pt-2 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCurrentStep(1);
+                      setFormError(null);
+                    }}
+                    className="py-3 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-bold transition-all flex items-center gap-1"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Back</span>
+                  </button>
+
+                  <button
+                    type="submit"
+                    disabled={
+                      isSubmitting ||
+                      password.length < 8 ||
+                      password !== confirmPassword
+                    }
+                    className="flex-1 py-3 px-4 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] disabled:opacity-50 disabled:cursor-not-allowed text-[#FFFDF9] font-bold text-xs sm:text-sm transition-all shadow-md active:scale-98 flex items-center justify-center gap-2"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin text-[#E5CBA9]" />
+                        <span>Creating Account...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Save Password & Complete</span>
+                        <ArrowRight className="w-4 h-4 text-[#E5CBA9]" />
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
         </div>
       </div>
 

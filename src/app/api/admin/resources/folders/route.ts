@@ -145,3 +145,59 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }
+
+export async function DELETE(request: NextRequest) {
+  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
+  if (!verifyAdminSessionToken(token)) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
+  const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json({ success: false, error: "Database not configured" }, { status: 500 });
+  }
+
+  try {
+    const id = request.nextUrl.searchParams.get("id");
+    if (!id) {
+      return NextResponse.json({ success: false, error: "Missing folder ID" }, { status: 400 });
+    }
+
+    const { data: folder, error: fetchErr } = await supabase
+      .from("resource_folders")
+      .select("id, name")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (fetchErr || !folder) {
+      return NextResponse.json({ success: false, error: "Resource folder not found or already deleted." }, { status: 404 });
+    }
+
+    // 1. Unlink resources from this folder so they are preserved
+    await supabase.from("study_resources").update({ folder_id: null }).eq("folder_id", id);
+
+    // 2. Remove folder assignments
+    await supabase.from("resource_assignments").delete().eq("folder_id", id);
+
+    // 3. Delete folder
+    const { error: delErr } = await supabase.from("resource_folders").delete().eq("id", id);
+    if (delErr) {
+      return NextResponse.json({ success: false, error: delErr.message }, { status: 500 });
+    }
+
+    await supabase.from("admin_audit_logs").insert({
+      action: "DELETE_RESOURCE_FOLDER",
+      entity_type: "resource_folders",
+      entity_id: id,
+      details: { name: folder.name, timestamp: new Date().toISOString() },
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: `Resource folder "${folder.name}" deleted successfully. Resources inside have been unlinked safely.`,
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to delete folder";
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}

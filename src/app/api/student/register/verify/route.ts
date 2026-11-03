@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   verifyRegistrationToken,
   createStudentSessionToken,
+  generateUniqueStudentId,
   STUDENT_COOKIE_NAME,
   STUDENT_SESSION_MAX_AGE_SECONDS,
 } from "@/lib/studentAuth";
@@ -59,10 +60,13 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  const previewStudentId = alreadyRegistered ? existingStudentId : await generateUniqueStudentId();
+
   const response = NextResponse.json({
     success: true,
     alreadyRegistered,
     existingStudentId: existingStudentId || undefined,
+    previewStudentId,
     studentName: existingStudentName || undefined,
     courseName: payload.courseName,
     batchName: payload.batchName,
