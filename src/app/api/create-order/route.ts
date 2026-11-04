@@ -80,10 +80,14 @@ export async function POST(request: NextRequest) {
       const validation = await validateCoupon(couponCode, programIdentifier);
 
       if (!validation.valid) {
+        // Diagnostic reason securely recorded in server-side logs for Super Admin & debugging
+        console.log(
+          `[Create Order Referral Diagnostic] Code: '${couponCode}', Program: '${programIdentifier}', Internal Reason: '${validation.error}'`
+        );
         return NextResponse.json(
           {
             success: false,
-            error: validation.error || "The entered coupon code is invalid or not applicable.",
+            error: "Invalid referral code.",
           },
           { status: 400 }
         );

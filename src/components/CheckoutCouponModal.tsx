@@ -80,11 +80,11 @@ export default function CheckoutCouponModal({
         setCouponInput(data.coupon.code);
         setValidationError(null);
       } else {
-        setValidationError(data.error || "The coupon code entered is invalid or not applicable.");
+        setValidationError(data.error || "Invalid referral code.");
         setAppliedCoupon(null);
       }
     } catch {
-      setValidationError("Temporary network error validating coupon. Please try again.");
+      setValidationError("Invalid referral code.");
       setAppliedCoupon(null);
     } finally {
       setIsValidating(false);

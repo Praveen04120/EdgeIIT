@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
+import ScoreGradeLogo from "@/components/ScoreGradeLogo";
 import {
   Users,
   CheckCircle2,
@@ -290,15 +291,8 @@ export default function ReferralPortalPage() {
   if (isAuthenticated === null) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 text-slate-800 p-6">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-2xl bg-[#102A54] text-white flex items-center justify-center font-black text-xl shadow-md">
-            E
-          </div>
-          <div>
-            <span className="font-extrabold text-2xl tracking-tight text-[#102A54]">
-              Edge<span className="text-[#D4AF37]">IIT</span>
-            </span>
-          </div>
+        <div className="mb-4">
+          <ScoreGradeLogo variant="header" />
         </div>
         <div className="flex items-center gap-2 text-sm text-slate-500 font-semibold">
           <RefreshCw className="w-4 h-4 animate-spin text-[#173F7A]" />
@@ -315,14 +309,9 @@ export default function ReferralPortalPage() {
     return (
       <div className="min-h-screen flex flex-col justify-between bg-gradient-to-b from-slate-100 via-slate-50 to-slate-100 text-slate-800">
         {/* Top Minimal EdgeIIT Bar */}
-        <header className="w-full max-w-7xl mx-auto p-6 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#102A54] to-[#1E4D8F] text-white flex items-center justify-center font-black text-lg shadow-md group-hover:scale-105 transition-transform">
-              E
-            </div>
-            <span className="font-extrabold text-xl tracking-tight text-[#102A54]">
-              Edge<span className="text-[#D4AF37]">IIT</span>
-            </span>
+        <header className="w-full max-w-7xl mx-auto p-4 sm:p-6 flex items-center justify-between">
+          <Link href="/" className="flex items-center group py-1" title="EdgeIIT Home">
+            <ScoreGradeLogo variant="header" />
           </Link>
 
           <Link
@@ -342,10 +331,16 @@ export default function ReferralPortalPage() {
               <div className="w-12 h-12 rounded-2xl bg-white/10 text-white border border-white/20 mx-auto flex items-center justify-center mb-3 shadow-inner">
                 <Building2 className="w-6 h-6 text-amber-300" />
               </div>
-              <h1 className="text-xl font-black tracking-tight">
+              <h1
+                className="text-xl font-black tracking-tight text-white !text-white"
+                style={{ color: "#FFFFFF" }}
+              >
                 Coaching Centre Referral Portal
               </h1>
-              <p className="text-xs text-white/80 mt-1 max-w-xs mx-auto leading-relaxed">
+              <p
+                className="text-xs text-white/90 !text-white/90 mt-1.5 max-w-xs mx-auto leading-relaxed"
+                style={{ color: "rgba(255, 255, 255, 0.9)" }}
+              >
                 Track your registrations, student enrollments and referral performance.
               </p>
             </div>
@@ -454,14 +449,11 @@ export default function ReferralPortalPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           {/* Brand & Partner Identity */}
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#102A54] to-[#1E4D8F] text-white flex items-center justify-center font-black text-xl shadow-md">
-              E
-            </div>
-            <div>
+            <Link href="/coupon" className="flex items-center py-1 shrink-0" title="EdgeIIT Referral Portal">
+              <ScoreGradeLogo variant="header" />
+            </Link>
+            <div className="border-l border-slate-200 pl-3">
               <div className="flex items-center gap-2">
-                <span className="font-extrabold text-lg tracking-tight text-[#102A54]">
-                  Edge<span className="text-[#D4AF37]">IIT</span>
-                </span>
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#173F7A]/10 text-[#173F7A] border border-[#173F7A]/20">
                   Referral Partner
                 </span>
@@ -478,7 +470,7 @@ export default function ReferralPortalPage() {
                 {activePartnerName && (
                   <>
                     <span className="text-slate-300">•</span>
-                    <span className="font-semibold text-slate-700 truncate max-w-[200px]" title={activePartnerName}>
+                    <span className="font-semibold text-slate-700 truncate max-w-[180px] sm:max-w-[240px]" title={activePartnerName}>
                       {activePartnerName}
                     </span>
                   </>
@@ -534,11 +526,17 @@ export default function ReferralPortalPage() {
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <Building2 className="w-5 h-5 text-amber-300" />
-              <h2 className="text-lg font-black tracking-tight">
+              <h2
+                className="text-lg font-black tracking-tight text-white !text-white"
+                style={{ color: "#FFFFFF" }}
+              >
                 {activePartnerName ? `${activePartnerName} — Referral Dashboard` : "Coaching Centre Referral Dashboard"}
               </h2>
             </div>
-            <p className="text-xs text-white/80 max-w-xl">
+            <p
+              className="text-xs text-white/90 !text-white/90 max-w-xl"
+              style={{ color: "rgba(255, 255, 255, 0.9)" }}
+            >
               Authentic real-time metrics for students registered through referral code{" "}
               <span className="font-mono font-bold text-amber-300">{activePartnerCode}</span>.
             </p>
@@ -998,7 +996,12 @@ export default function ReferralPortalPage() {
                 <span className="text-[10px] font-bold text-amber-300 uppercase tracking-wider">
                   Referral Student Profile
                 </span>
-                <h3 className="text-base font-black tracking-tight">{selectedStudent.studentName}</h3>
+                <h3
+                  className="text-base font-black tracking-tight text-white !text-white"
+                  style={{ color: "#FFFFFF" }}
+                >
+                  {selectedStudent.studentName}
+                </h3>
               </div>
               <button
                 onClick={() => setSelectedStudent(null)}
@@ -1126,3 +1129,4 @@ export default function ReferralPortalPage() {
     </div>
   );
 }
+

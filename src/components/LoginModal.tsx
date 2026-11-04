@@ -216,7 +216,7 @@ export default function LoginModal({
               Need help or have questions about your batch?
             </p>
             <p className="text-xs font-medium text-[#173F7A]">
-              Call <a href={CONTACT_PHONE_TEL} className="underline hover:text-[#315C96]">{CONTACT_PHONE}</a> or email <a href={`mailto:${CONTACT_EMAIL}`} className="underline hover:text-[#315C96]">{CONTACT_EMAIL}</a>
+              Call <a href={`tel:${CONTACT_PHONE_TEL}`} className="underline hover:text-[#315C96]">{CONTACT_PHONE}</a> or email <a href={`mailto:${CONTACT_EMAIL}`} className="underline hover:text-[#315C96]">{CONTACT_EMAIL}</a>
             </p>
           </div>
         </div>

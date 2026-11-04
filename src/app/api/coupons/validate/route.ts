@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
 
     if (!code) {
       return NextResponse.json(
-        { success: false, valid: false, error: "Please enter a coupon code." },
+        { success: false, valid: false, error: "Invalid referral code." },
         { status: 400 }
       );
     }
@@ -36,11 +36,16 @@ export async function POST(request: NextRequest) {
     const result = await validateCoupon(code, programId);
 
     if (!result.valid) {
+      // Diagnostic reason securely recorded in server-side logs for Super Admin & debugging
+      console.log(
+        `[Referral Validation Diagnostic] Code: '${code}', Program: '${programId}', Internal Reason: '${result.error}'`
+      );
+      // Standardized student-facing response: strictly never reveals internal reason
       return NextResponse.json(
         {
           success: false,
           valid: false,
-          error: result.error || "Coupon could not be applied.",
+          error: "Invalid referral code.",
           originalPrice: result.originalPrice,
           finalPrice: result.originalPrice,
         },
@@ -67,9 +72,9 @@ export async function POST(request: NextRequest) {
       { status: 200 }
     );
   } catch (error: any) {
-    console.error("[Coupon Validation API Error]:", error);
+    console.error("[Coupon Validation API Diagnostic Error]:", error);
     return NextResponse.json(
-      { success: false, valid: false, error: "Temporary error validating coupon. Please try again." },
+      { success: false, valid: false, error: "Invalid referral code." },
       { status: 500 }
     );
   }

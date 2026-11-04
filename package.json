@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "tsx src/tests/razorpay.test.ts && tsx src/tests/api_routes.test.ts && tsx src/tests/enrollment_workflow.test.ts && tsx src/tests/coupons_system.test.ts && tsx src/tests/purchase_isolation.test.ts && tsx src/tests/test_management_redesign.test.ts && tsx src/tests/seo_audit.test.ts && tsx src/tests/admin_improvements.test.ts && tsx src/tests/referral_portal.test.ts"
+    "test": "tsx src/tests/razorpay.test.ts && tsx src/tests/api_routes.test.ts && tsx src/tests/enrollment_workflow.test.ts && tsx src/tests/coupons_system.test.ts && tsx src/tests/purchase_isolation.test.ts && tsx src/tests/test_management_redesign.test.ts && tsx src/tests/seo_audit.test.ts && tsx src/tests/admin_improvements.test.ts && tsx src/tests/referral_portal.test.ts && tsx src/tests/targeted_fixes.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",
