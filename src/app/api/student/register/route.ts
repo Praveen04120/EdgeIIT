@@ -12,6 +12,7 @@ import {
   verifyRegistrationToken,
 } from "@/lib/studentAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
+import { syncStudentWithCouponRedemption } from "@/lib/coupons";
 
 export async function POST(request: NextRequest) {
   try {
@@ -249,6 +250,19 @@ export async function POST(request: NextRequest) {
         timestamp: new Date().toISOString(),
       },
     });
+
+    // 8.1 Sync Student ID with Coupon Redemption if payment was discounted by coupon
+    if (payload.paymentId) {
+      await syncStudentWithCouponRedemption({
+        paymentId: payload.paymentId,
+        studentId: studentId,
+        studentName: fullName,
+        studentEmail: finalEmail,
+        studentPhone: cleanPhone,
+      }).catch((syncErr) => {
+        console.warn("[Coupon Redemption Student Sync Warning]:", syncErr);
+      });
+    }
 
     // 9. Establish Authenticated Student Session for the newly created student
     const sessionToken = createStudentSessionToken({

@@ -1,6 +1,8 @@
 import { getSupabaseServerClient } from "./supabaseServer";
 import { COURSE_PRICE_INR, resolveCourseCatalogItem, CourseCatalogItem } from "./razorpay";
 import { SupabaseClient } from "@supabase/supabase-js";
+import crypto from "crypto";
+import { NextRequest } from "next/server";
 
 export interface Coupon {
   id: string;
@@ -15,6 +17,11 @@ export interface Coupon {
   description?: string | null;
   created_at: string;
   updated_at: string;
+  // Referral Portal Extension Fields
+  referral_portal_enabled?: boolean;
+  referral_password_hash?: string | null;
+  partner_name?: string | null;
+  referral_status?: "CONFIGURED" | "DISABLED" | "NOT_CONFIGURED";
 }
 
 export interface CouponRedemption {
@@ -24,6 +31,7 @@ export interface CouponRedemption {
   student_id: string | null;
   student_name?: string | null;
   student_email?: string | null;
+  student_phone?: string | null;
   batch_id: string;
   batch_name?: string | null;
   razorpay_order_id: string;
@@ -84,6 +92,194 @@ export function calculateDiscount(
 }
 
 /**
+ * Hashes a referral portal password securely using Node.js crypto.scryptSync
+ */
+export function hashReferralPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derivedKey = crypto.scryptSync(password, salt, 64);
+  return `${salt}:${derivedKey.toString("hex")}`;
+}
+
+/**
+ * Verifies a candidate password against the stored salt:hash using crypto.timingSafeEqual
+ */
+export function verifyReferralPassword(candidate: string, storedHash?: string | null): boolean {
+  if (!storedHash || typeof storedHash !== "string" || !candidate) {
+    return false;
+  }
+  try {
+    const [salt, key] = storedHash.split(":");
+    if (!salt || !key) return false;
+    const keyBuffer = Buffer.from(key, "hex");
+    const derivedBuffer = crypto.scryptSync(candidate, salt, 64);
+    if (keyBuffer.length !== derivedBuffer.length) return false;
+    return crypto.timingSafeEqual(keyBuffer, derivedBuffer);
+  } catch {
+    return false;
+  }
+}
+
+export const REFERRAL_COOKIE_NAME = "edgeiit_referral_session";
+export const REFERRAL_SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
+
+export interface ReferralSessionPayload {
+  role: "referral_partner";
+  couponId: string;
+  couponCode: string;
+  partnerName?: string | null;
+  iat: number;
+  exp: number;
+  nonce?: string;
+}
+
+export function createReferralSessionToken(data: {
+  couponId: string;
+  couponCode: string;
+  partnerName?: string | null;
+}): string {
+  const secret = process.env.STUDENT_SESSION_SECRET || process.env.ADMIN_SESSION_SECRET || "edgeiit_referral_secret_fallback_key";
+  const now = Math.floor(Date.now() / 1000);
+  const payload: ReferralSessionPayload = {
+    role: "referral_partner",
+    couponId: data.couponId,
+    couponCode: data.couponCode.trim().toUpperCase(),
+    partnerName: data.partnerName || null,
+    iat: now,
+    exp: now + REFERRAL_SESSION_MAX_AGE_SECONDS,
+    nonce: crypto.randomBytes(8).toString("hex"),
+  };
+  const payloadJson = JSON.stringify(payload);
+  const payloadB64 = Buffer.from(payloadJson).toString("base64url");
+  const signature = crypto.createHmac("sha256", secret).update(payloadB64).digest("base64url");
+  return `${payloadB64}.${signature}`;
+}
+
+export function verifyReferralSessionToken(token?: string | null): {
+  isValid: boolean;
+  payload?: ReferralSessionPayload;
+  error?: string;
+} {
+  if (!token || typeof token !== "string") {
+    return { isValid: false, error: "Missing session token." };
+  }
+  const parts = token.split(".");
+  if (parts.length !== 2) {
+    return { isValid: false, error: "Invalid token structure." };
+  }
+  const [payloadB64, signature] = parts;
+  const secret = process.env.STUDENT_SESSION_SECRET || process.env.ADMIN_SESSION_SECRET || "edgeiit_referral_secret_fallback_key";
+  const expectedSignature = crypto.createHmac("sha256", secret).update(payloadB64).digest("base64url");
+
+  const sigBuf = Buffer.from(signature);
+  const expSigBuf = Buffer.from(expectedSignature);
+  if (sigBuf.length !== expSigBuf.length || !crypto.timingSafeEqual(sigBuf, expSigBuf)) {
+    return { isValid: false, error: "Invalid session signature." };
+  }
+
+  try {
+    const jsonStr = Buffer.from(payloadB64, "base64url").toString("utf8");
+    const payload = JSON.parse(jsonStr) as ReferralSessionPayload;
+    const now = Math.floor(Date.now() / 1000);
+    if (payload.exp && payload.exp < now) {
+      return { isValid: false, error: "Session has expired." };
+    }
+    if (payload.role !== "referral_partner" || !payload.couponCode) {
+      return { isValid: false, error: "Invalid session identity." };
+    }
+    return { isValid: true, payload };
+  } catch {
+    return { isValid: false, error: "Failed to parse session token." };
+  }
+}
+
+// In-memory rate limiter for referral login
+interface ReferralRateLimitRecord {
+  attempts: number;
+  lastAttempt: number;
+  lockedUntil: number;
+}
+
+const referralRateLimitMap = new Map<string, ReferralRateLimitRecord>();
+const MAX_REFERRAL_ATTEMPTS = 5;
+const REFERRAL_LOCKOUT_MS = 15 * 60 * 1000; // 15 minutes
+
+export function checkReferralRateLimit(ip: string): { allowed: boolean; waitSeconds?: number } {
+  const now = Date.now();
+  const record = referralRateLimitMap.get(ip);
+  if (!record) return { allowed: true };
+
+  if (record.lockedUntil && now < record.lockedUntil) {
+    const waitSeconds = Math.ceil((record.lockedUntil - now) / 1000);
+    return { allowed: false, waitSeconds };
+  }
+
+  if (record.lockedUntil && now >= record.lockedUntil) {
+    referralRateLimitMap.delete(ip);
+    return { allowed: true };
+  }
+
+  return { allowed: true };
+}
+
+export function recordReferralFailedAttempt(ip: string): void {
+  const now = Date.now();
+  const record = referralRateLimitMap.get(ip) || { attempts: 0, lastAttempt: now, lockedUntil: 0 };
+  record.attempts += 1;
+  record.lastAttempt = now;
+
+  if (record.attempts >= MAX_REFERRAL_ATTEMPTS) {
+    record.lockedUntil = now + REFERRAL_LOCKOUT_MS;
+  }
+
+  referralRateLimitMap.set(ip, record);
+}
+
+export function resetReferralRateLimit(ip: string): void {
+  referralRateLimitMap.delete(ip);
+}
+
+/**
+ * Server-side session verification helper for referral endpoints
+ */
+export async function getAuthenticatedReferralSession(request: NextRequest): Promise<{
+  authenticated: boolean;
+  coupon?: Coupon;
+  couponCode?: string;
+  partnerName?: string | null;
+  error?: string;
+}> {
+  const token = request.cookies.get(REFERRAL_COOKIE_NAME)?.value;
+  const verified = verifyReferralSessionToken(token);
+  if (!verified.isValid || !verified.payload) {
+    return { authenticated: false, error: verified.error || "Unauthenticated session." };
+  }
+
+  const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    return { authenticated: false, error: "Database offline. Please try again." };
+  }
+
+  const allCoupons = await fetchCouponsFromDb(supabase);
+  const targetCode = verified.payload.couponCode.toUpperCase();
+  const coupon = allCoupons.find((c) => c.code.toUpperCase() === targetCode);
+
+  if (!coupon) {
+    return { authenticated: false, error: "Referral account no longer exists." };
+  }
+
+  if (!coupon.referral_portal_enabled) {
+    return { authenticated: false, error: "Referral portal access is disabled for this account." };
+  }
+
+  return {
+    authenticated: true,
+    coupon,
+    couponCode: coupon.code,
+    partnerName: coupon.partner_name || verified.payload.partnerName || null,
+  };
+}
+
+/**
  * Detects whether the dedicated `public.coupons` table exists in Supabase schema cache
  * or whether `public.admin_audit_logs` is used as the persistent Supabase storage table.
  * NO LOCAL STORAGE OR MOCK DATA IS EVER USED.
@@ -114,7 +310,24 @@ async function fetchCouponsFromDb(supabase: SupabaseClient): Promise<Coupon[]> {
       console.error("[Supabase coupons select error]:", error);
       throw new Error(error.message);
     }
-    return (data as Coupon[]) || [];
+    return ((data as Coupon[]) || []).map((c) => {
+      const isPortalEnabled = Boolean(c.referral_portal_enabled);
+      const hasPassword = Boolean(c.referral_password_hash);
+      const referralStatus: "CONFIGURED" | "DISABLED" | "NOT_CONFIGURED" =
+        hasPassword && isPortalEnabled
+          ? "CONFIGURED"
+          : hasPassword && !isPortalEnabled
+          ? "DISABLED"
+          : "NOT_CONFIGURED";
+
+      return {
+        ...c,
+        referral_portal_enabled: isPortalEnabled,
+        referral_password_hash: c.referral_password_hash || null,
+        partner_name: c.partner_name || null,
+        referral_status: referralStatus,
+      };
+    });
   }
 
   // audit_table mode in Supabase
@@ -144,6 +357,15 @@ async function fetchCouponsFromDb(supabase: SupabaseClient): Promise<Coupon[]> {
     if (!c.code || !c.id) continue;
     const normalizedCode = c.code.trim().toUpperCase();
     if (!couponMap.has(normalizedCode)) {
+      const isPortalEnabled = Boolean(c.referral_portal_enabled);
+      const hasPassword = Boolean(c.referral_password_hash);
+      const referralStatus: "CONFIGURED" | "DISABLED" | "NOT_CONFIGURED" =
+        hasPassword && isPortalEnabled
+          ? "CONFIGURED"
+          : hasPassword && !isPortalEnabled
+          ? "DISABLED"
+          : "NOT_CONFIGURED";
+
       couponMap.set(normalizedCode, {
         id: c.id,
         code: normalizedCode,
@@ -160,6 +382,10 @@ async function fetchCouponsFromDb(supabase: SupabaseClient): Promise<Coupon[]> {
         description: c.description || null,
         created_at: c.created_at || row.created_at || new Date().toISOString(),
         updated_at: c.updated_at || row.created_at || new Date().toISOString(),
+        referral_portal_enabled: isPortalEnabled,
+        referral_password_hash: c.referral_password_hash || null,
+        partner_name: c.partner_name || null,
+        referral_status: referralStatus,
       });
     }
   }
@@ -172,12 +398,15 @@ async function fetchCouponsFromDb(supabase: SupabaseClient): Promise<Coupon[]> {
  */
 async function fetchRedemptionsFromDb(
   supabase: SupabaseClient,
-  couponId?: string
+  couponIdOrCode?: string
 ): Promise<CouponRedemption[]> {
   const mode = await getStorageMode(supabase);
   if (mode === "coupons_table") {
     let query = supabase.from("coupon_redemptions").select("*");
-    if (couponId) query = query.eq("coupon_id", couponId);
+    if (couponIdOrCode) {
+      const clean = couponIdOrCode.toUpperCase();
+      query = query.or(`coupon_id.eq.${couponIdOrCode},coupon_code_snapshot.eq.${clean}`);
+    }
     const { data, error } = await query.order("redeemed_at", { ascending: false });
     if (error) {
       console.error("[Supabase coupon_redemptions select error]:", error);
@@ -199,8 +428,14 @@ async function fetchRedemptionsFromDb(
   }
 
   let list = (data || []).map((row) => row.details as CouponRedemption);
-  if (couponId) {
-    list = list.filter((r) => r.coupon_id === couponId);
+  if (couponIdOrCode) {
+    const clean = couponIdOrCode.trim().toUpperCase();
+    list = list.filter(
+      (r) =>
+        r &&
+        (r.coupon_id === couponIdOrCode ||
+          (r.coupon_code_snapshot && r.coupon_code_snapshot.trim().toUpperCase() === clean))
+    );
   }
   return list;
 }
@@ -654,12 +889,14 @@ export async function getAdminCoupons(
       name: batchMap.get(id) || "Batch (" + id.substring(0, 6) + "…)",
     }));
 
-    return {
+    const sanitized: any = {
       ...c,
       applicableBatches,
       statusLabel,
       discountPercentage: calc.discountPercentage,
     };
+    delete sanitized.referral_password_hash;
+    return sanitized;
   });
 
   // Apply search & status filter
@@ -705,6 +942,9 @@ export async function createCoupon(params: {
   expires_at?: string | null;
   is_active?: boolean;
   description?: string | null;
+  referral_portal_enabled?: boolean;
+  referral_password_hash?: string | null;
+  partner_name?: string | null;
 }): Promise<{ success: boolean; coupon?: Coupon; error?: string }> {
   const code = (params.code || "").trim().toUpperCase();
 
@@ -763,6 +1003,10 @@ export async function createCoupon(params: {
   const couponId = "cpn_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const nowIso = new Date().toISOString();
 
+  const isPortalEnabled = Boolean(params.referral_portal_enabled);
+  const passHash = params.referral_password_hash || null;
+  const partnerName = params.partner_name ? params.partner_name.trim() : null;
+
   const newCoupon: Coupon = {
     id: couponId,
     code,
@@ -777,6 +1021,10 @@ export async function createCoupon(params: {
     expires_at: params.expires_at || null,
     is_active: params.is_active !== undefined ? Boolean(params.is_active) : true,
     description: (params.description || "").trim() || null,
+    referral_portal_enabled: isPortalEnabled,
+    referral_password_hash: passHash,
+    partner_name: partnerName,
+    referral_status: passHash && isPortalEnabled ? "CONFIGURED" : passHash ? "DISABLED" : "NOT_CONFIGURED",
     created_at: nowIso,
     updated_at: nowIso,
   };
@@ -803,7 +1051,9 @@ export async function createCoupon(params: {
       return { success: false, error: insertErr?.message || "Database insert failed." };
     }
 
-    return { success: true, coupon: inserted as Coupon };
+    const ret = { ...newCoupon, id: inserted.id };
+    delete ret.referral_password_hash;
+    return { success: true, coupon: ret };
   }
 
   // audit_table mode in Supabase
@@ -836,7 +1086,9 @@ export async function createCoupon(params: {
     return { success: false, error: "Database insert verification failed. Record was not saved." };
   }
 
-  return { success: true, coupon: newCoupon };
+  const ret = { ...newCoupon };
+  delete ret.referral_password_hash;
+  return { success: true, coupon: ret };
 }
 
 /**
@@ -852,6 +1104,9 @@ export async function updateCoupon(
     expires_at?: string | null;
     is_active?: boolean;
     description?: string | null;
+    referral_portal_enabled?: boolean;
+    referral_password_hash?: string | null;
+    partner_name?: string | null;
   }
 ): Promise<{ success: boolean; coupon?: Coupon; error?: string }> {
   const supabase = getSupabaseServerClient();
@@ -912,6 +1167,28 @@ export async function updateCoupon(
     return { success: false, error: "Expiry date cannot be earlier than start date." };
   }
 
+  const portalEnabled =
+    params.referral_portal_enabled !== undefined
+      ? Boolean(params.referral_portal_enabled)
+      : Boolean(existingCoupon.referral_portal_enabled);
+
+  const passwordHash =
+    params.referral_password_hash !== undefined
+      ? params.referral_password_hash
+      : (existingCoupon.referral_password_hash || null);
+
+  const partnerName =
+    params.partner_name !== undefined
+      ? (params.partner_name ? params.partner_name.trim() : null)
+      : (existingCoupon.partner_name || null);
+
+  const referralStatus: "CONFIGURED" | "DISABLED" | "NOT_CONFIGURED" =
+    passwordHash && portalEnabled
+      ? "CONFIGURED"
+      : passwordHash && !portalEnabled
+      ? "DISABLED"
+      : "NOT_CONFIGURED";
+
   const updatedFields: Coupon = {
     ...existingCoupon,
     discount_amount: discountAmount,
@@ -921,6 +1198,10 @@ export async function updateCoupon(
     expires_at: expiresAt || null,
     is_active: params.is_active !== undefined ? Boolean(params.is_active) : existingCoupon.is_active,
     description: params.description !== undefined ? params.description : existingCoupon.description,
+    referral_portal_enabled: portalEnabled,
+    referral_password_hash: passwordHash,
+    partner_name: partnerName,
+    referral_status: referralStatus,
     updated_at: new Date().toISOString(),
   };
 
@@ -948,7 +1229,9 @@ export async function updateCoupon(
       return { success: false, error: error?.message || "Failed to update coupon in database." };
     }
 
-    return { success: true, coupon: data as Coupon };
+    const ret = { ...updatedFields, ...data };
+    delete ret.referral_password_hash;
+    return { success: true, coupon: ret };
   }
 
   // audit_table mode in Supabase
@@ -967,7 +1250,9 @@ export async function updateCoupon(
     return { success: false, error: error?.message || "Failed to update coupon in database." };
   }
 
-  return { success: true, coupon: updatedFields };
+  const ret = { ...updatedFields };
+  delete ret.referral_password_hash;
+  return { success: true, coupon: ret };
 }
 
 /**
@@ -1105,4 +1390,390 @@ export async function getCouponRedemptions(couponId: string): Promise<{
     coupon,
     redemptions: enriched,
   };
+}
+
+/**
+ * Updates a coupon redemption record with the student ID and details once student registration is complete.
+ */
+export async function syncStudentWithCouponRedemption(params: {
+  paymentId: string;
+  studentId: string;
+  studentName?: string;
+  studentEmail?: string;
+  studentPhone?: string;
+}): Promise<boolean> {
+  const supabase = getSupabaseServerClient();
+  if (!supabase || !params.paymentId) return false;
+
+  try {
+    const mode = await getStorageMode(supabase);
+    if (mode === "coupons_table") {
+      await supabase
+        .from("coupon_redemptions")
+        .update({
+          student_id: params.studentId,
+        })
+        .eq("razorpay_payment_id", params.paymentId);
+      return true;
+    }
+
+    // audit_table mode
+    const { data: rows } = await supabase
+      .from("admin_audit_logs")
+      .select("id, details")
+      .eq("entity_type", "coupon_redemptions");
+
+    const matched = (rows || []).find(
+      (r) => (r.details as CouponRedemption)?.razorpay_payment_id === params.paymentId
+    );
+
+    if (matched && matched.details) {
+      const details = matched.details as CouponRedemption;
+      const updated: CouponRedemption = {
+        ...details,
+        student_id: params.studentId,
+        student_name: params.studentName || details.student_name,
+        student_email: params.studentEmail || details.student_email,
+        student_phone: params.studentPhone || (details as any).student_phone,
+      };
+
+      await supabase
+        .from("admin_audit_logs")
+        .update({ details: updated })
+        .eq("id", matched.id);
+    }
+    return true;
+  } catch (err) {
+    console.warn("[syncStudentWithCouponRedemption warning]:", err);
+    return false;
+  }
+}
+
+export interface ReferralStudentRecord {
+  id: string;
+  studentName: string;
+  studentId: string | null;
+  mobile: string;
+  email: string;
+  course: string;
+  batch: string;
+  registrationDate: string;
+  paymentStatus: "Paid" | "Pending" | "Failed" | "Refunded";
+  amountPaid: number;
+  paymentId: string;
+  enrollmentStatus: "Active" | "Pending" | "Suspended";
+}
+
+export interface ReferralDashboardResult {
+  stats: {
+    totalRegistrations: number;
+    successfulEnrollments: number;
+    pendingRegistrations: number;
+    totalRevenue: number;
+    grossRevenue: number;
+    totalRefunds: number;
+    couponRedemptions: number;
+  };
+  records: ReferralStudentRecord[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalRecords: number;
+    totalPages: number;
+  };
+  partner: {
+    code: string;
+    name: string | null;
+    status: "Active" | "Disabled";
+  };
+}
+
+export async function getReferralDashboardData(params: {
+  couponCode: string;
+  search?: string;
+  course?: string;
+  batch?: string;
+  paymentStatus?: string;
+  enrollmentStatus?: string;
+  startDate?: string;
+  endDate?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<ReferralDashboardResult> {
+  const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    throw new Error("Supabase client is not available.");
+  }
+
+  const cleanCode = params.couponCode.trim().toUpperCase();
+  const allCoupons = await fetchCouponsFromDb(supabase);
+  const coupon = allCoupons.find((c) => c.code.toUpperCase() === cleanCode);
+
+  if (!coupon) {
+    throw new Error(`Referral account for '${cleanCode}' was not found.`);
+  }
+
+  // 1. Fetch all redemptions for this coupon code from database
+  const redemptions = await fetchRedemptionsFromDb(supabase, cleanCode);
+
+  // 2. Fetch batches for name lookups
+  const { data: bData } = await supabase.from("batches").select("id, name, course_id");
+  const batchMap = new Map((bData || []).map((b) => [b.id, b.name]));
+
+  // 3. Fetch audit logs related to payments and student enrollments to enrich redemption rows
+  const paymentIds = Array.from(new Set(redemptions.map((r) => r.razorpay_payment_id).filter(Boolean)));
+
+  const paymentAuditMap = new Map<string, any>();
+  const enrollmentAuditMap = new Map<string, any>();
+  const studentMap = new Map<string, any>();
+
+  if (paymentIds.length > 0) {
+    try {
+      const { data: payAudits } = await supabase
+        .from("admin_audit_logs")
+        .select("entity_id, details")
+        .eq("entity_type", "payments")
+        .in("entity_id", paymentIds);
+
+      (payAudits || []).forEach((row) => {
+        if (row.entity_id && row.details) {
+          paymentAuditMap.set(row.entity_id, row.details);
+        }
+      });
+
+      const { data: enrollAudits } = await supabase
+        .from("admin_audit_logs")
+        .select("entity_id, details")
+        .eq("action", "STUDENT_ENROLLED_FROM_PAYMENT");
+
+      (enrollAudits || []).forEach((row) => {
+        const details: any = row.details;
+        if (details?.payment_id && paymentIds.includes(details.payment_id)) {
+          enrollmentAuditMap.set(details.payment_id, details);
+        }
+      });
+    } catch (auditErr) {
+      console.warn("[Referral Dashboard Audit Map Warning]:", auditErr);
+    }
+  }
+
+  // 4. Fetch students by student_id or email
+  const studentIdsToQuery = Array.from(
+    new Set(
+      [
+        ...redemptions.map((r) => r.student_id).filter(Boolean),
+        ...Array.from(enrollmentAuditMap.values()).map((e) => e.student_id).filter(Boolean),
+      ] as string[]
+    )
+  );
+
+  if (studentIdsToQuery.length > 0) {
+    try {
+      const { data: stData } = await supabase
+        .from("students")
+        .select("id, student_id, full_name, email, phone, is_active");
+
+      (stData || []).forEach((st) => {
+        if (st.student_id) studentMap.set(st.student_id, st);
+        if (st.id) studentMap.set(st.id, st);
+      });
+    } catch (stErr) {
+      console.warn("[Referral Dashboard Students Fetch Warning]:", stErr);
+    }
+  }
+
+  // 5. Construct full referral student records
+  const allRecords: ReferralStudentRecord[] = redemptions.map((r) => {
+    const payAudit = paymentAuditMap.get(r.razorpay_payment_id) || {};
+    const enrollAudit = enrollmentAuditMap.get(r.razorpay_payment_id) || {};
+    const student =
+      (r.student_id ? studentMap.get(r.student_id) : null) ||
+      (enrollAudit.student_id ? studentMap.get(enrollAudit.student_id) : null);
+
+    const studentName =
+      student?.full_name ||
+      enrollAudit.full_name ||
+      payAudit.customer_name ||
+      r.student_name ||
+      "EdgeIIT Student";
+
+    const studentId = student?.student_id || enrollAudit.student_id || r.student_id || null;
+
+    const rawMobile = student?.phone || enrollAudit.phone || payAudit.customer_phone || (r as any).student_phone || "";
+    const cleanMobile = rawMobile ? String(rawMobile).replace(/\D/g, "").slice(-10) : "—";
+
+    const email = student?.email || enrollAudit.email || payAudit.customer_email || r.student_email || "—";
+
+    const course =
+      enrollAudit.course_name ||
+      payAudit.course_name ||
+      (r.batch_name ? `${r.batch_name} Course` : "JEE/NEET Preparation");
+
+    const batch = batchMap.get(r.batch_id) || r.batch_name || enrollAudit.batch_name || "Standard Batch";
+
+    const regDate = r.redeemed_at || r.created_at || new Date().toISOString();
+
+    let paymentStatus: "Paid" | "Pending" | "Failed" | "Refunded" = "Paid";
+    if (r.status === "refunded" || payAudit.refunded) {
+      paymentStatus = "Refunded";
+    } else if (r.status === "failed") {
+      paymentStatus = "Failed";
+    } else if (r.status === "pending") {
+      paymentStatus = "Pending";
+    }
+
+    let enrollmentStatus: "Active" | "Pending" | "Suspended" = "Active";
+    if (student) {
+      enrollmentStatus = student.is_active ? "Active" : "Suspended";
+    } else if (!studentId) {
+      enrollmentStatus = "Pending"; // Student has captured payment but hasn't completed onboarding registration form yet
+    }
+
+    const amountPaid = Number(r.final_amount ?? (payAudit.amount_inr || 0));
+
+    return {
+      id: r.id,
+      studentName,
+      studentId,
+      mobile: cleanMobile,
+      email,
+      course,
+      batch,
+      registrationDate: regDate,
+      paymentStatus,
+      amountPaid,
+      paymentId: r.razorpay_payment_id || "—",
+      enrollmentStatus,
+    };
+  });
+
+  // 6. Compute genuine statistical metrics directly from authentic records
+  const totalRegistrations = allRecords.length;
+  const successfulEnrollments = allRecords.filter((rec) => rec.enrollmentStatus === "Active").length;
+  const pendingRegistrations = allRecords.filter((rec) => rec.enrollmentStatus === "Pending").length;
+  const couponRedemptions = coupon.successful_redemptions || redemptions.length;
+
+  let grossRevenue = 0;
+  let totalRefunds = 0;
+
+  allRecords.forEach((rec) => {
+    if (rec.paymentStatus === "Paid") {
+      grossRevenue += rec.amountPaid;
+    } else if (rec.paymentStatus === "Refunded") {
+      totalRefunds += rec.amountPaid;
+    }
+  });
+
+  const totalRevenue = Math.max(0, grossRevenue - totalRefunds);
+
+  // 7. Apply server-side search and filters
+  let filtered = allRecords;
+
+  if (params.search && params.search.trim()) {
+    const q = params.search.trim().toLowerCase();
+    filtered = filtered.filter(
+      (rec) =>
+        rec.studentName.toLowerCase().includes(q) ||
+        (rec.studentId && rec.studentId.toLowerCase().includes(q)) ||
+        rec.email.toLowerCase().includes(q) ||
+        rec.mobile.includes(q) ||
+        rec.paymentId.toLowerCase().includes(q)
+    );
+  }
+
+  if (params.course && params.course !== "all") {
+    const cFilter = params.course.trim().toLowerCase();
+    filtered = filtered.filter((rec) => rec.course.toLowerCase().includes(cFilter));
+  }
+
+  if (params.batch && params.batch !== "all") {
+    const bFilter = params.batch.trim().toLowerCase();
+    filtered = filtered.filter((rec) => rec.batch.toLowerCase().includes(bFilter));
+  }
+
+  if (params.paymentStatus && params.paymentStatus !== "all") {
+    filtered = filtered.filter(
+      (rec) => rec.paymentStatus.toLowerCase() === params.paymentStatus?.toLowerCase()
+    );
+  }
+
+  if (params.enrollmentStatus && params.enrollmentStatus !== "all") {
+    filtered = filtered.filter(
+      (rec) => rec.enrollmentStatus.toLowerCase() === params.enrollmentStatus?.toLowerCase()
+    );
+  }
+
+  if (params.startDate) {
+    const start = new Date(params.startDate).getTime();
+    filtered = filtered.filter((rec) => new Date(rec.registrationDate).getTime() >= start);
+  }
+
+  if (params.endDate) {
+    const end = new Date(params.endDate).getTime();
+    filtered = filtered.filter((rec) => new Date(rec.registrationDate).getTime() <= end);
+  }
+
+  // 8. Pagination
+  const page = Math.max(1, Number(params.page || 1));
+  const pageSize = Math.max(1, Math.min(100, Number(params.pageSize || 10)));
+  const totalRecords = filtered.length;
+  const totalPages = Math.ceil(totalRecords / pageSize) || 1;
+  const startIndex = (page - 1) * pageSize;
+  const paginatedRecords = filtered.slice(startIndex, startIndex + pageSize);
+
+  return {
+    stats: {
+      totalRegistrations,
+      successfulEnrollments,
+      pendingRegistrations,
+      totalRevenue,
+      grossRevenue,
+      totalRefunds,
+      couponRedemptions,
+    },
+    records: paginatedRecords,
+    pagination: {
+      page,
+      pageSize,
+      totalRecords,
+      totalPages,
+    },
+    partner: {
+      code: coupon.code,
+      name: coupon.partner_name || null,
+      status: coupon.is_active && coupon.referral_portal_enabled ? "Active" : "Disabled",
+    },
+  };
+}
+
+export function exportReferralRecordsToCsv(records: ReferralStudentRecord[]): string {
+  const headers = [
+    "Student Name",
+    "Student ID",
+    "Mobile Number",
+    "Email",
+    "Course",
+    "Batch",
+    "Registration Date",
+    "Payment Status",
+    "Amount Paid (INR)",
+    "Payment ID",
+    "Enrollment Status",
+  ];
+
+  const rows = records.map((r) => [
+    `"${(r.studentName || "").replace(/"/g, '""')}"`,
+    `"${(r.studentId || "—").replace(/"/g, '""')}"`,
+    `"${(r.mobile || "—").replace(/"/g, '""')}"`,
+    `"${(r.email || "—").replace(/"/g, '""')}"`,
+    `"${(r.course || "").replace(/"/g, '""')}"`,
+    `"${(r.batch || "").replace(/"/g, '""')}"`,
+    `"${new Date(r.registrationDate).toLocaleString("en-IN")}"`,
+    `"${r.paymentStatus}"`,
+    `"${r.amountPaid}"`,
+    `"${(r.paymentId || "—").replace(/"/g, '""')}"`,
+    `"${r.enrollmentStatus}"`,
+  ]);
+
+  return [headers.join(","), ...rows.map((row) => row.join(","))].join("\r\n");
 }

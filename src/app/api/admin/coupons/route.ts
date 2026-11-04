@@ -7,6 +7,7 @@ import {
   createCoupon,
   updateCoupon,
   deleteCoupon,
+  hashReferralPassword,
 } from "@/lib/coupons";
 import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
 
@@ -60,6 +61,27 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json().catch(() => ({}));
+
+    // Referral portal fields validation
+    let referralPasswordHash: string | undefined = undefined;
+    const referralPortalEnabled = body.referral_portal_enabled !== undefined ? Boolean(body.referral_portal_enabled) : false;
+
+    if (referralPortalEnabled) {
+      const rawPass = String(body.referral_password || "").trim();
+      if (!rawPass || rawPass.length < 8) {
+        return NextResponse.json(
+          { success: false, error: "Referral portal password must be at least 8 characters in length." },
+          { status: 400 }
+        );
+      }
+      referralPasswordHash = hashReferralPassword(rawPass);
+    } else if (body.referral_password) {
+      const rawPass = String(body.referral_password).trim();
+      if (rawPass.length >= 8) {
+        referralPasswordHash = hashReferralPassword(rawPass);
+      }
+    }
+
     const result = await createCoupon({
       code: String(body.code || ""),
       discount_amount: Number(body.discount_amount),
@@ -71,6 +93,9 @@ export async function POST(request: NextRequest) {
       expires_at: body.expires_at || null,
       is_active: body.is_active !== undefined ? Boolean(body.is_active) : true,
       description: body.description || null,
+      referral_portal_enabled: referralPortalEnabled,
+      referral_password_hash: referralPasswordHash,
+      partner_name: body.partner_name ? String(body.partner_name).trim() : null,
     });
 
     if (!result.success) {
@@ -104,6 +129,18 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ success: false, error: "Missing coupon ID." }, { status: 400 });
     }
 
+    let referralPasswordHash: string | undefined = undefined;
+    if (body.referral_password !== undefined && body.referral_password !== null && String(body.referral_password).trim() !== "") {
+      const rawPass = String(body.referral_password).trim();
+      if (rawPass.length < 8) {
+        return NextResponse.json(
+          { success: false, error: "Referral portal password must be at least 8 characters in length." },
+          { status: 400 }
+        );
+      }
+      referralPasswordHash = hashReferralPassword(rawPass);
+    }
+
     const result = await updateCoupon(id, {
       discount_amount: body.discount_amount !== undefined ? Number(body.discount_amount) : undefined,
       applicable_batch_ids: Array.isArray(body.applicable_batch_ids) ? body.applicable_batch_ids : undefined,
@@ -114,6 +151,9 @@ export async function PUT(request: NextRequest) {
       expires_at: body.expires_at !== undefined ? body.expires_at : undefined,
       is_active: body.is_active !== undefined ? Boolean(body.is_active) : undefined,
       description: body.description !== undefined ? body.description : undefined,
+      referral_portal_enabled: body.referral_portal_enabled !== undefined ? Boolean(body.referral_portal_enabled) : undefined,
+      referral_password_hash: referralPasswordHash,
+      partner_name: body.partner_name !== undefined ? (body.partner_name ? String(body.partner_name).trim() : null) : undefined,
     });
 
     if (!result.success) {

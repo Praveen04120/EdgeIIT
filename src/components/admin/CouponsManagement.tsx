@@ -27,6 +27,9 @@ import {
   ShieldCheck,
   Check,
   TrendingUp,
+  KeyRound,
+  EyeOff,
+  Building2,
 } from "lucide-react";
 
 export interface BatchItem {
@@ -55,6 +58,9 @@ export interface CouponItem {
   status?: "active" | "inactive" | "expired";
   discount_percentage?: number;
   total_discount_given?: number;
+  referral_portal_enabled?: boolean;
+  referral_status?: "CONFIGURED" | "DISABLED" | "NOT_CONFIGURED";
+  partner_name?: string | null;
 }
 
 export interface RedemptionItem {
@@ -109,6 +115,23 @@ export default function CouponsManagement() {
   const [formIsActive, setFormIsActive] = useState(true);
   const [formDescription, setFormDescription] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Form Referral Portal Access State
+  const [formReferralEnabled, setFormReferralEnabled] = useState(false);
+  const [formPartnerName, setFormPartnerName] = useState("");
+  const [formReferralPassword, setFormReferralPassword] = useState("");
+  const [formConfirmPassword, setFormConfirmPassword] = useState("");
+  const [showFormPassword, setShowFormPassword] = useState(false);
+
+  // Dedicated Referral Access Management Modal State
+  const [accessModalCoupon, setAccessModalCoupon] = useState<CouponItem | null>(null);
+  const [accessEnabled, setAccessEnabled] = useState(false);
+  const [accessPartnerName, setAccessPartnerName] = useState("");
+  const [accessPassword, setAccessPassword] = useState("");
+  const [accessConfirmPassword, setAccessConfirmPassword] = useState("");
+  const [showAccessPassword, setShowAccessPassword] = useState(false);
+  const [isSubmittingAccess, setIsSubmittingAccess] = useState(false);
+  const [accessError, setAccessError] = useState<string | null>(null);
 
   // Fetch Coupons and Batches directly from real Supabase database
   const fetchData = useCallback(async () => {
@@ -236,6 +259,11 @@ export default function CouponsManagement() {
     setFormExpiryDate("");
     setFormIsActive(true);
     setFormDescription("");
+    setFormReferralEnabled(false);
+    setFormPartnerName("");
+    setFormReferralPassword("");
+    setFormConfirmPassword("");
+    setShowFormPassword(false);
     setShowCreateModal(true);
   };
 
@@ -252,7 +280,76 @@ export default function CouponsManagement() {
     setFormExpiryDate(coupon.expires_at ? new Date(coupon.expires_at).toISOString().slice(0, 16) : "");
     setFormIsActive(coupon.is_active);
     setFormDescription(coupon.description || "");
+    setFormReferralEnabled(Boolean(coupon.referral_portal_enabled));
+    setFormPartnerName(coupon.partner_name || "");
+    setFormReferralPassword("");
+    setFormConfirmPassword("");
+    setShowFormPassword(false);
     setShowCreateModal(true);
+  };
+
+  // Open Dedicated Referral Access Modal
+  const openAccessModal = (coupon: CouponItem) => {
+    setAccessModalCoupon(coupon);
+    setAccessEnabled(Boolean(coupon.referral_portal_enabled));
+    setAccessPartnerName(coupon.partner_name || "");
+    setAccessPassword("");
+    setAccessConfirmPassword("");
+    setShowAccessPassword(false);
+    setAccessError(null);
+  };
+
+  // Handle Save Dedicated Referral Access Modal
+  const handleSaveAccessModal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!accessModalCoupon) return;
+    setIsSubmittingAccess(true);
+    setAccessError(null);
+
+    if (accessPassword) {
+      if (accessPassword.length < 8) {
+        setAccessError("Referral password must be at least 8 characters in length.");
+        setIsSubmittingAccess(false);
+        return;
+      }
+      if (accessPassword !== accessConfirmPassword) {
+        setAccessError("Passwords do not match. Please verify both password fields.");
+        setIsSubmittingAccess(false);
+        return;
+      }
+    } else if (accessEnabled && accessModalCoupon.referral_status === "NOT_CONFIGURED") {
+      setAccessError("Please enter a referral password (min 8 chars) to configure portal access.");
+      setIsSubmittingAccess(false);
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/admin/coupons", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: accessModalCoupon.id,
+          referral_portal_enabled: accessEnabled,
+          partner_name: accessPartnerName.trim() || null,
+          ...(accessPassword ? { referral_password: accessPassword } : {}),
+        }),
+      });
+
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success && data?.coupon) {
+        setSuccessMessage(
+          `Referral portal access for coupon "${accessModalCoupon.code}" updated successfully!`
+        );
+        setAccessModalCoupon(null);
+        fetchData();
+      } else {
+        setAccessError(data?.error || "Failed to update referral access.");
+      }
+    } catch {
+      setAccessError("Network error while updating referral access. Please try again.");
+    } finally {
+      setIsSubmittingAccess(false);
+    }
   };
 
   // Open View Details Drawer
@@ -321,7 +418,28 @@ export default function CouponsManagement() {
       return;
     }
 
-    const payload = {
+    // Referral portal validation
+    if (formReferralEnabled) {
+      if (!editingCoupon && !formReferralPassword) {
+        setError("Please enter a referral portal password (minimum 8 characters) for coaching centre access.");
+        setIsSubmitting(false);
+        return;
+      }
+      if (formReferralPassword) {
+        if (formReferralPassword.length < 8) {
+          setError("Referral portal password must be at least 8 characters in length.");
+          setIsSubmitting(false);
+          return;
+        }
+        if (formReferralPassword !== formConfirmPassword) {
+          setError("Referral portal passwords do not match. Please verify.");
+          setIsSubmitting(false);
+          return;
+        }
+      }
+    }
+
+    const payload: any = {
       id: editingCoupon?.id,
       code: cleanCode,
       discount_amount: Number(formDiscount),
@@ -331,7 +449,13 @@ export default function CouponsManagement() {
       expires_at: formUnlimitedValidity || !formExpiryDate ? null : new Date(formExpiryDate).toISOString(),
       is_active: formIsActive,
       description: formDescription.trim() || null,
+      referral_portal_enabled: formReferralEnabled,
+      partner_name: formPartnerName.trim() || null,
     };
+
+    if (formReferralPassword) {
+      payload.referral_password = formReferralPassword;
+    }
 
     try {
       const url = "/api/admin/coupons";
@@ -657,6 +781,7 @@ export default function CouponsManagement() {
                   <th className="py-3.5 px-4">Applicable Batches</th>
                   <th className="py-3.5 px-4">Usage</th>
                   <th className="py-3.5 px-4">Validity</th>
+                  <th className="py-3.5 px-4">Referral Access</th>
                   <th className="py-3.5 px-4">Status</th>
                   <th className="py-3.5 px-4 text-right">Actions</th>
                 </tr>
@@ -773,7 +898,33 @@ export default function CouponsManagement() {
                         )}
                       </td>
 
-                      {/* 6. Status */}
+                      {/* 6. Referral Portal Access */}
+                      <td className="py-4 px-4">
+                        <div className="space-y-1">
+                          {coupon.referral_status === "CONFIGURED" ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                              <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                              Access Configured
+                            </span>
+                          ) : coupon.referral_status === "DISABLED" ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                              <AlertCircle className="w-3 h-3 text-amber-600" />
+                              Access Disabled
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-muted text-muted-foreground border border-border/60">
+                              Not Configured
+                            </span>
+                          )}
+                          {coupon.partner_name && (
+                            <p className="text-[10px] text-muted-foreground font-medium truncate max-w-[130px]" title={coupon.partner_name}>
+                              {coupon.partner_name}
+                            </p>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* 7. Status */}
                       <td className="py-4 px-4">
                         {isExpired ? (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
@@ -794,7 +945,7 @@ export default function CouponsManagement() {
                         )}
                       </td>
 
-                      {/* 7. Actions */}
+                      {/* 8. Actions */}
                       <td className="py-4 px-4 text-right">
                         <div className="flex items-center justify-end gap-1">
                           <button
@@ -803,6 +954,14 @@ export default function CouponsManagement() {
                             className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
                           >
                             <Eye className="w-3.5 h-3.5" />
+                          </button>
+
+                          <button
+                            onClick={() => openAccessModal(coupon)}
+                            title="Configure / Reset Referral Portal Access"
+                            className="p-1.5 rounded-lg hover:bg-indigo-100 text-muted-foreground hover:text-indigo-600 transition-colors"
+                          >
+                            <KeyRound className="w-3.5 h-3.5" />
                           </button>
 
                           <button
@@ -1115,6 +1274,89 @@ export default function CouponsManagement() {
                 </div>
               </div>
 
+              {/* 8. Coaching Centre Referral Portal Access (Optional) */}
+              <div className="p-4 rounded-2xl bg-indigo-50/50 border border-indigo-200/60 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <KeyRound className="w-4 h-4 text-indigo-700" />
+                    <label className="font-bold text-foreground">
+                      Coaching Centre Referral Portal Access
+                    </label>
+                  </div>
+                  <label className="flex items-center gap-1.5 cursor-pointer font-semibold text-foreground">
+                    <input
+                      type="checkbox"
+                      checked={formReferralEnabled}
+                      onChange={(e) => setFormReferralEnabled(e.target.checked)}
+                      className="rounded border-border text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5"
+                    />
+                    <span className="text-xs">Enable Portal Access</span>
+                  </label>
+                </div>
+
+                <p className="text-[11px] text-muted-foreground">
+                  Allow external coaching centres to log in at <strong className="text-foreground font-mono">/coupon</strong> with this code and view their referred student registrations & revenue.
+                </p>
+
+                {formReferralEnabled && (
+                  <div className="space-y-3 pt-2 border-t border-indigo-200/50">
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
+                        <Building2 className="w-3.5 h-3.5 text-muted-foreground" />
+                        <span>Coaching Centre / Partner Name (Optional)</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={formPartnerName}
+                        onChange={(e) => setFormPartnerName(e.target.value)}
+                        placeholder="e.g. Apex IIT Academy, Kota"
+                        className="w-full px-3 py-2 rounded-xl bg-card border border-border/60 text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-bold text-foreground flex items-center justify-between">
+                          <span>{editingCoupon ? "New Password (Leave blank to keep)" : "Referral Password *"}</span>
+                          <button
+                            type="button"
+                            onClick={() => setShowFormPassword((prev) => !prev)}
+                            className="text-[10px] text-indigo-700 font-semibold hover:underline flex items-center gap-1"
+                          >
+                            {showFormPassword ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                            <span>{showFormPassword ? "Hide" : "Show"}</span>
+                          </button>
+                        </label>
+                        <input
+                          type={showFormPassword ? "text" : "password"}
+                          value={formReferralPassword}
+                          onChange={(e) => setFormReferralPassword(e.target.value)}
+                          placeholder="Minimum 8 characters"
+                          className="w-full px-3 py-2 rounded-xl bg-card border border-border/60 text-foreground text-xs font-mono focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-bold text-foreground">
+                          Confirm Password {formReferralPassword ? "*" : ""}
+                        </label>
+                        <input
+                          type={showFormPassword ? "text" : "password"}
+                          value={formConfirmPassword}
+                          onChange={(e) => setFormConfirmPassword(e.target.value)}
+                          placeholder="Re-enter password"
+                          className="w-full px-3 py-2 rounded-xl bg-card border border-border/60 text-foreground text-xs font-mono focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="text-[10px] text-muted-foreground bg-muted/40 p-2 rounded-lg">
+                      Note: Referral portal access and student checkout discounts are independent. Disabling access never disrupts student discount redemptions.
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {/* Modal Actions */}
               <div className="pt-4 border-t border-border/60 flex items-center justify-end gap-2.5">
                 <button
@@ -1136,6 +1378,156 @@ export default function CouponsManagement() {
                     <Check className="w-3.5 h-3.5" />
                   )}
                   <span>{editingCoupon ? "Save Changes" : "Create Coupon"}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 6.1 DEDICATED REFERRAL PORTAL ACCESS MODAL */}
+      {accessModalCoupon && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+          <div className="bg-card w-full max-w-lg rounded-3xl border border-border shadow-2xl overflow-hidden flex flex-col">
+            {/* Header */}
+            <div className="p-6 border-b border-border/60 bg-gradient-to-r from-[#102A54] to-[#173F7A] text-white flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-xl bg-white/10 text-white border border-white/15">
+                  <KeyRound className="w-5 h-5 text-amber-300" />
+                </div>
+                <div>
+                  <h2 className="text-base font-black tracking-tight">
+                    Referral Portal Access
+                  </h2>
+                  <p className="text-xs text-white/80 font-mono">
+                    Code: <strong className="text-amber-300">{accessModalCoupon.code}</strong>
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setAccessModalCoupon(null)}
+                className="p-2 rounded-xl text-white/70 hover:bg-white/10 hover:text-white transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Form */}
+            <form onSubmit={handleSaveAccessModal} className="p-6 space-y-4 text-xs">
+              {accessError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                  <p className="font-semibold">{accessError}</p>
+                </div>
+              )}
+
+              {/* Portal Access Toggle */}
+              <div className="p-3.5 rounded-2xl bg-muted/30 border border-border/60 flex items-center justify-between">
+                <div>
+                  <div className="font-bold text-foreground">Portal Access Status</div>
+                  <div className="text-[11px] text-muted-foreground">
+                    Enable or disable login for coaching centres at /coupon
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAccessEnabled((prev) => !prev)}
+                  className={`px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition-all text-xs ${
+                    accessEnabled
+                      ? "bg-emerald-600 text-white shadow-xs"
+                      : "bg-muted text-muted-foreground border border-border/60"
+                  }`}
+                >
+                  {accessEnabled ? <Power className="w-3.5 h-3.5" /> : <PowerOff className="w-3.5 h-3.5" />}
+                  <span>{accessEnabled ? "Enabled" : "Disabled"}</span>
+                </button>
+              </div>
+
+              {/* Coaching Centre / Partner Name */}
+              <div className="space-y-1.5">
+                <label className="font-bold text-foreground flex items-center gap-1.5">
+                  <Building2 className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span>Coaching Centre / Partner Name</span>
+                </label>
+                <input
+                  type="text"
+                  value={accessPartnerName}
+                  onChange={(e) => setAccessPartnerName(e.target.value)}
+                  placeholder="e.g. Apex IIT Academy, Kota"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-muted/20 border border-border/60 text-foreground font-medium focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+
+              {/* Set / Reset Password */}
+              <div className="space-y-2.5 p-3.5 rounded-2xl bg-muted/20 border border-border/60">
+                <div className="flex items-center justify-between font-bold text-foreground">
+                  <span>
+                    {accessModalCoupon.referral_status === "CONFIGURED"
+                      ? "Reset Password (Leave blank to keep existing)"
+                      : "Configure Referral Password *"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowAccessPassword((prev) => !prev)}
+                    className="text-[10px] text-primary font-semibold hover:underline flex items-center gap-1"
+                  >
+                    {showAccessPassword ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                    <span>{showAccessPassword ? "Hide" : "Show"}</span>
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  <input
+                    type={showAccessPassword ? "text" : "password"}
+                    value={accessPassword}
+                    onChange={(e) => setAccessPassword(e.target.value)}
+                    placeholder="Enter new password (min 8 characters)"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-card border border-border/60 text-foreground font-mono focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                  <input
+                    type={showAccessPassword ? "text" : "password"}
+                    value={accessConfirmPassword}
+                    onChange={(e) => setAccessConfirmPassword(e.target.value)}
+                    placeholder="Confirm new password"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-card border border-border/60 text-foreground font-mono focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                </div>
+
+                <p className="text-[10px] text-muted-foreground">
+                  Passwords are securely hashed with scrypt. Existing passwords cannot be read back. Changing password invalidates old sessions immediately.
+                </p>
+              </div>
+
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-800 text-[11px] space-y-1">
+                <div className="font-bold flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Strict Checkout Independence</span>
+                </div>
+                <p>
+                  Disabling portal access stops the coaching centre from viewing this dashboard, but <strong>does not disable student coupon discounts</strong> during checkout.
+                </p>
+              </div>
+
+              {/* Actions */}
+              <div className="pt-3 border-t border-border/60 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setAccessModalCoupon(null)}
+                  className="px-4 py-2.5 rounded-xl font-bold text-muted-foreground hover:bg-muted transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingAccess}
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold bg-[#173F7A] text-white hover:bg-[#1E4D8F] transition-all disabled:opacity-60 shadow-md shadow-[#173F7A]/20"
+                >
+                  {isSubmittingAccess ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Check className="w-3.5 h-3.5" />
+                  )}
+                  <span>Save Access Settings</span>
                 </button>
               </div>
             </form>
@@ -1226,6 +1618,38 @@ export default function CouponsManagement() {
                     </span>
                   ))}
                 </div>
+              </div>
+
+              {/* Referral Portal Details */}
+              <div className="p-4 rounded-2xl bg-card border border-border/60 space-y-2">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-bold text-foreground flex items-center gap-1.5">
+                    <KeyRound className="w-4 h-4 text-indigo-600" />
+                    <span>Referral Portal Access</span>
+                  </h4>
+                  {viewingCoupon.referral_status === "CONFIGURED" ? (
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                      Configured & Active
+                    </span>
+                  ) : viewingCoupon.referral_status === "DISABLED" ? (
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                      Disabled
+                    </span>
+                  ) : (
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-muted text-muted-foreground border border-border/60">
+                      Not Configured
+                    </span>
+                  )}
+                </div>
+                {viewingCoupon.partner_name && (
+                  <p className="text-xs text-foreground font-semibold flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span>Partner: {viewingCoupon.partner_name}</span>
+                  </p>
+                )}
+                <p className="text-[11px] text-muted-foreground">
+                  Coaching centre URL: <span className="font-mono text-foreground font-semibold">https://edgeiit.in/coupon</span>
+                </p>
               </div>
 
               {/* Redemption History Table */}
