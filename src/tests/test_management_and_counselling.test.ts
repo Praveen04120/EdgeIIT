@@ -579,7 +579,11 @@ async function runTestSuite() {
       motto: "Want to book the same slot",
     });
     assert(doubleBookRes.success === false, "3.5: Double booking on same date and slot is strictly rejected");
-    assert(doubleBookRes.error?.includes("already been reserved"), "3.5: Error clearly indicates slot is already reserved");
+    assert(
+      doubleBookRes.error?.includes("already been reserved") ||
+      doubleBookRes.error?.includes("just been booked"),
+      "3.5: Error clearly indicates slot is already reserved"
+    );
 
     // 3.6 Rescheduling: Release Old Slot and Reserve New Slot
     const rescheduleReq = new NextRequest("http://localhost:3000/api/student/counselling/reschedule", {

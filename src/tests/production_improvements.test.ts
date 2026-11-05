@@ -286,10 +286,10 @@ async function runProductionImprovementsTests() {
   const violationRoutePath = path.join(process.cwd(), "src", "app", "api", "student", "exam", "violation", "route.ts");
   const violationRouteCode = fs.readFileSync(violationRoutePath, "utf8");
   assert(
-    violationRouteCode.includes("< 3000"),
-    "Violation endpoint must de-duplicate rapid events within 3000ms"
+    violationRouteCode.includes("< 1000"),
+    "Violation endpoint must de-duplicate rapid events within 1000ms"
   );
-  console.log("✅ 5.3: Server-side and client-side violation de-duplication verified (3-second window guard)");
+  console.log("✅ 5.3: Server-side (1000ms) and client-side (3000ms) violation de-duplication verified");
 
   // 5.4 Verify instant feedback and loader states on buttons
   assert(

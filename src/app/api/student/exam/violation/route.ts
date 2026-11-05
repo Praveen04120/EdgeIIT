@@ -49,10 +49,10 @@ export async function POST(request: NextRequest) {
       ? attempt.violation_count
       : (currentSnapshot.violationCount || 0);
 
-    // De-duplicate rapid visibility change / window blur jitter within 3 seconds
+    // De-duplicate rapid visibility change / window blur jitter within 1000ms
     const lastAt = currentSnapshot.lastViolationAt ? new Date(currentSnapshot.lastViolationAt).getTime() : 0;
     const nowTime = Date.now();
-    if (lastAt && (nowTime - lastAt) < 3000) {
+    if (lastAt && (nowTime - lastAt) < 1000) {
       return NextResponse.json({
         success: true,
         violationCount: existingCount,

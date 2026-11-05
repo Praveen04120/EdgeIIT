@@ -364,6 +364,9 @@ async function runTestSuite() {
     assert(v1Data.violationCount === 1, "First tab switch records Strike 1/3");
     assert(v1Data.isTerminated === false, "Exam continues after Strike 1 with warning");
 
+    // Wait 1.1s to simulate distinct separate student violation event
+    await new Promise((r) => setTimeout(r, 1100));
+
     // Strike 2
     const v2Res = await recordViolationHandler(new NextRequest("http://localhost:3000/api/student/exam/violation", {
       method: "POST",
@@ -373,6 +376,9 @@ async function runTestSuite() {
     const v2Data = await v2Res.json();
     assert(v2Data.violationCount === 2, "Second violation records Strike 2/3");
     assert(v2Data.isTerminated === false, "Exam continues after Strike 2 with final warning");
+
+    // Wait 1.1s to simulate distinct separate student violation event
+    await new Promise((r) => setTimeout(r, 1100));
 
     // Strike 3: Automatic Termination!
     const v3Res = await recordViolationHandler(new NextRequest("http://localhost:3000/api/student/exam/violation", {
