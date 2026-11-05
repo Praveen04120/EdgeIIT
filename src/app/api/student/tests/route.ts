@@ -104,28 +104,56 @@ export async function GET(request: NextRequest) {
         deadline_at,
         total_score,
         max_marks,
-        percentage
+        percentage,
+        created_at
       `
       )
       .eq("student_id", studentDbId)
-      .in("test_id", testIds);
+      .in("test_id", testIds)
+      .order("created_at", { ascending: true });
 
-    const attemptMap = new Map<string, any>();
+    // Group attempts by test_id chronologically
+    const attemptsByTest = new Map<string, any[]>();
     (attempts || []).forEach((att) => {
-      attemptMap.set(att.test_id, att);
+      const list = attemptsByTest.get(att.test_id) || [];
+      list.push(att);
+      attemptsByTest.set(att.test_id, list);
     });
 
     // 4. Format output
     const formatted = tests.map((t) => {
-      const att = attemptMap.get(t.id);
-      let attemptStatus = "not_started";
+      const chronological = attemptsByTest.get(t.id) || [];
+      const formattedAttempts = chronological.map((att, idx) => {
+        let timeTakenSeconds: number | null = null;
+        if (att.submitted_at && att.started_at) {
+          const diffMs = new Date(att.submitted_at).getTime() - new Date(att.started_at).getTime();
+          timeTakenSeconds = Math.max(0, Math.round(diffMs / 1000));
+        }
+        return {
+          id: att.id,
+          attemptNumber: idx + 1,
+          status: att.status,
+          startedAt: att.started_at,
+          submittedAt: att.submitted_at,
+          deadlineAt: att.deadline_at,
+          totalScore: att.total_score,
+          maxMarks: att.max_marks ?? t.total_marks,
+          percentage: att.percentage,
+          timeTakenSeconds,
+        };
+      });
 
-      if (att) {
-        if (att.status === "completed") {
-          attemptStatus = "completed";
-        } else if (att.status === "in_progress") {
-          const isExpired = new Date(att.deadline_at).getTime() < Date.now();
+      // Latest attempt first for UI listing
+      const attemptsList = [...formattedAttempts].reverse();
+      const latestAttempt = attemptsList[0] || null;
+
+      let attemptStatus = "not_started";
+      if (latestAttempt) {
+        if (latestAttempt.status === "in_progress") {
+          const isExpired = new Date(latestAttempt.deadlineAt).getTime() < Date.now();
           attemptStatus = isExpired ? "completed" : "in_progress";
+        } else {
+          attemptStatus = "completed";
         }
       }
 
@@ -141,18 +169,9 @@ export async function GET(request: NextRequest) {
         negativeMarks: t.default_negative_marks,
         questionCount: t.test_questions?.length || 0,
         attemptStatus,
-        attempt: att
-          ? {
-              id: att.id,
-              status: att.status,
-              startedAt: att.started_at,
-              submittedAt: att.submitted_at,
-              deadlineAt: att.deadline_at,
-              totalScore: att.total_score,
-              maxMarks: att.max_marks,
-              percentage: att.percentage,
-            }
-          : null,
+        attemptCount: formattedAttempts.length,
+        attempts: attemptsList,
+        attempt: latestAttempt,
       };
     });
 

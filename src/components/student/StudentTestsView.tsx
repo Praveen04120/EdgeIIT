@@ -18,9 +18,25 @@ import {
   ShieldCheck,
   Check,
   Eye,
+  History,
+  RotateCcw,
+  Calendar,
 } from "lucide-react";
 
-interface TestItem {
+export interface ExamAttemptSummary {
+  id: string;
+  attemptNumber: number;
+  status: string;
+  startedAt: string;
+  submittedAt?: string;
+  deadlineAt: string;
+  totalScore: number;
+  maxMarks: number;
+  percentage: number;
+  timeTakenSeconds?: number | null;
+}
+
+export interface TestItem {
   id: string;
   title: string;
   description?: string;
@@ -32,15 +48,9 @@ interface TestItem {
   negativeMarks: number;
   questionCount: number;
   attemptStatus: "not_started" | "in_progress" | "completed";
-  attempt?: {
-    id: string;
-    status: string;
-    startedAt: string;
-    submittedAt?: string;
-    totalScore: number;
-    maxMarks: number;
-    percentage: number;
-  } | null;
+  attemptCount?: number;
+  attempts?: ExamAttemptSummary[];
+  attempt?: ExamAttemptSummary | null;
 }
 
 export default function StudentTestsView() {
@@ -54,8 +64,10 @@ export default function StudentTestsView() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [examFilter, setExamFilter] = useState("all");
 
-  // Instructions Modal
+  // Modals
   const [selectedTestForInstructions, setSelectedTestForInstructions] = useState<TestItem | null>(null);
+  const [selectedTestForHistory, setSelectedTestForHistory] = useState<TestItem | null>(null);
+  const [isReattemptFlow, setIsReattemptFlow] = useState(false);
   const [instructionsAccepted, setInstructionsAccepted] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
 
@@ -87,7 +99,7 @@ export default function StudentTestsView() {
       const res = await fetch("/api/student/exam/start", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ testId: test.id }),
+        body: JSON.stringify({ testId: test.id, isReattempt: isReattemptFlow }),
       });
       const data = await res.json();
       if (data.success) {
@@ -263,25 +275,54 @@ export default function StudentTestsView() {
 
               {/* Action Buttons */}
               <div className="mt-5 pt-4 border-t border-slate-100">
-                {test.attemptStatus === "completed" ? (
-                  <Link
-                    href={`/student/results/${test.attempt?.id}`}
-                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs border border-emerald-200 transition-colors"
-                  >
-                    <Eye className="w-3.5 h-3.5" />
-                    <span>View Scorecard ({test.attempt?.totalScore}/{test.totalMarks})</span>
-                  </Link>
-                ) : test.attemptStatus === "in_progress" ? (
+                {test.attemptStatus === "in_progress" ? (
                   <Link
                     href={`/student/exam/${test.id}`}
                     className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-xs transition-colors"
                   >
                     <Play className="w-3.5 h-3.5 fill-current" />
-                    <span>Resume Examination</span>
+                    <span>Resume Active Exam</span>
                   </Link>
+                ) : test.attemptCount && test.attemptCount > 0 ? (
+                  <div className="space-y-2.5">
+                    {/* Latest attempt summary pill */}
+                    <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-emerald-50/80 border border-emerald-200/60 text-xs">
+                      <span className="text-[11px] font-semibold text-emerald-900">
+                        Latest: <strong>{test.attempt?.totalScore}/{test.totalMarks}</strong> ({test.attempt?.percentage}%)
+                      </span>
+                      <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">
+                        {test.attemptCount} Attempt{test.attemptCount > 1 ? "s" : ""}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        onClick={() => {
+                          setIsReattemptFlow(true);
+                          setSelectedTestForInstructions(test);
+                          setInstructionsAccepted(false);
+                        }}
+                        className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-xs shadow-xs transition-colors"
+                        title="Start a fresh attempt"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Re-attempt</span>
+                      </button>
+
+                      <button
+                        onClick={() => setSelectedTestForHistory(test)}
+                        className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs border border-slate-200 transition-colors"
+                        title="View all past attempts & scorecards"
+                      >
+                        <History className="w-3.5 h-3.5 text-slate-500" />
+                        <span>Test History</span>
+                      </button>
+                    </div>
+                  </div>
                 ) : (
                   <button
                     onClick={() => {
+                      setIsReattemptFlow(false);
                       setSelectedTestForInstructions(test);
                       setInstructionsAccepted(false);
                     }}
@@ -321,6 +362,18 @@ export default function StudentTestsView() {
 
             {/* Modal Body: Instructions */}
             <div className="p-6 overflow-y-auto space-y-4 text-xs text-slate-700 leading-relaxed">
+              {isReattemptFlow && (
+                <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 text-blue-950 flex items-start gap-3">
+                  <RotateCcw className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold">Beginning Re-attempt #{(selectedTestForInstructions.attemptCount || 0) + 1}</p>
+                    <p className="mt-0.5 text-blue-800">
+                      You are starting a fresh attempt with a full examination timer and reset response palette. All your past {selectedTestForInstructions.attemptCount} attempt scorecard(s) remain safely saved in your Test History.
+                    </p>
+                  </div>
+                </div>
+              )}
+
               <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 flex items-start gap-3">
                 <HelpCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                 <div>
@@ -428,6 +481,146 @@ export default function StudentTestsView() {
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
                 <span>{isStarting ? "Initializing..." : "Proceed to Examination"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TEST ATTEMPT HISTORY MODAL */}
+      {selectedTestForHistory && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+          <div className="w-full max-w-3xl bg-[#FFFDF9] rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+            {/* Modal Header */}
+            <div className="bg-gradient-to-r from-[#173F7A] to-[#315C96] p-5 text-white flex items-center justify-between">
+              <div>
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-[#E5CBA9] text-[10px] font-bold uppercase tracking-wider mb-1">
+                  <History className="w-3 h-3" />
+                  <span>Attempt Records &bull; {selectedTestForHistory.attempts?.length || 0} Total</span>
+                </div>
+                <h2 className="text-lg font-bold font-display text-white !text-white">
+                  {selectedTestForHistory.title}
+                </h2>
+              </div>
+              <button
+                onClick={() => setSelectedTestForHistory(null)}
+                className="p-1.5 rounded-full hover:bg-white/10 text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Body: Attempts List */}
+            <div className="p-6 overflow-y-auto space-y-4">
+              {!selectedTestForHistory.attempts || selectedTestForHistory.attempts.length === 0 ? (
+                <div className="p-12 text-center rounded-2xl border border-dashed border-slate-300 bg-white space-y-2">
+                  <History className="w-8 h-8 mx-auto text-slate-300" />
+                  <p className="text-xs font-bold text-slate-600">No attempts recorded yet</p>
+                  <p className="text-[11px] text-slate-400">
+                    Once you start and complete this examination, your scores and detailed solutions will appear here.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div className="hidden sm:grid grid-cols-12 gap-3 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-100/70 rounded-xl">
+                    <span className="col-span-2">Attempt</span>
+                    <span className="col-span-3">Date &amp; Time</span>
+                    <span className="col-span-2">Score</span>
+                    <span className="col-span-2">Time Taken</span>
+                    <span className="col-span-3 text-right">Review</span>
+                  </div>
+
+                  {selectedTestForHistory.attempts.map((att) => {
+                    const dateFormatted = new Date(att.startedAt).toLocaleDateString("en-IN", {
+                      day: "2-digit",
+                      month: "short",
+                      year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    });
+
+                    let timeDisplay = "—";
+                    if (att.timeTakenSeconds) {
+                      const mins = Math.floor(att.timeTakenSeconds / 60);
+                      const secs = att.timeTakenSeconds % 60;
+                      if (mins >= 60) {
+                        const hrs = Math.floor(mins / 60);
+                        const remMins = mins % 60;
+                        timeDisplay = `${hrs}h ${remMins}m`;
+                      } else {
+                        timeDisplay = `${mins}m ${secs}s`;
+                      }
+                    }
+
+                    return (
+                      <div
+                        key={att.id}
+                        className="p-4 rounded-2xl bg-white border border-slate-200 hover:border-slate-300 transition-all shadow-xs flex flex-col sm:grid sm:grid-cols-12 sm:items-center gap-2 sm:gap-3 text-xs"
+                      >
+                        <div className="col-span-2 flex items-center justify-between sm:justify-start gap-2">
+                          <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-extrabold text-[11px] border border-blue-200">
+                            Attempt #{att.attemptNumber}
+                          </span>
+                        </div>
+
+                        <div className="col-span-3 text-slate-600 flex items-center gap-1.5 text-xs">
+                          <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          <span>{dateFormatted}</span>
+                        </div>
+
+                        <div className="col-span-2">
+                          <span className="font-extrabold text-slate-900 block">
+                            {att.totalScore} / {att.maxMarks}
+                          </span>
+                          <span className="text-[10px] text-slate-500 font-semibold">
+                            {att.percentage}% Score
+                          </span>
+                        </div>
+
+                        <div className="col-span-2 text-slate-600 flex items-center gap-1 text-[11px]">
+                          <Clock className="w-3 h-3 text-slate-400" />
+                          <span>{timeDisplay}</span>
+                        </div>
+
+                        <div className="col-span-3 flex items-center justify-end">
+                          <Link
+                            href={`/student/results/${att.id}`}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs border border-emerald-200 transition-colors shadow-xs"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Scorecard &amp; Review &rarr;</span>
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  const testToReattempt = selectedTestForHistory;
+                  setSelectedTestForHistory(null);
+                  setIsReattemptFlow(true);
+                  setSelectedTestForInstructions(testToReattempt);
+                  setInstructionsAccepted(false);
+                }}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-xs shadow-sm transition-colors"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Start New Re-attempt &rarr;</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSelectedTestForHistory(null)}
+                className="w-full sm:w-auto px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors"
+              >
+                Close History
               </button>
             </div>
           </div>

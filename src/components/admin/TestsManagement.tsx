@@ -27,6 +27,8 @@ import {
   GraduationCap,
   Users,
   Share2,
+  Pencil,
+  X,
 } from "lucide-react";
 
 interface TestFolder {
@@ -51,6 +53,8 @@ interface TestItem {
   status: "draft" | "published" | "archived";
   is_published: boolean;
   question_count: number;
+  assignment_count?: number;
+  attempt_count?: number;
   created_at: string;
   test_folders?: { id: string; name: string };
 }
@@ -144,6 +148,10 @@ export default function TestsManagement() {
     targetType: "test" | "folder";
     id: string;
     title: string;
+    folderName?: string;
+    assignmentCount?: number;
+    attemptCount?: number;
+    questionCount?: number;
     isDeleting: boolean;
     error: string | null;
   }>({
@@ -153,6 +161,23 @@ export default function TestsManagement() {
     id: "",
     title: "",
     isDeleting: false,
+    error: null,
+  });
+
+  // Edit Test Name Modal State
+  const [editTitleModal, setEditTitleModal] = useState<{
+    isOpen: boolean;
+    testId: string;
+    currentTitle: string;
+    newTitle: string;
+    isSaving: boolean;
+    error: string | null;
+  }>({
+    isOpen: false,
+    testId: "",
+    currentTitle: "",
+    newTitle: "",
+    isSaving: false,
     error: null,
   });
 
@@ -556,6 +581,55 @@ export default function TestsManagement() {
     }
   };
 
+  // Edit Test Name Handler
+  const handleSaveTestTitle = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editTitleModal.testId) return;
+    const trimmed = editTitleModal.newTitle.trim();
+    if (!trimmed) {
+      setEditTitleModal((prev) => ({ ...prev, error: "Test title cannot be empty." }));
+      return;
+    }
+    setEditTitleModal((prev) => ({ ...prev, isSaving: true, error: null }));
+    try {
+      const res = await fetch("/api/admin/tests", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: editTitleModal.testId,
+          title: trimmed,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSuccessMessage("Test name updated successfully!");
+        setTests((prev) =>
+          prev.map((t) => (t.id === editTitleModal.testId ? { ...t, title: trimmed } : t))
+        );
+        setEditTitleModal({
+          isOpen: false,
+          testId: "",
+          currentTitle: "",
+          newTitle: "",
+          isSaving: false,
+          error: null,
+        });
+      } else {
+        setEditTitleModal((prev) => ({
+          ...prev,
+          isSaving: false,
+          error: data.error || "Failed to update test name.",
+        }));
+      }
+    } catch {
+      setEditTitleModal((prev) => ({
+        ...prev,
+        isSaving: false,
+        error: "Network error updating test name.",
+      }));
+    }
+  };
+
   const filteredTests = tests.filter((t) => {
     const matchSearch = t.title.toLowerCase().includes(searchQuery.toLowerCase());
     const matchExam = selectedExam === "all" || t.exam_type === selectedExam;
@@ -894,6 +968,22 @@ export default function TestsManagement() {
 
                   <div className="flex items-center gap-1">
                     <button
+                      onClick={() =>
+                        setEditTitleModal({
+                          isOpen: true,
+                          testId: test.id,
+                          currentTitle: test.title,
+                          newTitle: test.title,
+                          isSaving: false,
+                          error: null,
+                        })
+                      }
+                      className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors text-xs"
+                      title="Edit Test Name"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
                       onClick={() => openTestQuestions(test)}
                       className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors text-xs"
                       title="View Question Details"
@@ -933,6 +1023,28 @@ export default function TestsManagement() {
                       }
                     >
                       {test.status === "published" ? "Unpublish" : "Publish Test"}
+                    </button>
+
+                    <button
+                      onClick={() =>
+                        setDeleteModal({
+                          isOpen: true,
+                          step: 1,
+                          targetType: "test",
+                          id: test.id,
+                          title: test.title,
+                          folderName: test.test_folders?.name || "Unassigned Folder",
+                          assignmentCount: test.assignment_count || 0,
+                          attemptCount: test.attempt_count || 0,
+                          questionCount: test.question_count || 0,
+                          isDeleting: false,
+                          error: null,
+                        })
+                      }
+                      className="p-1.5 rounded-lg text-destructive/70 hover:text-destructive hover:bg-destructive/10 transition-colors text-xs"
+                      title="Delete Test (Two-stage confirmation)"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
@@ -1771,23 +1883,76 @@ export default function TestsManagement() {
                 </div>
                 <div className="text-center space-y-1">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200">
-                    Step 1 of 2: Confirm Deletion
+                    Step 1 of 2: Dependency &amp; Impact Inspection
                   </span>
                   <h3 className="text-base font-bold text-slate-900 mt-2">
                     Delete {deleteModal.targetType === "test" ? "Test" : "Test Folder"}?
                   </h3>
-                  <div className="my-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-left">
-                    <p className="font-semibold text-slate-500">
-                      {deleteModal.targetType === "test" ? "Test Title:" : "Folder Name:"}
-                    </p>
-                    <p className="font-bold text-slate-800 text-sm mt-0.5">
-                      {deleteModal.title}
-                    </p>
-                  </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    {deleteModal.targetType === "test"
-                      ? "If this test has authentic student attempts, it will be safely unassigned and archived to preserve examination records. If no attempts exist, it will be permanently deleted."
-                      : "Deleting this folder will safely unlink all tests inside it. The tests themselves will not be deleted."}
+                  
+                  {deleteModal.targetType === "test" ? (
+                    <div className="my-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-left space-y-2">
+                      <div>
+                        <span className="text-[10px] uppercase font-semibold text-slate-400 block">Test Name</span>
+                        <span className="font-bold text-slate-800 text-sm">{deleteModal.title}</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-200/60 text-[11px]">
+                        <div>
+                          <span className="text-slate-400 block font-medium">Test ID</span>
+                          <span className="font-mono text-slate-700 truncate block" title={deleteModal.id}>
+                            {deleteModal.id.slice(0, 8)}...
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 block font-medium">Folder</span>
+                          <span className="font-semibold text-slate-700 block truncate">
+                            {deleteModal.folderName || "Unassigned"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 block font-medium">Cohort Access</span>
+                          <span className="font-semibold text-slate-700 block">
+                            {deleteModal.assignmentCount && deleteModal.assignmentCount > 0
+                              ? `Assigned (${deleteModal.assignmentCount} batch${deleteModal.assignmentCount > 1 ? "es" : ""})`
+                              : "Not Assigned"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 block font-medium">Student Attempts</span>
+                          <span
+                            className={`font-bold block ${
+                              deleteModal.attemptCount && deleteModal.attemptCount > 0
+                                ? "text-amber-700"
+                                : "text-emerald-700"
+                            }`}
+                          >
+                            {deleteModal.attemptCount && deleteModal.attemptCount > 0
+                              ? `${deleteModal.attemptCount} attempt(s)`
+                              : "0 attempts"}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="my-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-left">
+                      <p className="font-semibold text-slate-500">Folder Name:</p>
+                      <p className="font-bold text-slate-800 text-sm mt-0.5">{deleteModal.title}</p>
+                    </div>
+                  )}
+
+                  <p className="text-xs text-slate-600 leading-relaxed text-left">
+                    {deleteModal.targetType === "test" ? (
+                      deleteModal.attemptCount && deleteModal.attemptCount > 0 ? (
+                        <span className="text-amber-800 font-medium">
+                          <strong>Evaluation Safeguard:</strong> This test has completed/active student attempts. To protect authentic evaluation history and student scorecards, deleting will unassign the test from all batches and safely archive it instead of hard-deleting student scores.
+                        </span>
+                      ) : (
+                        <span>
+                          This test has <strong>0 student attempts</strong>. Proceeding will permanently delete the test record and question associations from the database.
+                        </span>
+                      )
+                    ) : (
+                      "Deleting this folder will safely unlink all tests inside it. The tests themselves will not be deleted."
+                    )}
                   </p>
                 </div>
 
@@ -1806,7 +1971,7 @@ export default function TestsManagement() {
                     onClick={() => setDeleteModal((prev) => ({ ...prev, step: 2 }))}
                     className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors"
                   >
-                    Proceed to Final Confirmation
+                    Proceed to Step 2 &rarr;
                   </button>
                 </div>
               </>
@@ -1823,7 +1988,11 @@ export default function TestsManagement() {
                     Are you absolutely sure?
                   </h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    This operation cannot be undone. Please confirm to proceed with {deleteModal.targetType === "test" ? "test" : "folder"} deletion.
+                    {deleteModal.targetType === "test"
+                      ? deleteModal.attemptCount && deleteModal.attemptCount > 0
+                        ? `Final confirmation: Test "${deleteModal.title}" will be immediately unassigned from all student cohorts and archived safely to preserve score history.`
+                        : `Final confirmation: Test "${deleteModal.title}" and its questions will be permanently removed from the system.`
+                      : `Final confirmation: Folder "${deleteModal.title}" will be deleted. Any tests inside will be unbundled.`}
                   </p>
                   {deleteModal.error && (
                     <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
@@ -1849,11 +2018,103 @@ export default function TestsManagement() {
                     onClick={handleExecuteDelete}
                     className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all shadow-md shadow-rose-600/20 disabled:opacity-50"
                   >
-                    {deleteModal.isDeleting ? "Processing..." : "Yes, Delete Record"}
+                    {deleteModal.isDeleting
+                      ? "Processing..."
+                      : deleteModal.attemptCount && deleteModal.attemptCount > 0
+                      ? "Confirm Archival & Unassign"
+                      : "Permanently Delete Test"}
                   </button>
                 </div>
               </>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* EDIT TEST NAME MODAL */}
+      {editTitleModal.isOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 sm:p-7 text-slate-800 animate-fadeIn">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2 text-[#173F7A]">
+                <Pencil className="w-4 h-4 text-[#173F7A]" />
+                <h2 className="text-base font-bold text-slate-900">Edit Test Name</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setEditTitleModal({
+                    isOpen: false,
+                    testId: "",
+                    currentTitle: "",
+                    newTitle: "",
+                    isSaving: false,
+                    error: null,
+                  })
+                }
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveTestTitle} className="mt-4 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Test Title *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editTitleModal.newTitle}
+                  onChange={(e) =>
+                    setEditTitleModal((prev) => ({ ...prev, newTitle: e.target.value }))
+                  }
+                  placeholder="e.g. JEE Main 2026 — Full Mock Test #1"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#173F7A] focus:bg-white font-medium"
+                />
+              </div>
+
+              <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-100 text-[11px] text-blue-900 leading-relaxed">
+                <p className="font-semibold text-blue-950">Safe Modification Guarantee:</p>
+                <p className="mt-0.5 text-blue-800">
+                  Renaming this test updates strictly its display title. The test ID, duration, questions, marking scheme, and assignments remain strictly unchanged.
+                </p>
+              </div>
+
+              {editTitleModal.error && (
+                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                  {editTitleModal.error}
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  disabled={editTitleModal.isSaving}
+                  onClick={() =>
+                    setEditTitleModal({
+                      isOpen: false,
+                      testId: "",
+                      currentTitle: "",
+                      newTitle: "",
+                      isSaving: false,
+                      error: null,
+                    })
+                  }
+                  className="px-3.5 py-2 text-xs font-medium rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={editTitleModal.isSaving}
+                  className="px-4 py-2 text-xs font-bold rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white transition-colors shadow-sm disabled:opacity-50"
+                >
+                  {editTitleModal.isSaving ? "Saving..." : "Save Test Name"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

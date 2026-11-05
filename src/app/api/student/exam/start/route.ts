@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 3. Check for existing attempt
+    // 3. Check for existing active attempt to resume
     let activeAttempt: any = null;
     const { data: existingAttempts } = await supabase
       .from("exam_attempts")
@@ -103,32 +103,6 @@ export async function POST(request: NextRequest) {
 
     if (existingAttempts && existingAttempts.length > 0) {
       const att = existingAttempts[0];
-      const attSnapshot = (att.marking_snapshot as Record<string, any>) || {};
-
-      if (att.status === "terminated" || attSnapshot.isTerminated) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: att.termination_reason || attSnapshot.terminationReason || "Your examination was automatically ended because the permitted violation limit was exceeded.",
-            attemptId: att.id,
-            isCompleted: true,
-            isTerminated: true,
-          },
-          { status: 400 }
-        );
-      }
-
-      if (att.status === "completed") {
-        return NextResponse.json(
-          {
-            success: false,
-            error: "You have already completed and submitted this examination.",
-            attemptId: att.id,
-            isCompleted: true,
-          },
-          { status: 400 }
-        );
-      }
 
       if (att.status === "in_progress") {
         const isExpired = new Date(att.deadline_at).getTime() < Date.now();
@@ -138,20 +112,14 @@ export async function POST(request: NextRequest) {
             .from("exam_attempts")
             .update({ status: "expired", updated_at: new Date().toISOString() })
             .eq("id", att.id);
-
-          return NextResponse.json(
-            {
-              success: false,
-              error: "The allotted examination duration has expired.",
-              attemptId: att.id,
-              isCompleted: true,
-            },
-            { status: 400 }
-          );
+          // activeAttempt remains null so a fresh re-attempt is generated below
+        } else {
+          // Resume currently active session
+          activeAttempt = att;
         }
-
-        activeAttempt = att;
       }
+      // If previous attempt is completed, expired, or terminated, activeAttempt remains null
+      // and step 4 below initializes a brand-new attempt with fresh timer and unique attempt ID!
     }
 
     // 4. Create new attempt if none in progress
@@ -281,6 +249,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      attemptId: activeAttempt.id,
       attempt: {
         id: activeAttempt.id,
         startedAt: activeAttempt.started_at,

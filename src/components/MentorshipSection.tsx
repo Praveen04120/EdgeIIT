@@ -1,11 +1,13 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Image from "next/image";
-import { Compass, CalendarCheck, HelpCircle, CheckCircle2, ShieldCheck } from "lucide-react";
+import { Compass, CalendarCheck, HelpCircle, CheckCircle2, ShieldCheck, Clock, ArrowRight } from "lucide-react";
 import MentorsPerspective from "./MentorsPerspective";
+import MentorshipSlotPlannerModal from "./MentorshipSlotPlannerModal";
 
 export default function MentorshipSection() {
+  const [showPlannerModal, setShowPlannerModal] = useState(false);
   return (
     <section id="mentorship" className="py-12 sm:py-16 md:py-20 lg:py-20 bg-[#FFFDF9] overflow-hidden border-b border-[#315C96]/20 scroll-mt-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 sm:space-y-16">
@@ -131,6 +133,18 @@ export default function MentorshipSection() {
                   </span>
                 </div>
               </div>
+
+              {/* CTA: View IITian Mentorship Time Slots */}
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowPlannerModal(true)}
+                  className="inline-flex items-center gap-2.5 px-5 py-3 rounded-xl bg-gradient-to-r from-[#173F7A] to-[#315C96] hover:from-[#133363] hover:to-[#274b7c] text-white font-bold text-xs sm:text-sm shadow-md hover:shadow-lg transition-all cursor-pointer group"
+                >
+                  <Clock className="w-4 h-4 text-[#E5CBA9] group-hover:scale-110 transition-transform" />
+                  <span>View IITian Mentorship Time Slots &rarr;</span>
+                </button>
+              </div>
             </div>
 
           </div>
@@ -140,6 +154,12 @@ export default function MentorshipSection() {
         <MentorsPerspective />
 
       </div>
+
+      {/* IITian Mentorship Weekly Slot Planner Modal */}
+      <MentorshipSlotPlannerModal
+        isOpen={showPlannerModal}
+        onClose={() => setShowPlannerModal(false)}
+      />
     </section>
   );
 }

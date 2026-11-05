@@ -43,6 +43,9 @@ export async function GET(request: NextRequest) {
         ),
         test_questions (
           id
+        ),
+        test_assignments (
+          id
         )
       `
       )
@@ -58,9 +61,23 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: error.message }, { status: 500 });
     }
 
-    const formatted = (tests || []).map((t) => ({
+    const testIds = (tests || []).map((t) => t.id);
+    const attemptsCountMap = new Map<string, number>();
+    if (testIds.length > 0) {
+      const { data: attCounts } = await supabase
+        .from("exam_attempts")
+        .select("test_id")
+        .in("test_id", testIds);
+      (attCounts || []).forEach((row: { test_id: string }) => {
+        attemptsCountMap.set(row.test_id, (attemptsCountMap.get(row.test_id) || 0) + 1);
+      });
+    }
+
+    const formatted = (tests || []).map((t: any) => ({
       ...t,
       question_count: t.test_questions?.length || 0,
+      assignment_count: t.test_assignments?.length || 0,
+      attempt_count: attemptsCountMap.get(t.id) || 0,
     }));
 
     return NextResponse.json({ success: true, tests: formatted });
@@ -245,7 +262,13 @@ export async function PUT(request: NextRequest) {
       }
     }
 
-    if (body.title) updates.title = body.title.trim();
+    if (body.title !== undefined) {
+      const trimmedTitle = String(body.title).trim();
+      if (!trimmedTitle) {
+        return NextResponse.json({ success: false, error: "Test title cannot be empty." }, { status: 400 });
+      }
+      updates.title = trimmedTitle;
+    }
     if (body.exam_type) updates.exam_type = body.exam_type;
     if (body.duration_minutes !== undefined) updates.duration_minutes = parseInt(body.duration_minutes, 10);
     if (body.total_marks !== undefined) updates.total_marks = parseInt(body.total_marks, 10);

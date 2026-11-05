@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
+import {
+  fetchAllCounsellingBookings,
+  fetchBlockedSlots,
+  updateCounsellingBookingStatus,
+  toggleSlotBlock,
+  CounsellingBookingStatus,
+} from "@/lib/counsellingSchedule";
 
 function isValidCalendlyUrl(url: string): boolean {
   if (!url || typeof url !== "string") return false;
@@ -24,6 +31,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    // 1. Fetch batches
     const { data: batches, error } = await supabase
       .from("batches")
       .select(
@@ -60,19 +68,31 @@ export async function GET(request: NextRequest) {
       "NEET Dropper",
     ];
 
-    const formatted = (batches || []).map((b) => ({
-      ...b,
-      enrolled_count: b.student_enrollments?.filter((e: { status: string }) => e.status === "active").length || 0,
-    })).sort((a, b) => {
-      const idxA = STANDARD_ORDER.indexOf(a.name);
-      const idxB = STANDARD_ORDER.indexOf(b.name);
-      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-      if (idxA !== -1) return -1;
-      if (idxB !== -1) return 1;
-      return a.name.localeCompare(b.name);
-    });
+    const formattedBatches = (batches || [])
+      .map((b) => ({
+        ...b,
+        enrolled_count:
+          b.student_enrollments?.filter((e: { status: string }) => e.status === "active").length || 0,
+      }))
+      .sort((a, b) => {
+        const idxA = STANDARD_ORDER.indexOf(a.name);
+        const idxB = STANDARD_ORDER.indexOf(b.name);
+        if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+        if (idxA !== -1) return -1;
+        if (idxB !== -1) return 1;
+        return a.name.localeCompare(b.name);
+      });
 
-    return NextResponse.json({ success: true, batches: formatted });
+    // 2. Fetch real counselling bookings & blocked slots
+    const bookings = await fetchAllCounsellingBookings(supabase);
+    const blockedSlots = await fetchBlockedSlots(supabase);
+
+    return NextResponse.json({
+      success: true,
+      batches: formattedBatches,
+      bookings,
+      blockedSlots,
+    });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Internal error";
     return NextResponse.json({ success: false, error: message }, { status: 500 });
@@ -92,11 +112,47 @@ export async function PUT(request: NextRequest) {
 
   try {
     const body = await request.json();
+
+    // Case 1: Update booking status
+    if (body.bookingId) {
+      const validStatuses: CounsellingBookingStatus[] = [
+        "requested",
+        "confirmed",
+        "completed",
+        "cancelled",
+        "rescheduled",
+      ];
+      if (!validStatuses.includes(body.status)) {
+        return NextResponse.json({ success: false, error: "Invalid booking status" }, { status: 400 });
+      }
+
+      const result = await updateCounsellingBookingStatus(supabase, body.bookingId, body.status, {
+        admin_notes: body.admin_notes,
+      });
+
+      if (!result.success) {
+        return NextResponse.json({ success: false, error: result.error }, { status: 400 });
+      }
+
+      await supabase.from("admin_audit_logs").insert({
+        action: "UPDATE_COUNSELLING_STATUS",
+        entity_type: "counselling_bookings",
+        entity_id: body.bookingId,
+        details: { status: body.status, admin_notes: body.admin_notes },
+      });
+
+      return NextResponse.json({
+        success: true,
+        message: `Appointment status updated to "${body.status}".`,
+      });
+    }
+
+    // Case 2: Update batch Calendly link
     const batchId = body.batchId;
     const calendlyUrl = body.calendlyUrl?.trim() || "";
 
     if (!batchId) {
-      return NextResponse.json({ success: false, error: "Batch ID is required" }, { status: 400 });
+      return NextResponse.json({ success: false, error: "Batch ID or Booking ID is required" }, { status: 400 });
     }
 
     if (calendlyUrl && !isValidCalendlyUrl(calendlyUrl)) {
@@ -133,7 +189,50 @@ export async function PUT(request: NextRequest) {
       message: "Batch Calendly counselling link updated successfully.",
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Failed to update counselling link";
+    const message = err instanceof Error ? err.message : "Failed to update counselling record";
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
+  if (!verifyAdminSessionToken(token)) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
+  const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json({ success: false, error: "Database not configured" }, { status: 500 });
+  }
+
+  try {
+    const body = await request.json();
+    const action = body.action === "unblock" ? "unblock" : "block";
+    const date = String(body.date || "").trim();
+    const slotTime = body.slot_time ? String(body.slot_time).trim() : undefined;
+    const reason = body.reason ? String(body.reason).trim() : undefined;
+
+    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return NextResponse.json({ success: false, error: "Valid date (YYYY-MM-DD) is required" }, { status: 400 });
+    }
+
+    const result = await toggleSlotBlock(supabase, {
+      date,
+      slot_time: slotTime,
+      reason,
+      action,
+    });
+
+    if (!result.success) {
+      return NextResponse.json({ success: false, error: result.error }, { status: 400 });
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: action === "block" ? "Slot/Date successfully blocked" : "Slot/Date successfully unblocked",
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to toggle slot block";
     return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedStudent } from "@/lib/studentAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
+import { fetchAllCounsellingBookings } from "@/lib/counsellingSchedule";
 
 export async function GET(request: NextRequest) {
   const student = await getAuthenticatedStudent(request);
@@ -16,47 +17,64 @@ export async function GET(request: NextRequest) {
 
   try {
     const batchId = student.enrollment?.batch_id;
-    if (!batchId) {
+    let batch: any = null;
+
+    if (batchId) {
+      const { data: bData } = await supabase
+        .from("batches")
+        .select("id, name, academic_year, calendly_link, is_active")
+        .eq("id", batchId)
+        .single();
+      batch = bData;
+    }
+
+    // Determine if student belongs to a paid cohort
+    // Verified payment status or active batch assignment means paid student
+    const isPaid = student.enrollment?.payment_status === "verified" || Boolean(batchId);
+
+    if (!isPaid) {
+      // Free student: Calendly link preserved 100%
       return NextResponse.json({
         success: true,
         counselling: {
-          hasBatch: false,
-          batchName: null,
-          calendlyLink: null,
-          message: "You are not assigned to an active batch yet. Please contact your coordinator.",
+          isPaidBatch: false,
+          hasBatch: Boolean(batch),
+          batchName: batch?.name || "Free Mentorship Cohort",
+          calendlyLink: batch?.calendly_link || "https://calendly.com/edgeiit/iitian-couselling-edgeiit",
+          message: "Free orientation mentorship session available via Calendly.",
         },
       });
     }
 
-    const { data: batch, error } = await supabase
-      .from("batches")
-      .select("id, name, academic_year, calendly_link, is_active")
-      .eq("id", batchId)
-      .single();
+    // Paid-Batch Student: fetch EdgeIIT internal counselling bookings
+    const allBookings = await fetchAllCounsellingBookings(supabase);
+    const studentBookings = allBookings.filter((b) => b.student_id === student.id);
 
-    if (error || !batch) {
-      return NextResponse.json({
-        success: true,
-        counselling: {
-          hasBatch: false,
-          batchName: null,
-          calendlyLink: null,
-          message: "Batch information not found.",
-        },
-      });
-    }
+    // Active booking is either requested or confirmed
+    const activeBooking = studentBookings.find(
+      (b) => b.status === "requested" || b.status === "confirmed"
+    ) || null;
+
+    const pastBookings = studentBookings.filter(
+      (b) => b.status !== "requested" && b.status !== "confirmed"
+    );
 
     return NextResponse.json({
       success: true,
       counselling: {
-        hasBatch: true,
-        batchId: batch.id,
-        batchName: batch.name,
-        academicYear: batch.academic_year,
-        calendlyLink: batch.calendly_link || null,
-        message: batch.calendly_link
-          ? "Your batch-exclusive 1-on-1 IITian counselling calendar is active."
-          : "Your batch coordinator has not assigned a Calendly booking link yet.",
+        isPaidBatch: true,
+        hasBatch: Boolean(batch),
+        batchId: batch?.id || batchId || null,
+        batchName: batch?.name || "Enrolled Batch",
+        academicYear: batch?.academic_year || "2026-2027",
+        calendlyLink: batch?.calendly_link || null,
+        studentId: student.id,
+        studentCode: student.student_id,
+        studentName: student.full_name,
+        studentPhone: student.phone,
+        studentEmail: student.email,
+        activeBooking,
+        pastBookings,
       },
     });
   } catch (err: unknown) {

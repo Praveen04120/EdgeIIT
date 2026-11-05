@@ -140,6 +140,7 @@ async function runTargetedFixesTests() {
     const expRes = await createCoupon({
       code: expiredCode,
       discount_amount: 300,
+      applicable_batch_ids: [],
       is_active: true,
       expires_at: new Date(Date.now() - 86400000).toISOString(), // yesterday
     });
@@ -149,6 +150,7 @@ async function runTargetedFixesTests() {
     const disRes = await createCoupon({
       code: disabledCode,
       discount_amount: 300,
+      applicable_batch_ids: [],
       is_active: false,
     });
     if (disRes.coupon?.id) createdCouponIds.push(disRes.coupon.id);
@@ -157,6 +159,7 @@ async function runTargetedFixesTests() {
     const limRes = await createCoupon({
       code: limitCode,
       discount_amount: 300,
+      applicable_batch_ids: [],
       is_active: true,
       max_redemptions: 1,
     });

@@ -16,6 +16,8 @@
 
 # misc
 .DS_Store
+desktop.ini
+Thumbs.db
 *.pem
 *.log
 
