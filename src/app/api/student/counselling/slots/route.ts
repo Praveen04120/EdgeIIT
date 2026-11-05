@@ -44,11 +44,12 @@ export async function GET(request: NextRequest) {
 
     const isDateBlocked = blockedRecords.some((b) => b.date === dateParam && !b.slot_time);
 
-    // Active bookings on this date
+    // Real occupied bookings on this date (requested, confirmed, completed)
     const activeDateBookings = allBookings.filter(
       (b) =>
         b.booking_date === dateParam &&
-        (b.status === "requested" || b.status === "confirmed")
+        b.status !== "cancelled" &&
+        b.status !== "rescheduled"
     );
 
     const bookedSlotsSet = new Set(activeDateBookings.map((b) => b.slot_time));
@@ -93,3 +94,4 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }
+

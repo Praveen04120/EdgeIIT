@@ -1,5 +1,6 @@
 import { getSupabaseServerClient } from "./supabaseServer";
 import { COURSE_PRICE_INR, resolveCourseCatalogItem, CourseCatalogItem } from "./razorpay";
+import { getCoursePricingForProgram, calculateStackedPricing } from "./coursePricing";
 import { SupabaseClient } from "@supabase/supabase-js";
 import crypto from "crypto";
 import { NextRequest } from "next/server";
@@ -49,9 +50,13 @@ export interface CouponValidationResult {
   error?: string;
   coupon?: Coupon;
   originalPrice: number;
+  discountedPrice?: number;
+  courseDiscount?: number;
   discountAmount: number;
   discountPercentage: number;
   finalPrice: number;
+  totalDiscount?: number;
+  hasCourseDiscount?: boolean;
   batchId?: string;
   batchName?: string;
   message?: string;
@@ -476,9 +481,23 @@ export async function validateCoupon(
 
   const now = new Date();
 
-  // 1. Resolve target batch record from Supabase
+  // Resolve target batch record from Supabase
   let targetBatchId = STANDARD_BATCH_MAP[courseItem.batchName] || "";
   let targetBatchName = courseItem.batchName;
+
+  // Resolve course pricing (Actual Price & Discounted Price)
+  let coursePricing = {
+    actualPrice: COURSE_PRICE_INR,
+    discountedPrice: COURSE_PRICE_INR,
+    hasDiscount: false,
+    courseDiscount: 0,
+    sellingPrice: COURSE_PRICE_INR,
+  };
+  try {
+    coursePricing = await getCoursePricingForProgram(programIdentifier, supabase);
+  } catch (pricingErr) {
+    console.warn("[Course Pricing Resolution Warning]:", pricingErr);
+  }
 
   try {
     const { data: batchData } = await supabase
@@ -505,10 +524,14 @@ export async function validateCoupon(
     return {
       valid: false,
       error: "Database query failed: " + (err.message || "Unknown error"),
-      originalPrice: COURSE_PRICE_INR,
+      originalPrice: coursePricing.actualPrice,
+      discountedPrice: coursePricing.discountedPrice,
+      courseDiscount: coursePricing.courseDiscount,
       discountAmount: 0,
       discountPercentage: 0,
-      finalPrice: COURSE_PRICE_INR,
+      finalPrice: coursePricing.sellingPrice,
+      totalDiscount: coursePricing.courseDiscount,
+      hasCourseDiscount: coursePricing.hasDiscount,
     };
   }
 
@@ -517,10 +540,14 @@ export async function validateCoupon(
     return {
       valid: false,
       error: `Coupon '${cleanCode}' is invalid or does not exist.`,
-      originalPrice: COURSE_PRICE_INR,
+      originalPrice: coursePricing.actualPrice,
+      discountedPrice: coursePricing.discountedPrice,
+      courseDiscount: coursePricing.courseDiscount,
       discountAmount: 0,
       discountPercentage: 0,
-      finalPrice: COURSE_PRICE_INR,
+      finalPrice: coursePricing.sellingPrice,
+      totalDiscount: coursePricing.courseDiscount,
+      hasCourseDiscount: coursePricing.hasDiscount,
     };
   }
 
@@ -528,10 +555,14 @@ export async function validateCoupon(
     return {
       valid: false,
       error: `Coupon '${coupon.code}' is currently disabled.`,
-      originalPrice: COURSE_PRICE_INR,
+      originalPrice: coursePricing.actualPrice,
+      discountedPrice: coursePricing.discountedPrice,
+      courseDiscount: coursePricing.courseDiscount,
       discountAmount: 0,
       discountPercentage: 0,
-      finalPrice: COURSE_PRICE_INR,
+      finalPrice: coursePricing.sellingPrice,
+      totalDiscount: coursePricing.courseDiscount,
+      hasCourseDiscount: coursePricing.hasDiscount,
     };
   }
 
@@ -544,10 +575,14 @@ export async function validateCoupon(
     return {
       valid: false,
       error: `Coupon '${coupon.code}' will become active on ${startDate}.`,
-      originalPrice: COURSE_PRICE_INR,
+      originalPrice: coursePricing.actualPrice,
+      discountedPrice: coursePricing.discountedPrice,
+      courseDiscount: coursePricing.courseDiscount,
       discountAmount: 0,
       discountPercentage: 0,
-      finalPrice: COURSE_PRICE_INR,
+      finalPrice: coursePricing.sellingPrice,
+      totalDiscount: coursePricing.courseDiscount,
+      hasCourseDiscount: coursePricing.hasDiscount,
     };
   }
 
@@ -555,10 +590,14 @@ export async function validateCoupon(
     return {
       valid: false,
       error: `Coupon '${coupon.code}' has expired.`,
-      originalPrice: COURSE_PRICE_INR,
+      originalPrice: coursePricing.actualPrice,
+      discountedPrice: coursePricing.discountedPrice,
+      courseDiscount: coursePricing.courseDiscount,
       discountAmount: 0,
       discountPercentage: 0,
-      finalPrice: COURSE_PRICE_INR,
+      finalPrice: coursePricing.sellingPrice,
+      totalDiscount: coursePricing.courseDiscount,
+      hasCourseDiscount: coursePricing.hasDiscount,
     };
   }
 
@@ -570,10 +609,14 @@ export async function validateCoupon(
     return {
       valid: false,
       error: `Coupon '${coupon.code}' usage limit has been reached.`,
-      originalPrice: COURSE_PRICE_INR,
+      originalPrice: coursePricing.actualPrice,
+      discountedPrice: coursePricing.discountedPrice,
+      courseDiscount: coursePricing.courseDiscount,
       discountAmount: 0,
       discountPercentage: 0,
-      finalPrice: COURSE_PRICE_INR,
+      finalPrice: coursePricing.sellingPrice,
+      totalDiscount: coursePricing.courseDiscount,
+      hasCourseDiscount: coursePricing.hasDiscount,
     };
   }
 
@@ -587,26 +630,38 @@ export async function validateCoupon(
     return {
       valid: false,
       error: `Coupon '${coupon.code}' is not applicable to ${courseItem.name}.`,
-      originalPrice: COURSE_PRICE_INR,
+      originalPrice: coursePricing.actualPrice,
+      discountedPrice: coursePricing.discountedPrice,
+      courseDiscount: coursePricing.courseDiscount,
       discountAmount: 0,
       discountPercentage: 0,
-      finalPrice: COURSE_PRICE_INR,
+      finalPrice: coursePricing.sellingPrice,
+      totalDiscount: coursePricing.courseDiscount,
+      hasCourseDiscount: coursePricing.hasDiscount,
     };
   }
 
-  // Calculate pricing breakdown
-  const calc = calculateDiscount(COURSE_PRICE_INR, coupon.discount_amount);
+  // Calculate pricing breakdown with stacking
+  const stacked = calculateStackedPricing(
+    coursePricing.actualPrice,
+    coursePricing.discountedPrice,
+    coupon.discount_amount
+  );
 
   return {
     valid: true,
     coupon,
-    originalPrice: COURSE_PRICE_INR,
-    discountAmount: calc.discountAmount,
-    discountPercentage: calc.discountPercentage,
-    finalPrice: calc.finalPrice,
+    originalPrice: stacked.actualPrice,
+    discountedPrice: stacked.discountedPrice,
+    courseDiscount: stacked.courseDiscount,
+    discountAmount: stacked.couponDiscount,
+    discountPercentage: Math.round(((stacked.totalDiscount / stacked.actualPrice) * 100) * 100) / 100,
+    finalPrice: stacked.finalPrice,
+    totalDiscount: stacked.totalDiscount,
+    hasCourseDiscount: stacked.hasDiscount,
     batchId: targetBatchId,
     batchName: targetBatchName,
-    message: `Coupon applied successfully! You saved ₹${calc.discountAmount} (${calc.discountPercentage}% OFF).`,
+    message: `Coupon applied successfully! You saved ₹${stacked.couponDiscount}. Total savings: ₹${stacked.totalDiscount}.`,
   };
 }
 

@@ -44,3 +44,4 @@ CREATE INDEX IF NOT EXISTS idx_counselling_blocked_date
 ON public.counselling_blocked_slots (date);
 
 NOTIFY pgrst, 'reload schema';
+

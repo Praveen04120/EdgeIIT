@@ -166,7 +166,7 @@ export async function fetchAllCounsellingBookings(supabase: SupabaseClient): Pro
     .from("admin_audit_logs")
     .select("entity_id, details, created_at")
     .eq("entity_type", "counselling_bookings")
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: true });
 
   if (error) throw new Error(error.message);
 
@@ -174,18 +174,21 @@ export async function fetchAllCounsellingBookings(supabase: SupabaseClient): Pro
   (data || []).forEach((row) => {
     const d = (row.details as Record<string, any>) || {};
     const bookingId = row.entity_id;
-    if (bookingId && !bookingsMap.has(bookingId)) {
+    if (!bookingId) return;
+
+    const existing = bookingsMap.get(bookingId);
+    if (!existing) {
       bookingsMap.set(bookingId, {
         id: bookingId,
-        student_id: d.student_id,
+        student_id: d.student_id || "",
         student_code: d.student_code,
-        student_name: d.student_name,
-        student_phone: d.student_phone,
-        student_email: d.student_email,
-        batch_id: d.batch_id,
-        batch_name: d.batch_name,
-        booking_date: d.booking_date,
-        slot_time: d.slot_time,
+        student_name: d.student_name || "",
+        student_phone: d.student_phone || "",
+        student_email: d.student_email || "",
+        batch_id: d.batch_id || "",
+        batch_name: d.batch_name || "",
+        booking_date: d.booking_date || "",
+        slot_time: d.slot_time || "",
         slot_index: d.slot_index ?? 0,
         motto: d.motto || "",
         status: d.status || "requested",
@@ -194,10 +197,30 @@ export async function fetchAllCounsellingBookings(supabase: SupabaseClient): Pro
         created_at: d.created_at || row.created_at,
         updated_at: d.updated_at || row.created_at,
       });
+    } else {
+      // Merge updates without ever clearing student information
+      bookingsMap.set(bookingId, {
+        ...existing,
+        student_id: d.student_id || existing.student_id,
+        student_code: d.student_code || existing.student_code,
+        student_name: d.student_name || existing.student_name,
+        student_phone: d.student_phone || existing.student_phone,
+        student_email: d.student_email || existing.student_email,
+        batch_id: d.batch_id || existing.batch_id,
+        batch_name: d.batch_name || existing.batch_name,
+        booking_date: d.booking_date || existing.booking_date,
+        slot_time: d.slot_time || existing.slot_time,
+        slot_index: d.slot_index ?? existing.slot_index,
+        motto: d.motto || existing.motto,
+        status: d.status || existing.status,
+        rescheduled_from_id: d.rescheduled_from_id !== undefined ? d.rescheduled_from_id : existing.rescheduled_from_id,
+        admin_notes: d.admin_notes !== undefined ? d.admin_notes : existing.admin_notes,
+        updated_at: d.updated_at || row.created_at,
+      });
     }
   });
 
-  return Array.from(bookingsMap.values());
+  return Array.from(bookingsMap.values()).reverse();
 }
 
 /**
@@ -269,15 +292,16 @@ export async function createCounsellingBooking(
     return { success: false, error: "This slot is currently unavailable for booking. Please select another slot." };
   }
 
-  // Check concurrency: is this date + slot already reserved by an active booking?
+  // Check concurrency: is this date + slot already reserved by an active or completed booking on this date?
   const isSlotTaken = allBookings.some(
     (b) =>
       b.booking_date === data.booking_date &&
       b.slot_time === data.slot_time &&
-      (b.status === "requested" || b.status === "confirmed")
+      b.status !== "cancelled" &&
+      b.status !== "rescheduled"
   );
   if (isSlotTaken) {
-    return { success: false, error: "This time slot has already been reserved. Please select another slot." };
+    return { success: false, error: "This slot has just been booked. Please select another available time." };
   }
 
   // Check duplicate active booking: does student already have an active booking?
@@ -411,26 +435,27 @@ export async function updateCounsellingBookingStatus(
     const { error } = await supabase.from("counselling_bookings").update(updates).eq("id", bookingId);
     if (error) return { success: false, error: error.message };
   } else {
-    // Audit table storage: update details
+    // Audit table storage: update details across matching logs preserving all student info
     const { data: existingLogs } = await supabase
       .from("admin_audit_logs")
       .select("id, details")
       .eq("entity_type", "counselling_bookings")
-      .eq("entity_id", bookingId)
-      .limit(1);
+      .eq("entity_id", bookingId);
 
     if (existingLogs && existingLogs.length > 0) {
-      const prevDetails = (existingLogs[0].details as Record<string, any>) || {};
-      const updatedDetails = {
-        ...prevDetails,
-        status: newStatus,
-        updated_at: now,
-        ...(extra?.admin_notes ? { admin_notes: extra.admin_notes } : {}),
-      };
-      await supabase
-        .from("admin_audit_logs")
-        .update({ details: updatedDetails })
-        .eq("id", existingLogs[0].id);
+      for (const logRow of existingLogs) {
+        const prevDetails = (logRow.details as Record<string, any>) || {};
+        const updatedDetails = {
+          ...prevDetails,
+          status: newStatus,
+          updated_at: now,
+          ...(extra?.admin_notes !== undefined ? { admin_notes: extra.admin_notes } : {}),
+        };
+        await supabase
+          .from("admin_audit_logs")
+          .update({ details: updatedDetails })
+          .eq("id", logRow.id);
+      }
     }
   }
 
@@ -477,3 +502,4 @@ export async function toggleSlotBlock(
   }
   return { success: true };
 }
+

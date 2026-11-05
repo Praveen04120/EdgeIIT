@@ -8,9 +8,45 @@ interface ProgramsSectionProps {
   purchasingProgramId?: string | null;
 }
 
+interface CoursePricingCardInfo {
+  actualPrice: number;
+  discountedPrice: number;
+  hasDiscount: boolean;
+  courseDiscount: number;
+  sellingPrice: number;
+}
+
 export default function ProgramsSection({ onBuyNow, purchasingProgramId }: ProgramsSectionProps) {
   const [activeTab, setActiveTab] = useState<"JEE" | "NEET">("JEE");
   const [highlightedBatch, setHighlightedBatch] = useState<string | null>(null);
+  const [pricingMap, setPricingMap] = useState<Record<string, CoursePricingCardInfo>>({});
+
+  useEffect(() => {
+    // Fetch live course pricing from Supabase
+    fetch("/api/courses/pricing")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.pricing) {
+          setPricingMap(data.pricing);
+        }
+      })
+      .catch((err) => {
+        console.warn("[ProgramsSection Pricing Fetch Error]:", err);
+      });
+  }, []);
+
+  const getPricingForProgram = (progId: string): CoursePricingCardInfo => {
+    const key = progId.toUpperCase().replace(/-/g, "_");
+    return (
+      pricingMap[key] || {
+        actualPrice: 750,
+        discountedPrice: 750,
+        hasDiscount: false,
+        courseDiscount: 0,
+        sellingPrice: 750,
+      }
+    );
+  };
 
   useEffect(() => {
     const handleUrlOrEvent = (targetExam?: "JEE" | "NEET", targetBatch?: string) => {
@@ -232,7 +268,10 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
 
         {/* 3 Cards per Category Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 items-stretch">
-          {currentPrograms.map((prog, index) => (
+          {currentPrograms.map((prog, index) => {
+            const pricing = getPricingForProgram(prog.id);
+
+            return (
             <div
               id={prog.id}
               key={prog.id}
@@ -276,9 +315,27 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
                 {/* Price tag note */}
                 <div className="p-3.5 rounded-2xl bg-[#F1E4D2]/60 border border-[#315C96]/20 mb-6 flex items-baseline justify-between">
                   <div>
-                    <span className="text-[11px] text-[#202124]/70 block">Initial Offering</span>
-                    <span className="text-lg font-bold text-[#173F7A]">{plannedPrice}</span>
-                    <span className="text-[11px] text-[#202124]/70 font-normal"> / batch program</span>
+                    <span className="text-[11px] text-[#202124]/70 block">Tuition &amp; Full Access</span>
+                    <div className="flex items-baseline gap-2 mt-0.5">
+                      {pricing.hasDiscount ? (
+                        <>
+                          <span className="text-sm text-[#202124]/50 line-through font-semibold">
+                            ₹{pricing.actualPrice}
+                          </span>
+                          <span className="text-xl font-extrabold text-[#173F7A]">
+                            ₹{pricing.discountedPrice}
+                          </span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+                            Offer Price
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-xl font-extrabold text-[#173F7A]">
+                          ₹{pricing.actualPrice}
+                        </span>
+                      )}
+                      <span className="text-[11px] text-[#202124]/70 font-normal"> / batch program</span>
+                    </div>
                   </div>
                   <span className="text-[10px] text-[#315C96] font-bold uppercase tracking-wide">
                     Direct Enrollment
@@ -318,14 +375,15 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
                     </>
                   ) : (
                     <>
-                      <span>Buy Now — {plannedPrice}</span>
+                      <span>Buy Now — ₹{pricing.sellingPrice}</span>
                       <ArrowRight className="w-4 h-4 text-[#E5CBA9] group-hover:translate-x-1 transition-transform" />
                     </>
                   )}
                 </button>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
 
       </div>

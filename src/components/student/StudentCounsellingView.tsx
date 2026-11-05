@@ -71,6 +71,7 @@ interface CounsellingData {
   studentPhone?: string;
   studentEmail?: string;
   activeBooking?: CounsellingBookingItem | null;
+  latestCompletedBooking?: CounsellingBookingItem | null;
   pastBookings?: CounsellingBookingItem[];
 }
 
@@ -372,12 +373,14 @@ export default function StudentCounsellingView() {
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-400/30">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>
-                      Appointment {data.activeBooking.status === "confirmed" ? "Confirmed" : "Scheduled"}
+                      Appointment {data.activeBooking.status === "completed" ? "Completed" : "Requested"}
                     </span>
                   </div>
 
                   <h2 className="text-xl sm:text-2xl font-bold font-display text-white !text-white">
-                    Upcoming 1-on-1 Mentorship Session
+                    {data.activeBooking.status === "completed"
+                      ? "1-on-1 Mentorship Session Completed"
+                      : "Upcoming 1-on-1 Mentorship Session"}
                   </h2>
 
                   {/* Scheduled Slot Details Box */}

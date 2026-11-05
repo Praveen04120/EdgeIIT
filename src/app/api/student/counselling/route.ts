@@ -55,6 +55,10 @@ export async function GET(request: NextRequest) {
       (b) => b.status === "requested" || b.status === "confirmed"
     ) || null;
 
+    const latestCompletedBooking = studentBookings.find(
+      (b) => b.status === "completed"
+    ) || null;
+
     const pastBookings = studentBookings.filter(
       (b) => b.status !== "requested" && b.status !== "confirmed"
     );
@@ -74,6 +78,7 @@ export async function GET(request: NextRequest) {
         studentPhone: student.phone,
         studentEmail: student.email,
         activeBooking,
+        latestCompletedBooking,
         pastBookings,
       },
     });

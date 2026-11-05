@@ -123,10 +123,12 @@ export default function CbtExamInterface({
   // Exam Integrity & Violations (3 Strikes Rule)
   const [violationCount, setViolationCount] = useState<number>(attempt.violationCount || 0);
   const [violationWarning, setViolationWarning] = useState<string | null>(null);
+  const [showBackWarning, setShowBackWarning] = useState<boolean>(false);
   const [isTerminated, setIsTerminated] = useState<boolean>(
     (attempt.violationCount || 0) >= 3
   );
   const violationLockRef = useRef(false);
+  const lastViolationTimeRef = useRef<number>(0);
 
   // Group questions by section/subject
   const subjects = React.useMemo(() => {
@@ -273,10 +275,17 @@ export default function CbtExamInterface({
       .padStart(2, "0")}`;
   };
 
-  // 3. Tab Switching & Browser Back Navigation Violation Handler
+  // 3. Tab Switching Violation Handler (De-duplicated & Guarded)
   const recordViolation = useCallback(
-    async (violationType: "tab_switch" | "window_blur" | "back_navigation") => {
+    async (violationType: "tab_switch" | "window_blur") => {
       if (isTerminated || violationLockRef.current) return;
+
+      // De-duplicate rapid events within 3000ms
+      const now = Date.now();
+      if (now - lastViolationTimeRef.current < 3000) {
+        return;
+      }
+      lastViolationTimeRef.current = now;
       violationLockRef.current = true;
 
       try {
@@ -307,14 +316,14 @@ export default function CbtExamInterface({
       } finally {
         setTimeout(() => {
           violationLockRef.current = false;
-        }, 1500);
+        }, 3000);
       }
     },
     [attempt.id, isTerminated]
   );
 
   useEffect(() => {
-    if (isTerminated) return;
+    if (isTerminated || isSubmitting) return;
 
     // A. Detect Tab Switch / Window Blur
     const handleVisibilityChange = () => {
@@ -323,11 +332,11 @@ export default function CbtExamInterface({
       }
     };
 
-    // B. Detect Back Navigation
+    // B. Block Back Navigation & Show Warning (No False Violation Strike)
     const handlePopState = (e: PopStateEvent) => {
       e.preventDefault();
       window.history.pushState(null, "", window.location.href);
-      recordViolation("back_navigation");
+      setShowBackWarning(true);
     };
 
     window.history.pushState(null, "", window.location.href);
@@ -338,7 +347,7 @@ export default function CbtExamInterface({
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("popstate", handlePopState);
     };
-  }, [recordViolation, isTerminated]);
+  }, [recordViolation, isTerminated, isSubmitting]);
 
   // 4. Autosave Helper
   const saveResponseToServer = async (
@@ -1339,7 +1348,36 @@ export default function CbtExamInterface({
         </div>
       )}
 
-      {/* 6. TAB SWITCH / NAVIGATION WARNING MODAL (Strikes 1 & 2) */}
+      {/* 5.5. BROWSER BACK BUTTON WARNING MODAL (NO VIOLATION STRIKE) */}
+      {showBackWarning && !isTerminated && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+          <div className="max-w-md w-full bg-white rounded-3xl p-6 border-2 border-amber-500 shadow-2xl space-y-4 text-center">
+            <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
+              <ShieldAlert className="w-6 h-6 animate-pulse" />
+            </div>
+            <div>
+              <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px] uppercase tracking-wider">
+                Exam Navigation Guard
+              </span>
+              <h3 className="text-base font-bold text-slate-800 mt-2">
+                Leaving Exam Not Permitted
+              </h3>
+              <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+                Leaving the examination is not permitted. Please use the examination navigation controls.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowBackWarning(false)}
+              className="w-full py-2.5 px-4 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-xs shadow-md transition-colors active:scale-95"
+            >
+              Return to Examination
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 6. TAB SWITCH WARNING MODAL (Strikes 1 & 2) */}
       {violationWarning && !isTerminated && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
           <div className="max-w-md w-full bg-white rounded-3xl p-6 border-2 border-rose-500 shadow-2xl space-y-4 text-center">
@@ -1354,7 +1392,7 @@ export default function CbtExamInterface({
                 Window Switch Activity Recorded
               </h3>
               <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                You have switched away from the active examination window or attempted back navigation.
+                You have switched away from the active examination window.
                 This incident has been securely recorded on the server.
               </p>
               <p className="text-xs font-bold text-rose-700 mt-2">
@@ -1364,7 +1402,7 @@ export default function CbtExamInterface({
             <button
               type="button"
               onClick={() => setViolationWarning(null)}
-              className="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md transition-colors"
+              className="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md transition-colors active:scale-95"
             >
               I Understand &amp; Return to Exam
             </button>
@@ -1388,7 +1426,7 @@ export default function CbtExamInterface({
               </h2>
               <p className="text-xs text-slate-600 mt-2 leading-relaxed">
                 Your examination has been automatically ended because 3 confirmed window/tab switch
-                or browser navigation violations were recorded during your attempt.
+                violations were recorded during your attempt.
               </p>
               <p className="text-xs text-slate-500 mt-1">
                 All responses recorded up to the moment of termination have been saved and
@@ -1399,11 +1437,21 @@ export default function CbtExamInterface({
             <div className="pt-2">
               <button
                 type="button"
+                disabled={isSubmitting}
                 onClick={handleFinalSubmit}
-                className="w-full py-3 px-4 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-xs tracking-wider uppercase shadow-md transition-all flex items-center justify-center gap-2"
+                className="w-full py-3 px-4 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-xs tracking-wider uppercase shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50"
               >
-                <Send className="w-4 h-4" />
-                <span>View Evaluation Scorecard</span>
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin text-[#E5CBA9]" />
+                    <span>Loading Evaluation Scorecard...</span>
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-4 h-4" />
+                    <span>View Evaluation Scorecard</span>
+                  </>
+                )}
               </button>
             </div>
           </div>

@@ -70,7 +70,7 @@ interface BlockedSlotItem {
 }
 
 export default function CounsellingManagement() {
-  const [activeTab, setActiveTab] = useState<"bookings" | "availability" | "batches">("bookings");
+  const [activeTab, setActiveTab] = useState<"bookings" | "availability">("bookings");
   const [batches, setBatches] = useState<BatchItem[]>([]);
   const [bookings, setBookings] = useState<CounsellingBookingItem[]>([]);
   const [blockedSlots, setBlockedSlots] = useState<BlockedSlotItem[]>([]);
@@ -81,18 +81,12 @@ export default function CounsellingManagement() {
   // Search & Filters for Bookings
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [batchFilter, setBatchFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState("");
-
-  // Search & Filter for Batches
-  const [batchExamFilter, setBatchExamFilter] = useState("all");
-
-  // Editing Calendly Link
-  const [editingBatchId, setEditingBatchId] = useState<string | null>(null);
-  const [tempUrl, setTempUrl] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
 
   // Booking Details Modal
   const [selectedBooking, setSelectedBooking] = useState<CounsellingBookingItem | null>(null);
+  const [completingBooking, setCompletingBooking] = useState<CounsellingBookingItem | null>(null);
   const [adminNotesInput, setAdminNotesInput] = useState("");
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
@@ -226,42 +220,6 @@ export default function CounsellingManagement() {
     }
   };
 
-  // Save Calendly Link for Batch
-  const handleSaveLink = async (batchId: string) => {
-    setIsSaving(true);
-    setError(null);
-
-    if (tempUrl.trim() && !tempUrl.includes("calendly.com")) {
-      setError("Please provide a valid Calendly URL (e.g. https://calendly.com/...)");
-      setIsSaving(false);
-      return;
-    }
-
-    try {
-      const res = await fetch("/api/admin/counselling", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          batchId,
-          calendlyUrl: tempUrl.trim(),
-        }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setSuccessMessage("Calendly link updated successfully!");
-        setEditingBatchId(null);
-        setTempUrl("");
-        fetchData();
-      } else {
-        setError(data.error);
-      }
-    } catch {
-      setError("Failed to save Calendly link to server");
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
   // Filtered Bookings
   const filteredBookings = bookings.filter((b) => {
     const q = searchQuery.toLowerCase();
@@ -274,9 +232,13 @@ export default function CounsellingManagement() {
       b.batch_name.toLowerCase().includes(q);
 
     const matchStatus = statusFilter === "all" || b.status === statusFilter;
+    const matchBatch =
+      batchFilter === "all" ||
+      b.batch_id === batchFilter ||
+      b.batch_name.toLowerCase() === batchFilter.toLowerCase();
     const matchDate = !dateFilter || b.booking_date === dateFilter;
 
-    return matchSearch && matchStatus && matchDate;
+    return matchSearch && matchStatus && matchBatch && matchDate;
   });
 
   return (
@@ -361,18 +323,6 @@ export default function CounsellingManagement() {
             {blockedSlots.length}
           </span>
         </button>
-
-        <button
-          onClick={() => setActiveTab("batches")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            activeTab === "batches"
-              ? "bg-[#173F7A] text-white shadow-xs"
-              : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
-          }`}
-        >
-          <LinkIcon className="w-4 h-4" />
-          <span>Batch Calendly Links (Free Cohorts)</span>
-        </button>
       </div>
 
       {/* TAB 1: MENTORSHIP BOOKINGS */}
@@ -380,7 +330,7 @@ export default function CounsellingManagement() {
         <div className="space-y-4">
           {/* Filters Bar */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 rounded-2xl bg-card border border-border/60">
-            <div className="relative w-full sm:w-72">
+            <div className="relative w-full sm:w-64">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
@@ -391,7 +341,22 @@ export default function CounsellingManagement() {
               />
             </div>
 
-            <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              {/* Batch Filter Dropdown (Requirement 2.1) */}
+              <select
+                value={batchFilter}
+                onChange={(e) => setBatchFilter(e.target.value)}
+                className="px-2.5 py-2 text-xs rounded-xl bg-muted/30 border border-border/80 text-foreground font-semibold"
+              >
+                <option value="all">All Batches</option>
+                {batches.map((batch) => (
+                  <option key={batch.id} value={batch.id}>
+                    {batch.name}
+                  </option>
+                ))}
+              </select>
+
+              {/* Status Filter (Requirement 2.3) */}
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
@@ -399,10 +364,8 @@ export default function CounsellingManagement() {
               >
                 <option value="all">All Statuses</option>
                 <option value="requested">Requested</option>
-                <option value="confirmed">Confirmed</option>
                 <option value="completed">Completed</option>
                 <option value="rescheduled">Rescheduled</option>
-                <option value="cancelled">Cancelled</option>
               </select>
 
               <input
@@ -491,15 +454,13 @@ export default function CounsellingManagement() {
                         <td className="p-3.5">
                           <span
                             className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                              b.status === "confirmed"
-                                ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
+                              b.status === "completed"
+                                ? "bg-blue-500/10 text-blue-600 border border-blue-500/20"
                                 : b.status === "requested"
                                 ? "bg-amber-500/10 text-amber-600 border border-amber-500/20"
-                                : b.status === "completed"
-                                ? "bg-blue-500/10 text-blue-600 border border-blue-500/20"
                                 : b.status === "rescheduled"
                                 ? "bg-purple-500/10 text-purple-600 border border-purple-500/20"
-                                : "bg-destructive/10 text-destructive border border-destructive/20"
+                                : "bg-muted text-muted-foreground border border-border/40"
                             }`}
                           >
                             {b.status}
@@ -514,27 +475,25 @@ export default function CounsellingManagement() {
                                 setAdminNotesInput(b.admin_notes || "");
                               }}
                               className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-                              title="View Details & Update"
+                              title="View Details"
                             >
                               <Eye className="w-3.5 h-3.5" />
                             </button>
 
                             {b.status === "requested" && (
                               <button
-                                onClick={() => handleUpdateBookingStatus(b.id, "confirmed")}
-                                className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 font-bold text-[10px] transition-colors"
+                                onClick={() => setCompletingBooking(b)}
+                                className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] transition-colors flex items-center gap-1 shadow-xs"
                               >
-                                Confirm
+                                <Check className="w-3 h-3" />
+                                <span>Mark Completed</span>
                               </button>
                             )}
 
-                            {b.status === "confirmed" && (
-                              <button
-                                onClick={() => handleUpdateBookingStatus(b.id, "completed")}
-                                className="px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-600 hover:bg-blue-500/20 font-bold text-[10px] transition-colors"
-                              >
+                            {b.status === "completed" && (
+                              <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold text-emerald-600 bg-emerald-500/10">
                                 Completed
-                              </button>
+                              </span>
                             )}
                           </div>
                         </td>
@@ -649,102 +608,64 @@ export default function CounsellingManagement() {
         </div>
       )}
 
-      {/* TAB 3: BATCH CALENDLY LINKS (FREE COHORTS) */}
-      {activeTab === "batches" && (
-        <div className="space-y-4">
-          <div className="p-4 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-700 dark:text-blue-400 text-xs flex items-start gap-2.5">
-            <HelpCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <p className="font-bold">Calendly Integration for Free Mentorship Cohorts</p>
-              <p className="text-muted-foreground leading-relaxed">
-                Free students receive the Calendly link configured below. Paid batch students automatically use the internal EdgeIIT appointment engine.
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {batches.map((batch) => (
-              <div
-                key={batch.id}
-                className="p-5 rounded-2xl border border-border/60 bg-card hover:border-border transition-all shadow-xs flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-3">
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-blue-500/10 text-blue-600 border border-blue-500/20">
-                      {batch.courses?.exam_category || "Standard"}
-                    </span>
-                    <span className="text-xs text-muted-foreground flex items-center gap-1 font-semibold">
-                      <Users className="w-3.5 h-3.5 text-muted-foreground/70" />
-                      {batch.enrolled_count} Active
-                    </span>
-                  </div>
-
-                  <h3 className="text-base font-bold text-foreground">{batch.name}</h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">{batch.academic_year}</p>
-
-                  <div className="mt-4 pt-3 border-t border-border/40 text-xs space-y-1">
-                    <span className="text-[10px] uppercase font-bold text-muted-foreground block">
-                      Assigned Calendly URL
-                    </span>
-                    {batch.calendly_link ? (
-                      <a
-                        href={batch.calendly_link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[#173F7A] dark:text-[#E5CBA9] font-medium flex items-center gap-1 truncate hover:underline"
-                      >
-                        <span className="truncate">{batch.calendly_link}</span>
-                        <ExternalLink className="w-3 h-3 shrink-0" />
-                      </a>
-                    ) : (
-                      <span className="text-muted-foreground/60 italic">No link configured</span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-border/40">
-                  {editingBatchId === batch.id ? (
-                    <div className="space-y-2">
-                      <input
-                        type="url"
-                        value={tempUrl}
-                        onChange={(e) => setTempUrl(e.target.value)}
-                        placeholder="https://calendly.com/edgeiit/..."
-                        className="w-full px-2.5 py-1.5 text-xs rounded-xl bg-muted/40 border border-border focus:outline-none focus:ring-1 focus:ring-primary"
-                      />
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setEditingBatchId(null)}
-                          className="px-2.5 py-1 rounded-lg text-xs font-semibold text-muted-foreground hover:bg-muted"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isSaving}
-                          onClick={() => handleSaveLink(batch.id)}
-                          className="px-3 py-1 rounded-lg text-xs font-bold bg-[#173F7A] text-white hover:bg-[#1E4D8F] disabled:opacity-50"
-                        >
-                          {isSaving ? "Saving..." : "Save"}
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={() => {
-                        setEditingBatchId(batch.id);
-                        setTempUrl(batch.calendly_link || "");
-                      }}
-                      className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-border/80 hover:bg-muted/40 text-xs font-semibold text-foreground transition-colors"
-                    >
-                      <Edit2 className="w-3.5 h-3.5 text-muted-foreground" />
-                      <span>{batch.calendly_link ? "Edit Calendly URL" : "Set Calendly URL"}</span>
-                    </button>
-                  )}
-                </div>
+      {/* CONFIRMATION POPUP FOR MARKING COMPLETED (Requirement 2.3) */}
+      {completingBooking && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+          <div className="w-full max-w-md bg-card rounded-3xl shadow-2xl border border-border p-6 space-y-4 text-foreground">
+            <div className="flex items-center gap-3 text-emerald-600">
+              <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
+                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
               </div>
-            ))}
+              <div>
+                <h3 className="text-base font-bold text-foreground">Complete Mentorship Session</h3>
+                <p className="text-xs text-muted-foreground">Confirm completion of 1-on-1 session</p>
+              </div>
+            </div>
+
+            <p className="text-xs text-foreground leading-relaxed">
+              Are you sure you want to mark this counselling session as completed?
+            </p>
+
+            <div className="p-3.5 rounded-2xl bg-muted/40 border border-border/60 text-xs space-y-2">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground font-medium">Student Name:</span>
+                <span className="font-bold text-foreground">{completingBooking.student_name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground font-medium">Batch:</span>
+                <span className="font-semibold text-foreground">{completingBooking.batch_name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground font-medium">Booked Date:</span>
+                <span className="font-bold text-foreground">{completingBooking.booking_date}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground font-medium">Booked Time:</span>
+                <span className="font-bold text-[#173F7A] dark:text-[#E5CBA9]">{completingBooking.slot_time}</span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={isUpdatingStatus}
+                onClick={() => setCompletingBooking(null)}
+                className="px-4 py-2 rounded-xl border border-border text-xs font-semibold text-muted-foreground hover:bg-muted"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isUpdatingStatus}
+                onClick={async () => {
+                  await handleUpdateBookingStatus(completingBooking.id, "completed");
+                  setCompletingBooking(null);
+                }}
+                className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition-colors disabled:opacity-50 flex items-center gap-1.5"
+              >
+                {isUpdatingStatus ? "Updating..." : "Yes, Mark Completed"}
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -813,13 +734,13 @@ export default function CounsellingManagement() {
                   Update Booking Status
                 </label>
                 <div className="flex items-center gap-2">
-                  {(["requested", "confirmed", "completed", "cancelled"] as const).map((status) => (
+                  {(["requested", "completed"] as const).map((status) => (
                     <button
                       key={status}
                       type="button"
                       disabled={isUpdatingStatus}
                       onClick={() => handleUpdateBookingStatus(selectedBooking.id, status, adminNotesInput)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${
                         selectedBooking.status === status
                           ? "bg-[#173F7A] text-white shadow-xs"
                           : "bg-muted/40 text-muted-foreground hover:bg-muted"

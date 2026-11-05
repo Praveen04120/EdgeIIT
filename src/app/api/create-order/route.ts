@@ -16,6 +16,7 @@ import {
 import { createRegistrationToken } from "@/lib/studentAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import { validateCoupon, recordCouponRedemption, STANDARD_BATCH_MAP } from "@/lib/coupons";
+import { getCoursePricingForProgram, calculateStackedPricing } from "@/lib/coursePricing";
 
 export async function POST(request: NextRequest) {
   try {
@@ -98,8 +99,20 @@ export async function POST(request: NextRequest) {
       discountPercentage = validation.discountPercentage;
     }
 
-    const originalPriceInr = COURSE_PRICE_INR;
-    const finalPriceInr = Math.max(0, originalPriceInr - discountAmountInr);
+    // Resolve course pricing & compute stacked discount (Course Discount + Coupon Discount)
+    const supabaseClient = getSupabaseServerClient();
+    const coursePricing = await getCoursePricingForProgram(programIdentifier, supabaseClient || undefined);
+    const stacked = calculateStackedPricing(
+      coursePricing.actualPrice,
+      coursePricing.discountedPrice,
+      discountAmountInr
+    );
+
+    const originalPriceInr = stacked.actualPrice;
+    const discountedPriceInr = stacked.discountedPrice;
+    const courseDiscountInr = stacked.courseDiscount;
+    const finalPriceInr = stacked.finalPrice;
+    const totalDiscountInr = stacked.totalDiscount;
     const finalPricePaise = Math.round(finalPriceInr * 100);
 
     // 6. Handle 100% Free Coupon (Zero Amount Order)
@@ -126,8 +139,8 @@ export async function POST(request: NextRequest) {
         batchId,
         razorpayOrderId: freeOrderId,
         razorpayPaymentId: freePaymentId,
-        originalAmountPaise: COURSE_PRICE_PAISE,
-        discountAmountPaise: COURSE_PRICE_PAISE,
+        originalAmountPaise: originalPriceInr * 100,
+        discountAmountPaise: totalDiscountInr * 100,
         finalAmountPaise: 0,
       });
 
@@ -250,8 +263,11 @@ export async function POST(request: NextRequest) {
         keyId: getRazorpayPublicKey(),
         pricing: {
           originalPriceInr,
+          discountedPriceInr,
+          courseDiscountInr,
           discountAmountInr,
           discountPercentage,
+          totalDiscountInr,
           finalPriceInr,
           finalPricePaise,
           couponCode: validatedCoupon ? validatedCoupon.code : null,

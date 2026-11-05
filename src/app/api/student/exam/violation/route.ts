@@ -49,6 +49,19 @@ export async function POST(request: NextRequest) {
       ? attempt.violation_count
       : (currentSnapshot.violationCount || 0);
 
+    // De-duplicate rapid visibility change / window blur jitter within 3 seconds
+    const lastAt = currentSnapshot.lastViolationAt ? new Date(currentSnapshot.lastViolationAt).getTime() : 0;
+    const nowTime = Date.now();
+    if (lastAt && (nowTime - lastAt) < 3000) {
+      return NextResponse.json({
+        success: true,
+        violationCount: existingCount,
+        isTerminated: existingCount >= 3,
+        remainingWarnings: Math.max(0, 3 - existingCount),
+        message: `Warning: Window or tab switch detected (${existingCount}/3). Please remain on the examination window.`,
+      });
+    }
+
     const newCount = existingCount + 1;
     const isTerminated = newCount >= 3;
     const terminationReason = isTerminated

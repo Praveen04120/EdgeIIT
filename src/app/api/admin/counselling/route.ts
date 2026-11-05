@@ -136,7 +136,7 @@ export async function PUT(request: NextRequest) {
 
       await supabase.from("admin_audit_logs").insert({
         action: "UPDATE_COUNSELLING_STATUS",
-        entity_type: "counselling_bookings",
+        entity_type: "counselling_booking_audit",
         entity_id: body.bookingId,
         details: { status: body.status, admin_notes: body.admin_notes },
       });
