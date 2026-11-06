@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { Check, ArrowRight, Loader2 } from "lucide-react";
 
 interface ProgramsSectionProps {
-  onBuyNow: (programId: string, programName: string) => void;
+  onBuyNow: (programId: string, programName: string, pricing?: CoursePricingCardInfo) => void;
   purchasingProgramId?: string | null;
 }
 
@@ -113,8 +113,6 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
     };
   }, []);
 
-  // Configurable base price
-  const plannedPrice = "₹750";
 
   const jeePrograms = [
     {
@@ -312,34 +310,27 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
                   {prog.description}
                 </p>
 
-                {/* Price tag note */}
-                <div className="p-3.5 rounded-2xl bg-[#F1E4D2]/60 border border-[#315C96]/20 mb-6 flex items-baseline justify-between">
-                  <div>
-                    <span className="text-[11px] text-[#202124]/70 block">Tuition &amp; Full Access</span>
-                    <div className="flex items-baseline gap-2 mt-0.5">
-                      {pricing.hasDiscount ? (
-                        <>
-                          <span className="text-sm text-[#202124]/50 line-through font-semibold">
-                            ₹{pricing.actualPrice}
-                          </span>
-                          <span className="text-xl font-extrabold text-[#173F7A]">
-                            ₹{pricing.discountedPrice}
-                          </span>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
-                            Offer Price
-                          </span>
-                        </>
-                      ) : (
-                        <span className="text-xl font-extrabold text-[#173F7A]">
+                {/* Simplified & Clean Price Section */}
+                <div className="p-3.5 rounded-2xl bg-[#F1E4D2]/60 border border-[#315C96]/20 mb-6 flex items-center justify-start min-h-[58px]">
+                  <div className="flex items-center gap-2.5 flex-nowrap">
+                    {pricing.hasDiscount ? (
+                      <>
+                        <span className="text-sm sm:text-base text-[#202124]/50 line-through font-semibold whitespace-nowrap">
                           ₹{pricing.actualPrice}
                         </span>
-                      )}
-                      <span className="text-[11px] text-[#202124]/70 font-normal"> / batch program</span>
-                    </div>
+                        <span className="text-2xl sm:text-3xl font-extrabold text-[#173F7A] whitespace-nowrap leading-none">
+                          ₹{pricing.discountedPrice}
+                        </span>
+                        <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 uppercase tracking-wider whitespace-nowrap">
+                          OFFER PRICE
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-2xl sm:text-3xl font-extrabold text-[#173F7A] whitespace-nowrap leading-none">
+                        ₹{pricing.actualPrice}
+                      </span>
+                    )}
                   </div>
-                  <span className="text-[10px] text-[#315C96] font-bold uppercase tracking-wide">
-                    Direct Enrollment
-                  </span>
                 </div>
 
                 {/* Feature checklist */}
@@ -365,7 +356,7 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
                 <button
                   id={`buy-now-${prog.id}`}
                   disabled={purchasingProgramId === prog.id}
-                  onClick={() => onBuyNow(prog.id, prog.name)}
+                  onClick={() => onBuyNow(prog.id, prog.name, pricing)}
                   className="w-full py-3 px-4 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 min-h-[44px] bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] shadow-sm hover:shadow group disabled:opacity-60"
                 >
                   {purchasingProgramId === prog.id ? (

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
+import { getAllTestFolderMemberships } from "@/lib/testFolders";
 
 export async function GET(request: NextRequest) {
   const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
@@ -73,12 +74,31 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const formatted = (tests || []).map((t: any) => ({
-      ...t,
-      question_count: t.test_questions?.length || 0,
-      assignment_count: t.test_assignments?.length || 0,
-      attempt_count: attemptsCountMap.get(t.id) || 0,
-    }));
+    const folderMembershipsMap = await getAllTestFolderMemberships(supabase);
+    const { data: allFolders } = await supabase.from("test_folders").select("id, name, exam_category");
+    const folderLookup = new Map<string, { id: string; name: string; exam_category?: string }>();
+    (allFolders || []).forEach((f) => folderLookup.set(f.id, f));
+
+    const formatted = (tests || []).map((t: any) => {
+      const testFolderIds = folderMembershipsMap.get(t.id) || (t.folder_id ? [t.folder_id] : []);
+      const assignedFolders = testFolderIds
+        .map((fId) => folderLookup.get(fId))
+        .filter(Boolean) as Array<{ id: string; name: string; exam_category?: string }>;
+
+      return {
+        ...t,
+        question_count: t.test_questions?.length || 0,
+        assignment_count: t.test_assignments?.length || 0,
+        attempt_count: attemptsCountMap.get(t.id) || 0,
+        folder_ids: testFolderIds,
+        folders: assignedFolders,
+        test_folders:
+          t.test_folders ||
+          (assignedFolders.length > 0
+            ? { id: assignedFolders[0].id, name: assignedFolders[0].name, exam_category: assignedFolders[0].exam_category }
+            : null),
+      };
+    });
 
     return NextResponse.json({ success: true, tests: formatted });
   } catch (err: unknown) {

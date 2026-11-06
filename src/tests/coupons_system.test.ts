@@ -263,8 +263,16 @@ async function runCouponTests() {
   const resOrder = await createOrderHandler(reqOrder);
   const dataOrder = await resOrder.json();
   assert(resOrder.status === 200, "Create Order with coupon returns HTTP 200");
-  assert(dataOrder.amount === 45000, "Razorpay Order amount is 45000 paise (₹750 - ₹300 = ₹450)");
-  assert(dataOrder.pricing.finalPriceInr === 450, "Pricing breakdown shows ₹450 final price");
+  const basePrice = dataOrder.pricing?.discountedPriceInr ?? dataOrder.pricing?.originalPriceInr ?? 750;
+  const expectedFinal = basePrice - 300;
+  assert(
+    dataOrder.amount === expectedFinal * 100,
+    `Razorpay Order amount is dynamically calculated (${basePrice} - ₹300 = ₹${expectedFinal})`
+  );
+  assert(
+    dataOrder.pricing.finalPriceInr === expectedFinal,
+    `Pricing breakdown shows ₹${expectedFinal} final price`
+  );
   assert(dataOrder.pricing.discountAmountInr === 300, "Pricing breakdown shows ₹300 discount");
 
   // Clean up test coupons after verification

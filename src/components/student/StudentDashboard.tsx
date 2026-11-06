@@ -44,6 +44,15 @@ export default function StudentDashboard({ student }: StudentDashboardProps) {
   const [mindMapsCount, setMindMapsCount] = useState(0);
   const [formulaSheetsCount, setFormulaSheetsCount] = useState(0);
   const [counsellingLink, setCounsellingLink] = useState<string | null>(student.calendlyLink || null);
+  const [counsellingInfo, setCounsellingInfo] = useState<{
+    isPaidBatch: boolean;
+    calendlyLink?: string | null;
+    activeBooking?: any;
+  }>({
+    isPaidBatch: student.paymentStatus === "verified" || Boolean(student.batchId),
+    calendlyLink: student.calendlyLink || null,
+    activeBooking: null,
+  });
   const [loading, setLoading] = useState(true);
 
   const fetchDashboardData = useCallback(async () => {
@@ -66,8 +75,15 @@ export default function StudentDashboard({ student }: StudentDashboardProps) {
         setMindMapsCount((rData.mindMaps || []).length);
         setFormulaSheetsCount((rData.formulaSheets || []).length);
       }
-      if (cData.success && cData.counselling?.calendlyLink) {
-        setCounsellingLink(cData.counselling.calendlyLink);
+      if (cData.success && cData.counselling) {
+        setCounsellingInfo({
+          isPaidBatch: cData.counselling.isPaidBatch ?? (student.paymentStatus === "verified" || Boolean(student.batchId)),
+          calendlyLink: cData.counselling.calendlyLink || null,
+          activeBooking: cData.counselling.activeBooking || null,
+        });
+        if (cData.counselling.calendlyLink) {
+          setCounsellingLink(cData.counselling.calendlyLink);
+        }
       }
     } catch (err) {
       console.error("Failed to load dashboard data:", err);
@@ -250,12 +266,18 @@ export default function StudentDashboard({ student }: StudentDashboardProps) {
           </div>
           <div className="mt-4">
             <div className="text-sm font-bold text-[#173F7A]">
-              {counsellingLink ? "Calendly Active" : "Cohort Enrolled"}
+              {counsellingInfo.activeBooking
+                ? "Active Booking"
+                : counsellingInfo.isPaidBatch
+                ? "Mentorship Active"
+                : counsellingLink
+                ? "Calendly Active"
+                : "Cohort Enrolled"}
             </div>
             <p className="text-xs text-slate-500 mt-1 flex items-center justify-between">
-              <span>Schedule IITian session</span>
+              <span>{counsellingInfo.activeBooking ? "View session details" : "Schedule IITian session"}</span>
               <span className="text-[#173F7A] font-semibold group-hover:translate-x-0.5 transition-transform inline-flex items-center">
-                Book &rarr;
+                {counsellingInfo.activeBooking ? "Manage \u2192" : "Book \u2192"}
               </span>
             </p>
           </div>
@@ -371,7 +393,19 @@ export default function StudentDashboard({ student }: StudentDashboardProps) {
               Book your 1-on-1 consultation with an IITian to review exam temperament, clear study backlogs, and plan test pacing.
             </p>
 
-            {counsellingLink ? (
+            {counsellingInfo.isPaidBatch ? (
+              <Link
+                href="/student/counselling"
+                className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#173F7A] hover:bg-[#315C96] text-white font-bold text-xs shadow-xs transition-colors"
+              >
+                <span>
+                  {counsellingInfo.activeBooking
+                    ? "View Mentorship Booking"
+                    : "Book Mentorship Session"}
+                </span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </Link>
+            ) : counsellingLink ? (
               <a
                 href={counsellingLink}
                 target="_blank"

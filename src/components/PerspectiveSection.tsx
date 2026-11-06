@@ -28,7 +28,7 @@ export default function PerspectiveSection() {
         "How EdgeIIT supports your child's academic well-being and competitive ambitions:",
       points: [
         "A balanced model that respects regular schooling and self-study rather than replacing it",
-        "Affordable batch pricing (~₹750 planned) designed for accessible, high-quality practice",
+        "Accessible batch pricing designed for transparent, high-quality practice and mentorship",
         "Constructive guidance focused on study consistency rather than fear-driven competition",
         "Clear chapter-wise diagnostics so you and your child understand actual progress",
       ],

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedStudent } from "@/lib/studentAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
+import { getTestIdsForFolders } from "@/lib/testFolders";
 
 export async function GET(request: NextRequest) {
   const student = await getAuthenticatedStudent(request);
@@ -45,6 +46,10 @@ export async function GET(request: NextRequest) {
       .filter((a) => a.assignment_type === "TEST" && a.test_id)
       .map((a) => a.test_id);
 
+    // Resolve any tests belonging to assigned folders via many-to-many memberships
+    const folderMemberTestIds = await getTestIdsForFolders(supabase, folderIds);
+    const combinedTestIds = Array.from(new Set([...individualTestIds, ...folderMemberTestIds]));
+
     // 2. Fetch published tests
     let testsQuery = supabase
       .from("tests")
@@ -75,8 +80,8 @@ export async function GET(request: NextRequest) {
     if (folderIds.length > 0) {
       conditions.push(`folder_id.in.(${folderIds.join(",")})`);
     }
-    if (individualTestIds.length > 0) {
-      conditions.push(`id.in.(${individualTestIds.join(",")})`);
+    if (combinedTestIds.length > 0) {
+      conditions.push(`id.in.(${combinedTestIds.join(",")})`);
     }
 
     if (conditions.length === 0) {
@@ -84,11 +89,20 @@ export async function GET(request: NextRequest) {
     }
 
     testsQuery = testsQuery.or(conditions.join(","));
-    const { data: tests, error: tError } = await testsQuery.order("created_at", { ascending: false });
+    const { data: rawTests, error: tError } = await testsQuery.order("created_at", { ascending: false });
 
-    if (tError || !tests) {
+    if (tError || !rawTests) {
       return NextResponse.json({ success: true, tests: [] });
     }
+
+    // Deduplicate tests strictly by ID
+    const testsMap = new Map<string, any>();
+    rawTests.forEach((t) => {
+      if (!testsMap.has(t.id)) {
+        testsMap.set(t.id, t);
+      }
+    });
+    const tests = Array.from(testsMap.values());
 
     // 3. Fetch existing student attempts for these tests
     const testIds = tests.map((t) => t.id);

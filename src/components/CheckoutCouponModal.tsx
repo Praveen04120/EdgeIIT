@@ -21,6 +21,13 @@ interface CheckoutCouponModalProps {
   onClose: () => void;
   programId: string;
   programName: string;
+  initialPricing?: {
+    actualPrice: number;
+    discountedPrice: number;
+    hasDiscount: boolean;
+    courseDiscount: number;
+    sellingPrice: number;
+  } | null;
   onProceedToPay: (couponCode?: string) => Promise<void>;
   isProcessingPayment: boolean;
 }
@@ -37,6 +44,7 @@ export default function CheckoutCouponModal({
   onClose,
   programId,
   programName,
+  initialPricing,
   onProceedToPay,
   isProcessingPayment,
 }: CheckoutCouponModalProps) {
@@ -45,20 +53,21 @@ export default function CheckoutCouponModal({
   const [validationError, setValidationError] = useState<string | null>(null);
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCouponInfo | null>(null);
 
-  // Dynamic course pricing state
+  // Dynamic course pricing state initialized with live prop or null (never hardcoded 750)
   const [coursePricing, setCoursePricing] = useState<{
     actualPrice: number;
     discountedPrice: number;
     hasDiscount: boolean;
     courseDiscount: number;
     sellingPrice: number;
-  }>({
-    actualPrice: 750,
-    discountedPrice: 750,
-    hasDiscount: false,
-    courseDiscount: 0,
-    sellingPrice: 750,
-  });
+  } | null>(initialPricing || null);
+
+  // Synchronize when initialPricing prop arrives or changes
+  useEffect(() => {
+    if (initialPricing) {
+      setCoursePricing(initialPricing);
+    }
+  }, [initialPricing]);
 
   // Fetch course pricing whenever modal opens or programId changes
   useEffect(() => {
@@ -143,12 +152,12 @@ export default function CheckoutCouponModal({
     setValidationError(null);
   };
 
-  const actualPrice = coursePricing.actualPrice;
-  const courseDiscount = coursePricing.courseDiscount;
-  const priceAfterCourseDiscount = coursePricing.discountedPrice;
+  const actualPrice = coursePricing?.actualPrice ?? 0;
+  const courseDiscount = coursePricing?.courseDiscount ?? 0;
+  const priceAfterCourseDiscount = coursePricing?.discountedPrice ?? 0;
   const couponDiscount = appliedCoupon ? appliedCoupon.discount_amount : 0;
   const payableAmount = appliedCoupon ? appliedCoupon.final_price : priceAfterCourseDiscount;
-  const totalSavings = (coursePricing.hasDiscount ? courseDiscount : 0) + couponDiscount;
+  const totalSavings = (coursePricing?.hasDiscount ? courseDiscount : 0) + couponDiscount;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
@@ -266,72 +275,81 @@ export default function CheckoutCouponModal({
               Payment Summary
             </h4>
 
-            <div className="space-y-1.5 text-xs text-slate-600 border-b border-slate-100 pb-2.5">
-              <div className="flex items-center justify-between">
-                <span>Actual Price</span>
-                <span className="font-semibold text-slate-800">₹{actualPrice}</span>
+            {!coursePricing ? (
+              <div className="py-6 flex flex-col items-center justify-center text-slate-500 text-xs gap-2">
+                <RefreshCw className="w-5 h-5 animate-spin text-[#173F7A]" />
+                <span>Retrieving verified course pricing...</span>
               </div>
-
-              {coursePricing.hasDiscount && (
-                <div className="flex items-center justify-between text-emerald-700 font-medium">
-                  <span>Course Discount</span>
-                  <span className="font-bold">-₹{courseDiscount}</span>
-                </div>
-              )}
-
-              {coursePricing.hasDiscount && (
-                <div className="flex items-center justify-between text-slate-700 font-semibold pt-0.5 border-t border-dashed border-slate-200">
-                  <span>Price after Course Discount</span>
-                  <span>₹{priceAfterCourseDiscount}</span>
-                </div>
-              )}
-
-              {appliedCoupon ? (
-                <>
-                  <div className="flex items-center justify-between text-indigo-700 font-medium">
-                    <span>Coupon Discount ({appliedCoupon.code})</span>
-                    <span className="font-bold">-₹{couponDiscount}</span>
+            ) : (
+              <>
+                <div className="space-y-1.5 text-xs text-slate-600 border-b border-slate-100 pb-2.5">
+                  <div className="flex items-center justify-between">
+                    <span>Actual Price</span>
+                    <span className="font-semibold text-slate-800">₹{actualPrice}</span>
                   </div>
 
-                  <div className="flex items-center justify-between text-indigo-700 text-[11px]">
-                    <span>Discount Percentage</span>
-                    <span className="font-semibold">{appliedCoupon.discount_percentage}% OFF</span>
-                  </div>
-                </>
-              ) : null}
+                  {coursePricing.hasDiscount && (
+                    <div className="flex items-center justify-between text-emerald-700 font-medium">
+                      <span>Course Discount</span>
+                      <span className="font-bold">-₹{courseDiscount}</span>
+                    </div>
+                  )}
 
-              {totalSavings > 0 && (
-                <div className="flex items-center justify-between text-emerald-600 text-[11px] font-semibold pt-1 border-t border-slate-100">
-                  <span>Total Savings</span>
-                  <span>₹{totalSavings}</span>
+                  {coursePricing.hasDiscount && (
+                    <div className="flex items-center justify-between text-slate-700 font-semibold pt-0.5 border-t border-dashed border-slate-200">
+                      <span>Price after Course Discount</span>
+                      <span>₹{priceAfterCourseDiscount}</span>
+                    </div>
+                  )}
+
+                  {appliedCoupon ? (
+                    <>
+                      <div className="flex items-center justify-between text-indigo-700 font-medium">
+                        <span>Coupon Discount ({appliedCoupon.code})</span>
+                        <span className="font-bold">-₹{couponDiscount}</span>
+                      </div>
+
+                      <div className="flex items-center justify-between text-indigo-700 text-[11px]">
+                        <span>Discount Percentage</span>
+                        <span className="font-semibold">{appliedCoupon.discount_percentage}% OFF</span>
+                      </div>
+                    </>
+                  ) : null}
+
+                  {totalSavings > 0 && (
+                    <div className="flex items-center justify-between text-emerald-600 text-[11px] font-semibold pt-1 border-t border-slate-100">
+                      <span>Total Savings</span>
+                      <span>₹{totalSavings}</span>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
 
-            {/* Final Amount Payable */}
-            <div className="flex items-center justify-between pt-1">
-              <div>
-                <span className="text-xs font-bold text-slate-900 block">Amount Payable</span>
-                <span className="text-[10px] text-slate-500">All taxes &amp; course access included</span>
-              </div>
-              <div className="text-right">
-                <span className="text-xl font-extrabold text-[#173F7A]">
-                  ₹{payableAmount}
-                </span>
-                {totalSavings > 0 && (
-                  <span className="text-xs text-slate-400 line-through block">
-                    ₹{actualPrice}
-                  </span>
-                )}
-              </div>
-            </div>
+                {/* Final Amount Payable */}
+                <div className="flex items-center justify-between pt-1">
+                  <div>
+                    <span className="text-xs font-bold text-slate-900 block">Amount Payable</span>
+                    <span className="text-[10px] text-slate-500">All taxes &amp; course access included</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-xl font-extrabold text-[#173F7A]">
+                      ₹{payableAmount}
+                    </span>
+                    {totalSavings > 0 && (
+                      <span className="text-xs text-slate-400 line-through block">
+                        ₹{actualPrice}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
 
           {/* Action Button */}
           <button
             type="button"
             onClick={() => onProceedToPay(appliedCoupon?.code)}
-            disabled={isProcessingPayment}
+            disabled={!coursePricing || isProcessingPayment}
             className="w-full py-3.5 px-6 rounded-2xl bg-[#173F7A] text-white font-bold text-sm hover:bg-[#1E4D8F] transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#173F7A]/25 disabled:opacity-70"
           >
             {isProcessingPayment ? (
@@ -343,7 +361,11 @@ export default function CheckoutCouponModal({
               <>
                 <Lock className="w-4 h-4 text-[#E5CBA9]" />
                 <span>
-                  {payableAmount === 0 ? "Claim Free Enrollment" : `Proceed to Pay ₹${payableAmount}`}
+                  {payableAmount === 0
+                    ? "Claim Free Enrollment"
+                    : coursePricing
+                    ? `Proceed to Pay ₹${payableAmount}`
+                    : "Connecting Checkout..."}
                 </span>
                 <ArrowRight className="w-4 h-4 ml-1" />
               </>

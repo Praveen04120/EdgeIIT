@@ -39,6 +39,13 @@ export default function Home() {
   const [checkoutModalProgram, setCheckoutModalProgram] = useState<{
     id: string;
     name: string;
+    pricing?: {
+      actualPrice: number;
+      discountedPrice: number;
+      hasDiscount: boolean;
+      courseDiscount: number;
+      sellingPrice: number;
+    };
   } | null>(null);
   const [successPayment, setSuccessPayment] = useState<{
     orderId: string;
@@ -67,9 +74,9 @@ export default function Home() {
   };
 
   // Open Coupon & Checkout modal when user clicks "Buy Now" on any program card
-  const handleBuyNow = (programId: string, programName: string) => {
+  const handleBuyNow = (programId: string, programName: string, pricing?: any) => {
     setToastNotice(null);
-    setCheckoutModalProgram({ id: programId, name: programName });
+    setCheckoutModalProgram({ id: programId, name: programName, pricing });
   };
 
   // Proceed with Razorpay payment after coupon application or at original price
@@ -314,6 +321,7 @@ export default function Home() {
           onClose={() => setCheckoutModalProgram(null)}
           programId={checkoutModalProgram.id}
           programName={checkoutModalProgram.name}
+          initialPricing={checkoutModalProgram.pricing}
           onProceedToPay={handleProceedWithPayment}
           isProcessingPayment={Boolean(purchasingProgramId)}
         />

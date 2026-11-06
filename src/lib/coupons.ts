@@ -1019,10 +1019,11 @@ export async function createCoupon(params: {
     return { success: false, error: "Discount amount must be greater than ₹0." };
   }
 
-  if (discountAmount > COURSE_PRICE_INR) {
+  const MAX_COUPON_DISCOUNT_INR = 50000;
+  if (discountAmount > MAX_COUPON_DISCOUNT_INR) {
     return {
       success: false,
-      error: `Discount amount (₹${discountAmount}) cannot exceed the course price (₹${COURSE_PRICE_INR}).`,
+      error: `Discount amount (₹${discountAmount}) cannot exceed maximum allowed discount of ₹${MAX_COUPON_DISCOUNT_INR}.`,
     };
   }
 
@@ -1190,10 +1191,11 @@ export async function updateCoupon(
     if (isNaN(discountAmount) || discountAmount <= 0) {
       return { success: false, error: "Discount amount must be greater than ₹0." };
     }
-    if (discountAmount > COURSE_PRICE_INR) {
+    const MAX_COUPON_DISCOUNT_INR = 50000;
+    if (discountAmount > MAX_COUPON_DISCOUNT_INR) {
       return {
         success: false,
-        error: `Discount amount (₹${discountAmount}) cannot exceed the course price (₹${COURSE_PRICE_INR}).`,
+        error: `Discount amount (₹${discountAmount}) cannot exceed maximum allowed discount of ₹${MAX_COUPON_DISCOUNT_INR}.`,
       };
     }
   }

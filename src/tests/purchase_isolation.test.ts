@@ -233,7 +233,7 @@ async function runPurchaseIsolationTests() {
   const freeCouponCode = `FREE${testRunId}`;
   await createCoupon({
     code: freeCouponCode,
-    discount_amount: 750,
+    discount_amount: 10000,
     applicable_batch_ids: [STANDARD_BATCH_MAP["JEE 12"]],
     max_redemptions: 10,
     starts_at: null,

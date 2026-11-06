@@ -44,7 +44,7 @@ export default function FloatingActionBar({
         <div className="hidden sm:flex items-center gap-2.5 pl-1.5 flex-shrink-0">
           <span className="w-2 h-2 rounded-full bg-[#E5CBA9] animate-pulse flex-shrink-0" />
           <span className="text-xs font-bold text-white tracking-wide">
-            100+ Hours with an IITian Every Month &middot; Planned at ~₹750
+            100+ Hours with an IITian Every Month &middot; Structured Practice &amp; Mentorship
           </span>
         </div>
 
@@ -52,7 +52,7 @@ export default function FloatingActionBar({
         <div className="flex sm:hidden items-center gap-1.5 pl-1 min-w-0 flex-1">
           <span className="w-1.5 h-1.5 rounded-full bg-[#E5CBA9] animate-pulse flex-shrink-0" />
           <span className="text-[11px] font-bold text-white truncate">
-            IITian Mentorship &middot; ~₹750
+            100+ Hours with an IITian Every Month
           </span>
         </div>
 

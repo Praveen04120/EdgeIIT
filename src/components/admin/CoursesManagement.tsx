@@ -536,24 +536,6 @@ export default function CoursesManagement() {
                           </span>
                         </div>
                       </div>
-
-                      {/* Calendly Link Preview */}
-                      {batch.calendly_link && (
-                        <div className="mt-3 p-2 rounded-xl bg-slate-50 border border-slate-100 text-[11px] flex items-center justify-between text-slate-600">
-                          <span className="truncate pr-2 font-mono text-[10px]">
-                            Calendly: {batch.calendly_link}
-                          </span>
-                          <a
-                            href={batch.calendly_link}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-[#173F7A] hover:underline shrink-0"
-                            title="Open Calendly"
-                          >
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                        </div>
-                      )}
                     </div>
 
                     {/* Bottom Actions Row */}
@@ -730,7 +712,7 @@ export default function CoursesManagement() {
               {editingBatch ? "Edit Batch" : "Create New Batch"}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Configure student cohorts, academic year, and 1-on-1 IITian Calendly links.
+              Configure student cohorts and academic year.
             </p>
 
             <form onSubmit={handleCreateOrUpdateBatch} className="mt-5 space-y-4">
@@ -793,22 +775,6 @@ export default function CoursesManagement() {
                     className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-800 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#173F7A]"
                   />
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Batch Calendly Link (Optional)
-                </label>
-                <input
-                  type="url"
-                  value={batchForm.calendlyLink}
-                  onChange={(e) => setBatchForm({ ...batchForm, calendlyLink: e.target.value })}
-                  placeholder="https://calendly.com/edgeiit/iitian-couselling-edgeiit"
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-800 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#173F7A]"
-                />
-                <span className="text-[10px] text-slate-500 mt-1 block">
-                  Allocated exclusively to this batch for 1-on-1 IITian mentorship sessions.
-                </span>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">

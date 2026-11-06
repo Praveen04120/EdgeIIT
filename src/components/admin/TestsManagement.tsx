@@ -56,6 +56,8 @@ interface TestItem {
   assignment_count?: number;
   attempt_count?: number;
   created_at: string;
+  folder_ids?: string[];
+  folders?: Array<{ id: string; name: string; exam_category?: string }>;
   test_folders?: { id: string; name: string };
 }
 
@@ -177,6 +179,27 @@ export default function TestsManagement() {
     testId: "",
     currentTitle: "",
     newTitle: "",
+    isSaving: false,
+    error: null,
+  });
+
+  // Share / Manage Folders Modal State
+  const [manageFoldersModal, setManageFoldersModal] = useState<{
+    isOpen: boolean;
+    testId: string;
+    testTitle: string;
+    selectedFolderIds: string[];
+    availableFolders: Array<{ id: string; name: string; exam_category?: string }>;
+    isLoading: boolean;
+    isSaving: boolean;
+    error: string | null;
+  }>({
+    isOpen: false,
+    testId: "",
+    testTitle: "",
+    selectedFolderIds: [],
+    availableFolders: [],
+    isLoading: false,
     isSaving: false,
     error: null,
   });
@@ -630,10 +653,95 @@ export default function TestsManagement() {
     }
   };
 
+  const openManageFoldersModal = async (test: TestItem) => {
+    const existingFolderIds = test.folder_ids || (test.folder_id ? [test.folder_id] : []);
+    setManageFoldersModal({
+      isOpen: true,
+      testId: test.id,
+      testTitle: test.title,
+      selectedFolderIds: existingFolderIds,
+      availableFolders: folders.map((f) => ({ id: f.id, name: f.name, exam_category: f.exam_category })),
+      isLoading: true,
+      isSaving: false,
+      error: null,
+    });
+
+    try {
+      const res = await fetch(`/api/admin/tests/folders/manage?testId=${test.id}`);
+      const data = await res.json();
+      if (data.success) {
+        setManageFoldersModal((prev) => ({
+          ...prev,
+          selectedFolderIds: data.currentFolderIds || existingFolderIds,
+          availableFolders: data.availableFolders || prev.availableFolders,
+          isLoading: false,
+        }));
+      } else {
+        setManageFoldersModal((prev) => ({ ...prev, isLoading: false }));
+      }
+    } catch {
+      setManageFoldersModal((prev) => ({ ...prev, isLoading: false }));
+    }
+  };
+
+  const handleSaveManageFolders = async () => {
+    if (!manageFoldersModal.testId) return;
+    setManageFoldersModal((prev) => ({ ...prev, isSaving: true, error: null }));
+    try {
+      const res = await fetch("/api/admin/tests/folders/manage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          testId: manageFoldersModal.testId,
+          folderIds: manageFoldersModal.selectedFolderIds,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setManageFoldersModal((prev) => ({
+          ...prev,
+          isSaving: false,
+          error: data.error || "Failed to update folder memberships.",
+        }));
+        return;
+      }
+
+      // Update local test item with updated folder memberships
+      setTests((prevTests) =>
+        prevTests.map((t) => {
+          if (t.id === manageFoldersModal.testId) {
+            const updatedFolders = manageFoldersModal.availableFolders.filter((f) =>
+              manageFoldersModal.selectedFolderIds.includes(f.id)
+            );
+            return {
+              ...t,
+              folder_ids: manageFoldersModal.selectedFolderIds,
+              folders: updatedFolders,
+              test_folders: updatedFolders[0] ? { id: updatedFolders[0].id, name: updatedFolders[0].name } : undefined,
+              folder_id: manageFoldersModal.selectedFolderIds[0] || undefined,
+            };
+          }
+          return t;
+        })
+      );
+
+      setManageFoldersModal((prev) => ({ ...prev, isOpen: false, isSaving: false }));
+    } catch {
+      setManageFoldersModal((prev) => ({
+        ...prev,
+        isSaving: false,
+        error: "Network error saving folder memberships.",
+      }));
+    }
+  };
+
   const filteredTests = tests.filter((t) => {
     const matchSearch = t.title.toLowerCase().includes(searchQuery.toLowerCase());
     const matchExam = selectedExam === "all" || t.exam_type === selectedExam;
-    const matchFolder = !activeFolderFilter || t.folder_id === activeFolderFilter.id;
+    const matchFolder =
+      !activeFolderFilter ||
+      t.folder_id === activeFolderFilter.id ||
+      (t.folder_ids && t.folder_ids.includes(activeFolderFilter.id));
     return matchSearch && matchExam && matchFolder;
   });
 
@@ -910,10 +1018,27 @@ export default function TestsManagement() {
                     {test.title}
                   </h3>
 
-                  {test.test_folders && (
+                  {test.folders && test.folders.length > 0 ? (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                      {test.folders.map((f) => (
+                        <span
+                          key={f.id}
+                          className="text-[11px] px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/60 inline-flex items-center gap-1 font-medium"
+                        >
+                          <Folder className="w-2.5 h-2.5 text-blue-500 shrink-0" />
+                          <span>{f.name}</span>
+                        </span>
+                      ))}
+                    </div>
+                  ) : test.test_folders ? (
                     <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5">
                       <Folder className="w-3 h-3 text-muted-foreground/70" />
                       <span>{test.test_folders.name}</span>
+                    </p>
+                  ) : (
+                    <p className="text-xs text-slate-400 mt-1 italic flex items-center gap-1">
+                      <Folder className="w-3 h-3 text-slate-300" />
+                      <span>Unassigned (No Folder)</span>
                     </p>
                   )}
 
@@ -966,7 +1091,15 @@ export default function TestsManagement() {
                     <span>Question Paper Editor</span>
                   </button>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-1">
+                    <button
+                      onClick={() => openManageFoldersModal(test)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors text-xs font-bold border border-blue-200"
+                      title="Share / Manage Folders"
+                    >
+                      <FolderPlus className="w-3.5 h-3.5" />
+                      <span>Share / Manage Folders</span>
+                    </button>
                     <button
                       onClick={() =>
                         setEditTitleModal({
@@ -2115,6 +2248,190 @@ export default function TestsManagement() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* SHARE / MANAGE FOLDERS MODAL */}
+      {manageFoldersModal.isOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 text-slate-800 animate-fadeIn max-h-[90vh] flex flex-col">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 shrink-0">
+              <div className="flex items-center gap-2 text-[#173F7A]">
+                <FolderPlus className="w-4 h-4 text-[#173F7A]" />
+                <h2 className="text-base font-bold text-slate-900">Share / Manage Folders</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setManageFoldersModal((prev) => ({ ...prev, isOpen: false }))
+                }
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto py-4 space-y-4 flex-1">
+              {/* Test Name */}
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                  Test Name
+                </span>
+                <span className="text-sm font-bold text-[#173F7A] mt-0.5 block">
+                  {manageFoldersModal.testTitle}
+                </span>
+              </div>
+
+              {/* Currently Assigned Folders */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  Currently Assigned Folders
+                </label>
+                {manageFoldersModal.selectedFolderIds.length === 0 ? (
+                  <div className="p-3 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-500 text-center">
+                    This test is currently not assigned to any folder.
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                    {manageFoldersModal.selectedFolderIds.map((fId) => {
+                      const fObj = manageFoldersModal.availableFolders.find((f) => f.id === fId);
+                      return (
+                        <span
+                          key={fId}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 text-xs font-semibold border border-blue-200"
+                        >
+                          <Folder className="w-3 h-3 text-blue-700" />
+                          <span>{fObj?.name || "Folder"}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setManageFoldersModal((prev) => ({
+                                ...prev,
+                                selectedFolderIds: prev.selectedFolderIds.filter((id) => id !== fId),
+                              }));
+                            }}
+                            className="text-blue-600 hover:text-rose-600 ml-0.5 transition-colors"
+                            title="Remove from this folder"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Add to Folders (Checkboxes) */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                    Add to Folders / Select Folder Membership
+                  </label>
+                  <span className="text-[11px] text-slate-500">
+                    {manageFoldersModal.selectedFolderIds.length} folder(s) selected
+                  </span>
+                </div>
+
+                {manageFoldersModal.isLoading ? (
+                  <div className="p-6 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
+                    <RefreshCw className="w-4 h-4 animate-spin text-[#173F7A]" />
+                    <span>Loading available folders...</span>
+                  </div>
+                ) : manageFoldersModal.availableFolders.length === 0 ? (
+                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 text-center">
+                    No folders created yet. Please create a folder first in Test &amp; Question Bank.
+                  </div>
+                ) : (
+                  <div className="max-h-52 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 bg-white">
+                    {manageFoldersModal.availableFolders.map((folder) => {
+                      const isChecked = manageFoldersModal.selectedFolderIds.includes(folder.id);
+                      return (
+                        <label
+                          key={folder.id}
+                          className={`flex items-center justify-between p-3 cursor-pointer text-xs transition-colors hover:bg-slate-50 ${
+                            isChecked ? "bg-blue-50/60 font-semibold" : ""
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setManageFoldersModal((prev) => ({
+                                    ...prev,
+                                    selectedFolderIds: [...prev.selectedFolderIds, folder.id],
+                                  }));
+                                } else {
+                                  setManageFoldersModal((prev) => ({
+                                    ...prev,
+                                    selectedFolderIds: prev.selectedFolderIds.filter((id) => id !== folder.id),
+                                  }));
+                                }
+                              }}
+                              className="rounded border-slate-300 text-[#173F7A] focus:ring-[#173F7A]"
+                            />
+                            <div className="flex items-center gap-1.5">
+                              <Folder className="w-3.5 h-3.5 text-slate-400" />
+                              <span className="text-slate-800">{folder.name}</span>
+                            </div>
+                          </div>
+                          <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                            {folder.exam_category}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Data Safety Notice */}
+              <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-[11px] text-emerald-900 leading-relaxed">
+                <p className="font-semibold text-emerald-950">Resource Assignment Guarantee:</p>
+                <p className="mt-0.5 text-emerald-800">
+                  Assigning this test to folders allows it to be assigned to batches and students through centralized Resource Assignment. Existing questions, solutions, and attempt history are 100% preserved.
+                </p>
+              </div>
+
+              {manageFoldersModal.error && (
+                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                  {manageFoldersModal.error}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 shrink-0">
+              <button
+                type="button"
+                disabled={manageFoldersModal.isSaving}
+                onClick={() =>
+                  setManageFoldersModal((prev) => ({ ...prev, isOpen: false }))
+                }
+                className="px-3.5 py-2 text-xs font-medium rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={manageFoldersModal.isSaving || manageFoldersModal.isLoading}
+                onClick={handleSaveManageFolders}
+                className="px-4 py-2 text-xs font-bold rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white transition-colors shadow-sm disabled:opacity-50 flex items-center gap-1.5"
+              >
+                {manageFoldersModal.isSaving ? (
+                  <>
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    <span>Saving Folders...</span>
+                  </>
+                ) : (
+                  <>
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Save Folder Memberships</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -65,7 +65,7 @@ export default function FinalCta({ onExplorePrograms }: FinalCtaProps) {
         </div>
 
         <p className="text-xs text-[#202124]/70 pt-2 sm:pt-3">
-          Transparent enrollment &middot; Initial batch planned at ~₹750 &middot; 100+ hours with an IITian every month
+          Transparent enrollment &middot; Structured practice &amp; mock test series &middot; 100+ hours with an IITian every month
         </p>
       </div>
     </section>

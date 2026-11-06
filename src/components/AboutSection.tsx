@@ -86,7 +86,7 @@ export default function AboutSection() {
                 <div className="border-l-2 border-[#C49E72] pl-4 space-y-1">
                   <h4 className="font-bold text-sm text-[#173F7A]">Accessible Excellence</h4>
                   <p className="text-xs text-[#202124]/75 leading-relaxed">
-                    Planned around an affordable initial pricing model (~₹750) so high-quality mentorship and test series remain accessible to every student.
+                    Transparent and accessible pricing so high-quality mentorship and CBT test series remain accessible to every student across India.
                   </p>
                 </div>
               </div>
