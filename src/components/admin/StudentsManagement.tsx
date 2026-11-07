@@ -77,6 +77,22 @@ export default function StudentsManagement() {
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
+  const [successBanner, setSuccessBanner] = useState<string | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [editFormData, setEditFormData] = useState({
+    id: "",
+    student_id: "",
+    full_name: "",
+    email: "",
+    phone: "",
+    parent_phone: "",
+    target_exam: "JEE",
+    target_year: new Date().getFullYear(),
+    batch_id: "",
+    current_batch_name: "",
+    payment_status: "verified",
+    is_active: true,
+  });
 
   // Success credential alert modal
   // Reset Password Modal
@@ -147,7 +163,9 @@ export default function StudentsManagement() {
   const fetchStudents = async () => {
     try {
       setLoading(true);
-      const res = await fetch("/api/admin/students");
+      const res = await fetch(`/api/admin/students?_t=${Date.now()}`, {
+        cache: "no-store",
+      });
       if (res.ok) {
         const data = await res.json();
         if (data.students) setStudents(data.students);
@@ -193,7 +211,8 @@ export default function StudentsManagement() {
         (statusFilter === "ACTIVE" && s.is_active) ||
         (statusFilter === "SUSPENDED" && !s.is_active);
 
-      const payment = s.student_enrollments?.[0]?.payment_status || "pending";
+      const activeEnrollment = s.student_enrollments?.find((e) => e.status === "active") || s.student_enrollments?.[0];
+      const payment = activeEnrollment?.payment_status || "pending";
       const matchesPayment = paymentFilter === "ALL" || payment.toLowerCase() === paymentFilter.toLowerCase();
 
       return matchesSearch && matchesExam && matchesStatus && matchesPayment;
@@ -249,42 +268,105 @@ export default function StudentsManagement() {
     }
   };
 
+  // Open edit modal with authentic existing student values
+  const handleOpenEditModal = (student: Student) => {
+    const activeEnrollment =
+      student.student_enrollments?.find((e) => e.status === "active") ||
+      student.student_enrollments?.[0];
+    const currentBatchObj =
+      batches.find((b) => b.id === activeEnrollment?.batch_id) || activeEnrollment?.batches;
+    const currentBatchLabel = currentBatchObj
+      ? `${currentBatchObj.name} (${currentBatchObj.academic_year || ""})`
+      : "No Batch Assigned";
+
+    setEditFormData({
+      id: student.id,
+      student_id: student.student_id,
+      full_name: student.full_name || "",
+      email: student.email || "",
+      phone: student.phone || "",
+      parent_phone: student.parent_phone || "",
+      target_exam: student.target_exam || "JEE",
+      target_year: student.target_year || new Date().getFullYear(),
+      batch_id: activeEnrollment?.batch_id || "",
+      current_batch_name: currentBatchLabel,
+      payment_status: activeEnrollment?.payment_status || "verified",
+      is_active: student.is_active ?? true,
+    });
+    setSelectedStudent(student);
+    setEditError(null);
+    setEditModalOpen(true);
+  };
+
   // Handle edit / transfer submit
   const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedStudent) return;
+    if (!editFormData.id) return;
+
+    // Client-side validations
+    const trimmedName = editFormData.full_name.trim();
+    if (!trimmedName || trimmedName.length < 2) {
+      setEditError("Student full name is required (at least 2 characters).");
+      return;
+    }
+
+    const trimmedEmail = editFormData.email.trim().toLowerCase();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!trimmedEmail || !emailRegex.test(trimmedEmail)) {
+      setEditError("Please enter a valid email address.");
+      return;
+    }
+
+    const rawPhone = editFormData.phone.trim();
+    const phoneDigits = rawPhone.replace(/\D/g, "");
+    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+      setEditError("Please enter a valid mobile number (10-15 digits).");
+      return;
+    }
+
+    const rawParentPhone = editFormData.parent_phone.trim();
+    if (rawParentPhone) {
+      const parentDigits = rawParentPhone.replace(/\D/g, "");
+      if (parentDigits.length < 10 || parentDigits.length > 15) {
+        setEditError("Parent phone must be 10-15 digits if provided.");
+        return;
+      }
+    }
+
     setSubmitting(true);
-    setFormError(null);
+    setEditError(null);
 
     try {
-      const enrollment = selectedStudent.student_enrollments?.[0];
       const res = await fetch("/api/admin/students", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          id: selectedStudent.id,
-          full_name: selectedStudent.full_name,
-          email: selectedStudent.email,
-          phone: selectedStudent.phone,
-          parent_phone: selectedStudent.parent_phone,
-          target_exam: selectedStudent.target_exam,
-          batch_id: enrollment?.batch_id,
-          payment_status: enrollment?.payment_status,
+          id: editFormData.id,
+          full_name: trimmedName,
+          email: trimmedEmail,
+          phone: rawPhone,
+          parent_phone: rawParentPhone || null,
+          target_exam: editFormData.target_exam,
+          target_year: Number(editFormData.target_year),
+          batch_id: editFormData.batch_id,
+          payment_status: editFormData.payment_status,
+          is_active: editFormData.is_active,
         }),
       });
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setFormError(data.error || "Failed to update student.");
+        setEditError(data.error || "Failed to update student details.");
         setSubmitting(false);
         return;
       }
 
       setEditModalOpen(false);
       setSelectedStudent(null);
-      fetchStudents();
+      setSuccessBanner(data.message || `Student details for ${trimmedName} updated successfully.`);
+      await fetchStudents();
     } catch {
-      setFormError("Network error. Please try again.");
+      setEditError("Network error. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -543,6 +625,23 @@ export default function StudentsManagement() {
         </button>
       </div>
 
+      {/* Success Notification Banner */}
+      {successBanner && (
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-2xl flex items-center justify-between shadow-xs animate-fadeIn">
+          <div className="flex items-center gap-2.5">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+            <span className="text-sm font-semibold">{successBanner}</span>
+          </div>
+          <button
+            onClick={() => setSuccessBanner(null)}
+            className="text-emerald-700 hover:text-emerald-900 p-1 rounded-lg"
+            title="Dismiss"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       {/* Filter and Search Bar */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         {/* Search Input */}
@@ -638,7 +737,7 @@ export default function StudentsManagement() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredStudents.map((student) => {
-                  const enrollment = student.student_enrollments?.[0];
+                  const enrollment = student.student_enrollments?.find((e) => e.status === "active") || student.student_enrollments?.[0];
                   const batchName = enrollment?.batches?.name || "Unassigned";
                   const paymentStatus = enrollment?.payment_status || "pending";
 
@@ -738,14 +837,16 @@ export default function StudentsManagement() {
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             paymentStatus === "verified"
                               ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : paymentStatus === "rejected"
+                              : paymentStatus === "refunded" || paymentStatus === "rejected"
                               ? "bg-red-50 text-red-700 border border-red-200"
+                              : paymentStatus === "partial"
+                              ? "bg-blue-50 text-blue-700 border border-blue-200"
                               : "bg-amber-50 text-amber-700 border border-amber-200"
                           }`}
                         >
                           {paymentStatus === "verified" ? (
                             <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                          ) : paymentStatus === "rejected" ? (
+                          ) : paymentStatus === "refunded" || paymentStatus === "rejected" ? (
                             <XCircle className="w-3 h-3 text-red-600" />
                           ) : (
                             <AlertTriangle className="w-3 h-3 text-amber-600" />
@@ -790,15 +891,11 @@ export default function StudentsManagement() {
                         </button>
 
                         <button
-                          onClick={() => {
-                            setSelectedStudent({
-                              ...student,
-                              student_enrollments: student.student_enrollments || [],
-                            });
-                            setEditModalOpen(true);
-                          }}
+                          type="button"
+                          onClick={() => handleOpenEditModal(student)}
                           className="p-1.5 rounded-lg text-slate-500 hover:text-[#173F7A] hover:bg-slate-100 transition-colors"
-                          title="Edit details or transfer batch"
+                          title="Edit student details or transfer batch"
+                          aria-label={`Edit details for ${student.full_name}`}
                         >
                           <Edit className="w-4 h-4" />
                         </button>
@@ -988,106 +1085,206 @@ export default function StudentsManagement() {
       )}
 
       {/* EDIT / TRANSFER STUDENT MODAL */}
-      {editModalOpen && selectedStudent && (
+      {editModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <h3 className="text-lg font-bold text-[#173F7A]">
-                Edit Student — {selectedStudent.student_id}
-              </h3>
+              <div>
+                <h3 className="text-lg font-bold text-[#173F7A]">
+                  Edit Student Details
+                </h3>
+                <p className="text-xs text-slate-500 font-mono mt-0.5">
+                  ID: <span className="font-bold text-[#173F7A]">{editFormData.student_id}</span>
+                </p>
+              </div>
               <button
-                onClick={() => setEditModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+                onClick={() => {
+                  setEditModalOpen(false);
+                  setEditError(null);
+                }}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 transition-colors"
+                title="Close"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleEditSubmit} className="space-y-4 pt-4 text-xs">
+              {/* Inline Error Alert */}
+              {editError && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 text-red-600" />
+                  <span>{editError}</span>
+                </div>
+              )}
+
+              {/* Student Name */}
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Full Name</label>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Full Name <span className="text-red-500">*</span>
+                </label>
                 <input
                   type="text"
-                  value={selectedStudent.full_name}
-                  onChange={(e) => setSelectedStudent({ ...selectedStudent, full_name: e.target.value })}
-                  className="w-full px-3 py-2 border rounded-xl text-xs"
+                  required
+                  value={editFormData.full_name}
+                  onChange={(e) => setEditFormData({ ...editFormData, full_name: e.target.value })}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] outline-none"
+                  placeholder="Student Full Name"
                 />
               </div>
 
+              {/* Email Address */}
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Email Address</label>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Email Address <span className="text-red-500">*</span>
+                </label>
                 <input
                   type="email"
-                  value={selectedStudent.email}
-                  onChange={(e) => setSelectedStudent({ ...selectedStudent, email: e.target.value })}
-                  className="w-full px-3 py-2 border rounded-xl text-xs"
+                  required
+                  value={editFormData.email}
+                  onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] outline-none"
+                  placeholder="student@example.com"
                 />
               </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Mobile Number</label>
-                <input
-                  type="tel"
-                  value={selectedStudent.phone}
-                  onChange={(e) => setSelectedStudent({ ...selectedStudent, phone: e.target.value })}
-                  className="w-full px-3 py-2 border rounded-xl text-xs"
-                />
+              {/* Mobile Number & Parent Phone */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Mobile Number <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={editFormData.phone}
+                    onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] outline-none"
+                    placeholder="10-digit mobile"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Parent Phone (Optional)
+                  </label>
+                  <input
+                    type="tel"
+                    value={editFormData.parent_phone}
+                    onChange={(e) => setEditFormData({ ...editFormData, parent_phone: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] outline-none"
+                    placeholder="Optional parent number"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Transfer Batch</label>
-                <select
-                  value={selectedStudent.student_enrollments?.[0]?.batch_id || ""}
-                  onChange={(e) => {
-                    const newBatchId = e.target.value;
-                    const enrollments = [...(selectedStudent.student_enrollments || [])];
-                    if (enrollments.length > 0) enrollments[0].batch_id = newBatchId;
-                    else enrollments.push({ id: "", batch_id: newBatchId, status: "active", payment_status: "verified" });
-                    setSelectedStudent({ ...selectedStudent, student_enrollments: enrollments });
-                  }}
-                  className="w-full px-3 py-2 border rounded-xl text-xs"
-                >
-                  <option value="">-- No Batch Assigned --</option>
-                  {batches.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name} ({b.academic_year})
-                    </option>
-                  ))}
-                </select>
+              {/* Target Exam & Target Year */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Target Exam</label>
+                  <select
+                    value={editFormData.target_exam}
+                    onChange={(e) => setEditFormData({ ...editFormData, target_exam: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] outline-none"
+                  >
+                    <option value="JEE">JEE (Main & Advanced)</option>
+                    <option value="NEET">NEET</option>
+                    <option value="FOUNDATION">Foundation</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Target Year</label>
+                  <input
+                    type="number"
+                    value={editFormData.target_year}
+                    onChange={(e) =>
+                      setEditFormData({
+                        ...editFormData,
+                        target_year: parseInt(e.target.value, 10) || new Date().getFullYear(),
+                      })
+                    }
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] outline-none"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Manual Payment Status</label>
-                <select
-                  value={selectedStudent.student_enrollments?.[0]?.payment_status || "verified"}
-                  onChange={(e) => {
-                    const newStatus = e.target.value;
-                    const enrollments = [...(selectedStudent.student_enrollments || [])];
-                    if (enrollments.length > 0) enrollments[0].payment_status = newStatus;
-                    setSelectedStudent({ ...selectedStudent, student_enrollments: enrollments });
-                  }}
-                  className="w-full px-3 py-2 border rounded-xl text-xs"
-                >
-                  <option value="verified">Verified (Authorized)</option>
-                  <option value="pending">Pending Verification</option>
-                  <option value="rejected">Rejected / Cancelled</option>
-                </select>
+              {/* Current Batch Info & Transfer Batch */}
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-slate-500">Current Assigned Batch:</span>
+                  <span className="text-xs font-bold text-[#173F7A] bg-blue-100/70 px-2 py-0.5 rounded">
+                    {editFormData.current_batch_name}
+                  </span>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Transfer / Assign Batch</label>
+                  <select
+                    value={editFormData.batch_id}
+                    onChange={(e) => setEditFormData({ ...editFormData, batch_id: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] outline-none"
+                  >
+                    <option value="">-- No Batch Assigned / Unassign --</option>
+                    {batches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name} ({b.academic_year})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Access Status & Payment Status */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Account Access Status</label>
+                  <select
+                    value={editFormData.is_active ? "active" : "suspended"}
+                    onChange={(e) => setEditFormData({ ...editFormData, is_active: e.target.value === "active" })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] outline-none"
+                  >
+                    <option value="active">Active (Full Access)</option>
+                    <option value="suspended">Suspended (Access Revoked)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Manual Payment Status</label>
+                  <select
+                    value={editFormData.payment_status}
+                    onChange={(e) => setEditFormData({ ...editFormData, payment_status: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] outline-none"
+                  >
+                    <option value="verified">Verified (Authorized)</option>
+                    <option value="pending">Pending Verification</option>
+                    <option value="refunded">Refunded / Cancelled</option>
+                    <option value="partial">Partial Payment</option>
+                  </select>
+                </div>
               </div>
 
               <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
                 <button
                   type="button"
-                  onClick={() => setEditModalOpen(false)}
-                  className="px-4 py-2 border rounded-xl text-slate-600 hover:bg-slate-50"
+                  onClick={() => {
+                    setEditModalOpen(false);
+                    setEditError(null);
+                  }}
+                  className="px-4 py-2 border border-slate-200 rounded-xl text-slate-600 hover:bg-slate-50 transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold rounded-xl"
+                  className="px-5 py-2 bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold rounded-xl disabled:opacity-60 transition-all flex items-center gap-1.5 shadow-xs"
                 >
-                  {submitting ? "Saving..." : "Save Changes"}
+                  {submitting ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>Saving Changes...</span>
+                    </>
+                  ) : (
+                    "Save Changes"
+                  )}
                 </button>
               </div>
             </form>

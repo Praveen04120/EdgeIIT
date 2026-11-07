@@ -87,7 +87,16 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    return NextResponse.json({ success: true, students: result });
+    return NextResponse.json(
+      { success: true, students: result },
+      {
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+          Pragma: "no-cache",
+          Expires: "0",
+        },
+      }
+    );
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Internal error";
     return NextResponse.json({ success: false, error: message }, { status: 500 });
@@ -289,57 +298,235 @@ export async function PUT(request: NextRequest) {
       updated_at: new Date().toISOString(),
     };
 
-    if (body.full_name) updatePayload.full_name = body.full_name.trim();
-    if (body.email) updatePayload.email = body.email.trim().toLowerCase();
-    if (body.phone) updatePayload.phone = body.phone.trim();
-    if (body.parent_phone !== undefined) updatePayload.parent_phone = body.parent_phone.trim();
-    if (body.target_exam) updatePayload.target_exam = body.target_exam;
-    if (body.target_year) updatePayload.target_year = parseInt(body.target_year, 10);
+    // Full name validation
+    if (body.full_name !== undefined) {
+      const name = String(body.full_name).trim();
+      if (!name || name.length < 2) {
+        return NextResponse.json({ success: false, error: "Student full name is required (at least 2 characters)." }, { status: 400 });
+      }
+      updatePayload.full_name = name;
+    }
 
+    // Email validation and uniqueness check
+    if (body.email !== undefined) {
+      const email = String(body.email).trim().toLowerCase();
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!email || !emailRegex.test(email)) {
+        return NextResponse.json({ success: false, error: "Please provide a valid email address." }, { status: 400 });
+      }
+
+      // Check if another student has this email
+      const { data: existingStudent, error: emailCheckError } = await supabase
+        .from("students")
+        .select("id, student_id, full_name")
+        .eq("email", email)
+        .neq("id", id)
+        .maybeSingle();
+
+      if (emailCheckError) {
+        console.error("[Email check error]:", emailCheckError);
+      } else if (existingStudent) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Email address '${email}' is already in use by student ${existingStudent.full_name} (${existingStudent.student_id}).`,
+          },
+          { status: 400 }
+        );
+      }
+
+      updatePayload.email = email;
+    }
+
+    // Mobile number validation
+    if (body.phone !== undefined) {
+      const rawPhone = String(body.phone).trim();
+      const digitsOnly = rawPhone.replace(/\D/g, "");
+      if (digitsOnly.length < 10 || digitsOnly.length > 15) {
+        return NextResponse.json({ success: false, error: "Please provide a valid 10-15 digit mobile number." }, { status: 400 });
+      }
+      updatePayload.phone = rawPhone;
+    }
+
+    // Parent phone validation
+    if (body.parent_phone !== undefined) {
+      const rawParentPhone = body.parent_phone ? String(body.parent_phone).trim() : "";
+      if (rawParentPhone) {
+        const parentDigits = rawParentPhone.replace(/\D/g, "");
+        if (parentDigits.length < 10 || parentDigits.length > 15) {
+          return NextResponse.json({ success: false, error: "Parent phone must be 10-15 digits if provided." }, { status: 400 });
+        }
+        updatePayload.parent_phone = rawParentPhone;
+      } else {
+        updatePayload.parent_phone = null;
+      }
+    }
+
+    // Target exam
+    if (body.target_exam !== undefined) {
+      updatePayload.target_exam = body.target_exam;
+    }
+
+    // Target year
+    if (body.target_year !== undefined) {
+      const year = parseInt(body.target_year, 10);
+      if (!isNaN(year)) {
+        updatePayload.target_year = year;
+      }
+    }
+
+    // Account access status
+    if (body.is_active !== undefined) {
+      const active = Boolean(body.is_active);
+      updatePayload.is_active = active;
+
+      // Keep active enrollments status in sync
+      await supabase
+        .from("student_enrollments")
+        .update({ status: active ? "active" : "suspended" })
+        .eq("student_id", id);
+    }
+
+    // Update students table
     const { error: studentUpdateError } = await supabase
       .from("students")
       .update(updatePayload)
       .eq("id", id);
 
     if (studentUpdateError) {
+      console.error("[Student update error]:", studentUpdateError);
       return NextResponse.json({ success: false, error: studentUpdateError.message }, { status: 500 });
     }
 
-    // Update batch or payment status in student_enrollments
-    if (body.batch_id || body.payment_status) {
-      const { data: existingEnrollment } = await supabase
+    // Handle batch assignment / transfer and payment status in student_enrollments
+    if (body.batch_id !== undefined || body.payment_status !== undefined) {
+      const { data: existingEnrollments } = await supabase
         .from("student_enrollments")
-        .select("id, batch_id")
-        .eq("student_id", id)
-        .limit(1);
+        .select("id, batch_id, status, payment_status")
+        .eq("student_id", id);
 
-      if (existingEnrollment && existingEnrollment.length > 0) {
-        const enrollUpdate: Record<string, unknown> = { updated_at: new Date().toISOString() };
-        if (body.batch_id) enrollUpdate.batch_id = body.batch_id;
-        if (body.payment_status) enrollUpdate.payment_status = body.payment_status;
+      const activeEnrollment =
+        existingEnrollments?.find((e) => e.status === "active") || existingEnrollments?.[0];
 
+      if (body.batch_id) {
+        // Verify batch exists
+        const { data: batchExists } = await supabase
+          .from("batches")
+          .select("id, name")
+          .eq("id", body.batch_id)
+          .maybeSingle();
+
+        if (!batchExists) {
+          return NextResponse.json({ success: false, error: "The selected batch was not found in the database." }, { status: 400 });
+        }
+
+        if (activeEnrollment) {
+          const enrollUpdate: Record<string, unknown> = {
+            batch_id: body.batch_id,
+            status: body.is_active === false ? "suspended" : "active",
+            updated_at: new Date().toISOString(),
+          };
+          if (body.payment_status) {
+            enrollUpdate.payment_status = body.payment_status === "rejected" ? "refunded" : body.payment_status;
+          }
+
+          await supabase
+            .from("student_enrollments")
+            .update(enrollUpdate)
+            .eq("id", activeEnrollment.id);
+
+          // If multiple enrollments exist, supersede other active ones
+          if (existingEnrollments && existingEnrollments.length > 1) {
+            const otherActiveIds = existingEnrollments
+              .filter((e) => e.id !== activeEnrollment.id && e.status === "active")
+              .map((e) => e.id);
+            if (otherActiveIds.length > 0) {
+              await supabase
+                .from("student_enrollments")
+                .update({ status: "cancelled", updated_at: new Date().toISOString() })
+                .in("id", otherActiveIds);
+            }
+          }
+        } else {
+          // No prior enrollment exists: insert new
+          const normPayment = body.payment_status === "rejected" ? "refunded" : (body.payment_status || "verified");
+          await supabase.from("student_enrollments").insert({
+            student_id: id,
+            batch_id: body.batch_id,
+            status: body.is_active === false ? "suspended" : "active",
+            payment_status: normPayment,
+          });
+        }
+      } else if (body.batch_id === "") {
+        // Admin unassigned student from batch: mark active enrollments as cancelled
+        if (existingEnrollments && existingEnrollments.length > 0) {
+          await supabase
+            .from("student_enrollments")
+            .update({ status: "cancelled", updated_at: new Date().toISOString() })
+            .eq("student_id", id);
+        }
+      } else if (body.payment_status && activeEnrollment) {
+        const normPayment = body.payment_status === "rejected" ? "refunded" : body.payment_status;
         await supabase
           .from("student_enrollments")
-          .update(enrollUpdate)
-          .eq("id", existingEnrollment[0].id);
-      } else if (body.batch_id) {
-        await supabase.from("student_enrollments").insert({
-          student_id: id,
-          batch_id: body.batch_id,
-          status: "active",
-          payment_status: body.payment_status || "verified",
-        });
+          .update({
+            payment_status: normPayment,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", activeEnrollment.id);
       }
+    }
+
+    // Fetch refreshed, authentic student record from database
+    const { data: updatedStudent, error: fetchUpdatedError } = await supabase
+      .from("students")
+      .select(`
+        id,
+        student_id,
+        full_name,
+        email,
+        phone,
+        parent_phone,
+        target_exam,
+        target_year,
+        is_active,
+        enrollment_date,
+        created_at,
+        student_enrollments (
+          id,
+          batch_id,
+          status,
+          payment_status,
+          batches (
+            id,
+            name,
+            academic_year
+          )
+        )
+      `)
+      .eq("id", id)
+      .single();
+
+    if (fetchUpdatedError) {
+      console.error("[Fetch updated student error]:", fetchUpdatedError);
     }
 
     await supabase.from("admin_audit_logs").insert({
       action: "UPDATE_STUDENT",
       entity_type: "students",
       entity_id: id,
-      details: { ...updatePayload, batch_id: body.batch_id, payment_status: body.payment_status },
+      details: {
+        ...updatePayload,
+        batch_id: body.batch_id,
+        payment_status: body.payment_status,
+      },
     });
 
-    return NextResponse.json({ success: true, message: "Student record updated successfully." });
+    return NextResponse.json({
+      success: true,
+      student: updatedStudent,
+      message: `Student details for ${updatedStudent?.full_name || body.full_name || "student"} updated successfully.`,
+    });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to update student";
     return NextResponse.json({ success: false, error: message }, { status: 500 });
