@@ -136,13 +136,13 @@ export default function FormulaSheetsManagement() {
       if (fData.success) {
         setFolders(fData.folders || []);
       } else {
-        setError(fData.error || "Failed to load formula sheet folders");
+        setError(fData.error || "Failed to load short note folders");
       }
 
       if (rData.success) {
         setResources(rData.resources || []);
       } else {
-        setError(rData.error || "Failed to load formula sheets");
+        setError(rData.error || "Failed to load short notes");
       }
     } catch {
       setError("Network error while connecting to server");
@@ -175,7 +175,7 @@ export default function FormulaSheetsManagement() {
         });
         const data = await res.json();
         if (data.success) {
-          setSuccessMessage(`Formula sheet folder "${folderForm.name}" updated!`);
+          setSuccessMessage(`Short note folder "${folderForm.name}" updated!`);
           setShowFolderModal(false);
           setEditingFolder(null);
           fetchData();
@@ -190,7 +190,7 @@ export default function FormulaSheetsManagement() {
         });
         const data = await res.json();
         if (data.success) {
-          setSuccessMessage(`Formula sheet folder "${folderForm.name}" created!`);
+          setSuccessMessage(`Short note folder "${folderForm.name}" created!`);
           setShowFolderModal(false);
           setFolderForm({ name: "", examCategory: "JEE", subject: "", description: "" });
           fetchData();
@@ -238,7 +238,7 @@ export default function FormulaSheetsManagement() {
         });
         const data = await res.json();
         if (data.success) {
-          setSuccessMessage(`Formula sheet updated successfully!`);
+          setSuccessMessage(`Short note updated successfully!`);
           setShowResourceModal(false);
           setEditingResource(null);
           fetchData();
@@ -256,7 +256,7 @@ export default function FormulaSheetsManagement() {
         });
         const data = await res.json();
         if (data.success) {
-          setSuccessMessage(`Formula sheet "${resourceForm.title}" saved successfully!`);
+          setSuccessMessage(`Short note "${resourceForm.title}" saved successfully!`);
           setShowResourceModal(false);
           setResourceForm({
             title: "",
@@ -273,7 +273,7 @@ export default function FormulaSheetsManagement() {
         }
       }
     } catch {
-      setError("Failed to save formula sheet");
+      setError("Failed to save short note");
     } finally {
       setIsSubmitting(false);
     }
@@ -291,7 +291,7 @@ export default function FormulaSheetsManagement() {
       });
       const data = await res.json();
       if (data.success) {
-        setSuccessMessage(`Formula sheet is now ${!resource.is_active ? "Active" : "Archived"}`);
+        setSuccessMessage(`Short note is now ${!resource.is_active ? "Active" : "Archived"}`);
         fetchData();
       }
     } catch {
@@ -339,7 +339,7 @@ export default function FormulaSheetsManagement() {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        setSuccessMessage(`Formula sheet "${deleteResourceModal.resource.title}" deleted successfully.`);
+        setSuccessMessage(`Short note "${deleteResourceModal.resource.title}" deleted successfully.`);
         setDeleteResourceModal({
           open: false,
           resource: null,
@@ -352,7 +352,7 @@ export default function FormulaSheetsManagement() {
         setDeleteResourceModal((prev) => ({
           ...prev,
           deleting: false,
-          error: data.error || "Failed to delete formula sheet.",
+          error: data.error || "Failed to delete short note.",
         }));
       }
     } catch {
@@ -439,13 +439,13 @@ export default function FormulaSheetsManagement() {
         <div>
           <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-blue-500/10 text-blue-500 text-xs font-semibold mb-2">
             <Calculator className="w-3.5 h-3.5" />
-            High-Yield Equations & Quick Revision Sheets
+            High-Yield Equations & Quick Revision Notes
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Formula Sheets
+            Short Notes
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Organize chapter-wise formula summaries and quick-reference cheat sheets linked directly to Google Drive.
+            Organize chapter-wise short notes and quick-reference summaries linked directly to Google Drive.
           </p>
         </div>
 
@@ -478,7 +478,7 @@ export default function FormulaSheetsManagement() {
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-all shadow-md shadow-primary/20"
           >
             <Plus className="w-4 h-4" />
-            Add Formula Sheet
+            Add Short Note
           </button>
         </div>
       </div>
@@ -494,7 +494,7 @@ export default function FormulaSheetsManagement() {
           }`}
         >
           <FileSpreadsheet className="w-4 h-4" />
-          Formula Sheets ({resources.length})
+          Short Notes ({resources.length})
         </button>
         <button
           onClick={() => setActiveTab("folders")}
@@ -505,7 +505,7 @@ export default function FormulaSheetsManagement() {
           }`}
         >
           <Folder className="w-4 h-4" />
-          Formula Sheet Folders ({folders.length})
+          Short Note Folders ({folders.length})
         </button>
       </div>
 
@@ -603,15 +603,15 @@ export default function FormulaSheetsManagement() {
       {isLoading ? (
         <div className="flex flex-col items-center justify-center py-16 text-center text-muted-foreground">
           <RefreshCw className="w-7 h-7 animate-spin text-primary mb-3" />
-          <p className="text-sm font-medium">Loading formula sheets from Supabase...</p>
+          <p className="text-sm font-medium">Loading short notes from Supabase...</p>
         </div>
       ) : activeTab === "resources" ? (
         filteredResources.length === 0 ? (
           <div className="p-12 text-center rounded-2xl border border-dashed border-border/70 bg-card/40">
             <FileSpreadsheet className="w-10 h-10 mx-auto text-muted-foreground/50 mb-3" />
-            <h3 className="text-base font-semibold text-foreground">No formula sheets found</h3>
+            <h3 className="text-base font-semibold text-foreground">No short notes found</h3>
             <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-              Add chapter-wise formula cheat sheets linked directly to your Google Drive destination.
+              Add chapter-wise short notes linked directly to your Google Drive destination.
             </p>
           </div>
         ) : (
@@ -625,7 +625,7 @@ export default function FormulaSheetsManagement() {
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-blue-500/10 text-blue-500 border border-blue-500/20">
                       <Tag className="w-2.5 h-2.5" />
-                      Formula Sheet
+                      Short Note
                     </span>
 
                     <span
@@ -690,21 +690,21 @@ export default function FormulaSheetsManagement() {
                         setShowResourceModal(true);
                       }}
                       className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors text-xs"
-                      title="Edit Formula Sheet"
+                      title="Edit Short Note"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>
                     <button
                       onClick={() => toggleResourceStatus(res)}
                       className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors text-xs"
-                      title={res.is_active ? "Archive Formula Sheet" : "Activate Formula Sheet"}
+                      title={res.is_active ? "Archive Short Note" : "Activate Short Note"}
                     >
                       <Archive className="w-3.5 h-3.5" />
                     </button>
                     <button
                       onClick={() => handleOpenDeleteResourceModal(res)}
                       className="p-1.5 rounded-lg text-muted-foreground hover:text-red-600 hover:bg-red-500/10 transition-colors text-xs"
-                      title="Permanently Delete Formula Sheet"
+                      title="Permanently Delete Short Note"
                     >
                       <Trash2 className="w-3.5 h-3.5 text-red-500 hover:text-red-700" />
                     </button>
@@ -717,9 +717,9 @@ export default function FormulaSheetsManagement() {
       ) : filteredFolders.length === 0 ? (
         <div className="p-12 text-center rounded-2xl border border-dashed border-border/70 bg-card/40">
           <Folder className="w-10 h-10 mx-auto text-muted-foreground/50 mb-3" />
-          <h3 className="text-base font-semibold text-foreground">No formula sheet folders found</h3>
+          <h3 className="text-base font-semibold text-foreground">No short note folders found</h3>
           <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-            Create folders like &ldquo;JEE Class 11 — Chemistry Formula Sheets&rdquo; or &ldquo;NEET Physics Formula Sheets&rdquo;.
+            Create folders like &ldquo;JEE Class 11 — Chemistry Short Notes&rdquo; or &ldquo;NEET Physics Short Notes&rdquo;.
           </p>
         </div>
       ) : (
@@ -759,9 +759,9 @@ export default function FormulaSheetsManagement() {
                 )}
 
                 <div className="mt-4 pt-3 border-t border-border/40 text-xs text-muted-foreground flex items-center justify-between">
-                  <span>Formula sheets inside:</span>
+                  <span>Short notes inside:</span>
                   <span className="font-semibold text-foreground">
-                    {folder.resource_count} Sheets
+                    {folder.resource_count} Notes
                   </span>
                 </div>
               </div>
@@ -804,12 +804,12 @@ export default function FormulaSheetsManagement() {
         </div>
       )}
 
-      {/* Formula Sheet Resource Modal */}
+      {/* Short Note Resource Modal */}
       {showResourceModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-lg rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 sm:p-7 max-h-[90vh] overflow-y-auto">
             <h2 className="text-lg font-bold text-[#173F7A]">
-              {editingResource ? "Edit Formula Sheet" : "Add Formula Sheet"}
+              {editingResource ? "Edit Short Note" : "Add Short Note"}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Paste the Google Drive share link and categorize by course, subject, and chapter.
@@ -853,14 +853,14 @@ export default function FormulaSheetsManagement() {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Formula Sheet Title *
+                  Short Note Title *
                 </label>
                 <input
                   type="text"
                   required
                   value={resourceForm.title}
                   onChange={(e) => setResourceForm({ ...resourceForm, title: e.target.value })}
-                  placeholder="e.g. Thermodynamics & Heat Transfer — Complete Formula Cheat Sheet"
+                  placeholder="e.g. Thermodynamics & Heat Transfer — Complete Short Notes"
                   className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-800 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#173F7A]"
                 />
               </div>
@@ -924,7 +924,7 @@ export default function FormulaSheetsManagement() {
                   rows={2}
                   value={resourceForm.description}
                   onChange={(e) => setResourceForm({ ...resourceForm, description: e.target.value })}
-                  placeholder="Formulas included, derivations, or important constant values..."
+                  placeholder="Important concepts, key points, derivations, or summary values..."
                   className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-800 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#173F7A]"
                 />
               </div>
@@ -942,7 +942,7 @@ export default function FormulaSheetsManagement() {
                   disabled={isSubmitting}
                   className="px-5 py-2 text-xs font-bold rounded-xl bg-[#173F7A] text-white hover:bg-[#1E4D8F] transition-colors shadow-xs disabled:opacity-50"
                 >
-                  {isSubmitting ? "Saving..." : editingResource ? "Save Changes" : "Save Formula Sheet"}
+                  {isSubmitting ? "Saving..." : editingResource ? "Save Changes" : "Save Short Note"}
                 </button>
               </div>
             </form>
@@ -955,10 +955,10 @@ export default function FormulaSheetsManagement() {
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 sm:p-7">
             <h2 className="text-lg font-bold text-[#173F7A]">
-              {editingFolder ? "Edit Formula Sheet Folder" : "Create Formula Sheet Folder"}
+              {editingFolder ? "Edit Short Note Folder" : "Create Short Note Folder"}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Group related formula sheets for batch-wide assignment.
+              Group related short notes for batch-wide assignment.
             </p>
 
             <form onSubmit={handleCreateFolder} className="mt-5 space-y-4">
@@ -971,7 +971,7 @@ export default function FormulaSheetsManagement() {
                   required
                   value={folderForm.name}
                   onChange={(e) => setFolderForm({ ...folderForm, name: e.target.value })}
-                  placeholder="e.g. JEE Class 11 — Chemistry Formula Sheets"
+                  placeholder="e.g. JEE Class 11 — Chemistry Short Notes"
                   className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-800 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#173F7A]"
                 />
               </div>
@@ -1052,7 +1052,7 @@ export default function FormulaSheetsManagement() {
                 <div>
                   <h3 className="text-base font-bold text-red-950">
                     {deleteResourceModal.step === 1
-                      ? "Delete Formula Sheet — Step 1 of 2"
+                      ? "Delete Short Note — Step 1 of 2"
                       : "Final Confirmation — Step 2 of 2"}
                   </h3>
                   <p className="text-xs text-slate-500 font-medium">
@@ -1090,7 +1090,7 @@ export default function FormulaSheetsManagement() {
                     <span>Review Impact:</span>
                   </div>
                   <ul className="list-disc pl-5 space-y-1 text-slate-700 text-[11px] leading-relaxed">
-                    <li>This formula sheet study resource will be permanently removed from EdgeIIT.</li>
+                    <li>This short note study resource will be permanently removed from EdgeIIT.</li>
                     <li>Any direct student or batch resource assignments pointing to it will be safely cleared.</li>
                     <li>Other study materials and folders will remain unaffected.</li>
                   </ul>
@@ -1214,7 +1214,7 @@ export default function FormulaSheetsManagement() {
                 <div>
                   <h3 className="text-base font-bold text-red-950">
                     {deleteFolderModal.step === 1
-                      ? "Delete Formula Sheet Folder — Step 1 of 2"
+                      ? "Delete Short Note Folder — Step 1 of 2"
                       : "Final Confirmation — Step 2 of 2"}
                   </h3>
                   <p className="text-xs text-slate-500 font-medium">
@@ -1256,7 +1256,7 @@ export default function FormulaSheetsManagement() {
                       <strong>Folder Removal:</strong> The folder container &ldquo;{deleteFolderModal.folder.name}&rdquo; will be deleted.
                     </li>
                     <li>
-                      <strong>Contained Materials:</strong> The {deleteFolderModal.folder.resource_count} formula sheet(s) inside this folder will NOT be destroyed; they will simply become unbundled (folder = Unassigned) so no materials are lost.
+                      <strong>Contained Materials:</strong> The {deleteFolderModal.folder.resource_count} short note(s) inside this folder will NOT be destroyed; they will simply become unbundled (folder = Unassigned) so no materials are lost.
                     </li>
                     <li>
                       <strong>Assignments:</strong> Any active cohort/student assignments explicitly linked to this folder container will be cleared.
@@ -1266,7 +1266,7 @@ export default function FormulaSheetsManagement() {
 
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-[11px]">
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Contained Formula Sheets:</span>
+                    <span className="text-slate-400">Contained Short Notes:</span>
                     <span className="font-bold text-slate-800">
                       {deleteFolderModal.folder.resource_count} resources
                     </span>
@@ -1314,7 +1314,7 @@ export default function FormulaSheetsManagement() {
                     Are you certain you want to permanently delete folder &ldquo;{deleteFolderModal.folder.name}&rdquo;?
                   </p>
                   <p className="text-[11px] text-red-800 leading-relaxed">
-                    This will delete the folder container and unassign it from all student cohorts. The contained formula sheets will remain safe and available in unbundled view.
+                    This will delete the folder container and unassign it from all student cohorts. The contained short notes will remain safe and available in unbundled view.
                   </p>
                 </div>
 

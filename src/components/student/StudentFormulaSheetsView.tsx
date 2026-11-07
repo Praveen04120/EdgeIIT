@@ -38,10 +38,10 @@ export default function StudentFormulaSheetsView() {
       if (data.success) {
         setFormulaSheets(data.formulaSheets || []);
       } else {
-        setError(data.error || "Failed to load assigned Formula Sheets");
+        setError(data.error || "Failed to load assigned Short Notes");
       }
     } catch {
-      setError("Network error while loading Formula Sheets");
+      setError("Network error while loading Short Notes");
     } finally {
       setLoading(false);
     }
@@ -77,10 +77,10 @@ export default function StudentFormulaSheetsView() {
             <span>High-Yield Revision</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold font-display text-[#173F7A]">
-            Formula Sheets &amp; Cheat Sheets
+            Short Notes
           </h1>
           <p className="text-xs text-slate-600 mt-0.5">
-            Curated JEE/NEET formula sheets, constants, and derivation summaries assigned to your batch.
+            Curated JEE/NEET short notes, key concepts, and derivation summaries assigned to your batch.
           </p>
         </div>
 
@@ -99,7 +99,7 @@ export default function StudentFormulaSheetsView() {
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Search formula sheets by topic or chapter..."
+            placeholder="Search short notes by topic or chapter..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#173F7A] focus:border-transparent"
@@ -126,7 +126,7 @@ export default function StudentFormulaSheetsView() {
       {loading ? (
         <div className="py-20 text-center space-y-3">
           <div className="w-8 h-8 border-3 border-[#173F7A] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs text-slate-500">Loading your assigned formula sheets...</p>
+          <p className="text-xs text-slate-500">Loading your assigned short notes...</p>
         </div>
       ) : error ? (
         <div className="p-6 rounded-3xl bg-rose-50 border border-rose-200 text-center space-y-2">
@@ -140,13 +140,13 @@ export default function StudentFormulaSheetsView() {
           </div>
           <h3 className="font-bold text-base font-display text-slate-800">
             {search || subjectFilter !== "all"
-              ? "No formula sheets match your search"
-              : "No Formula Sheets Assigned Yet"}
+              ? "No short notes match your search"
+              : "No Short Notes Assigned Yet"}
           </h3>
           <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
             {search || subjectFilter !== "all"
               ? "Try adjusting your search terms or subject filter."
-              : "Formula compendiums will appear here as soon as they are assigned to your active batch."}
+              : "Short notes will appear here as soon as they are assigned to your active batch."}
           </p>
         </div>
       ) : (
@@ -194,7 +194,7 @@ export default function StudentFormulaSheetsView() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-xs shadow-xs transition-colors"
                 >
-                  <span>Open Formula Sheet</span>
+                  <span>Open Short Note</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>

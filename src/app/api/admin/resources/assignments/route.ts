@@ -329,7 +329,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // C. FORMULA SHEETS CATEGORY
+    // C. SHORT NOTES CATEGORY
     if (formulaSheetsFolderId && formulaSheetsFolderId !== mindMapsFolderId) {
       if (targetType === "BATCH") {
         const { data: existing } = await supabase
@@ -351,7 +351,7 @@ export async function POST(request: NextRequest) {
           });
           if (!insErr) {
             createdCount++;
-            assignedSummary.push("Formula Sheets Folder");
+            assignedSummary.push("Short Notes Folder");
           }
         }
       } else {
@@ -376,7 +376,7 @@ export async function POST(request: NextRequest) {
             if (!insErr) createdCount++;
           }
         }
-        assignedSummary.push("Formula Sheets Folder");
+        assignedSummary.push("Short Notes Folder");
       }
     }
 
@@ -464,7 +464,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          error: "Please select at least one resource category to assign (Tests, Mind Maps, or Formula Sheets).",
+          error: "Please select at least one resource category to assign (Tests, Mind Maps, or Short Notes).",
         },
         { status: 400 }
       );

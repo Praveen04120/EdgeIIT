@@ -222,7 +222,7 @@ export default function AssignmentsManagement() {
     const hasFormulaSheet = Boolean(selectedFormulaSheetFolderId);
 
     if (!hasTest && !hasMindMap && !hasFormulaSheet) {
-      setError("Please select at least one resource category to assign (Tests, Mind Maps, or Formula Sheets).");
+      setError("Please select at least one resource category to assign (Tests, Mind Maps, or Short Notes).");
       return;
     }
 
@@ -374,7 +374,7 @@ export default function AssignmentsManagement() {
             Resource Assignments
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Single central assignment portal: Grant Tests, Mind Maps, and Formula Sheets to batches or individual students.
+            Single central assignment portal: Grant Tests, Mind Maps, and Short Notes to batches or individual students.
           </p>
         </div>
 
@@ -437,7 +437,7 @@ export default function AssignmentsManagement() {
             <option value="all">All Categories</option>
             <option value="TEST">Tests &amp; Question Bank</option>
             <option value="MIND_MAP">Mind Maps</option>
-            <option value="FORMULA_SHEET">Formula Sheets</option>
+            <option value="FORMULA_SHEET">Short Notes</option>
           </select>
 
           {/* Target Type Filter */}
@@ -519,7 +519,7 @@ export default function AssignmentsManagement() {
                       ) : a.category === "FORMULA_SHEET" ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold text-[10px] bg-amber-50 text-amber-800 border border-amber-200">
                           <FileSpreadsheet className="w-3 h-3 text-amber-700" />
-                          Formula Sheet
+                          Short Note
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold text-[10px] bg-slate-100 text-slate-700 border border-slate-200">
@@ -899,7 +899,7 @@ export default function AssignmentsManagement() {
                   </div>
                 </div>
 
-                {/* CATEGORY C: FORMULA SHEETS */}
+                {/* CATEGORY C: SHORT NOTES */}
                 <div className="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 transition-all space-y-2">
                   <div className="flex items-center gap-2">
                     <div className="p-1.5 rounded-lg bg-amber-100 text-amber-800">
@@ -907,10 +907,10 @@ export default function AssignmentsManagement() {
                     </div>
                     <div>
                       <h4 className="text-xs font-bold text-slate-800">
-                        C. Formula Sheets
+                        C. Short Notes
                       </h4>
                       <p className="text-[10px] text-slate-500">
-                        Select a formula sheet folder (automatically syncs all current and future formula sheets)
+                        Select a short note folder (automatically syncs all current and future short notes)
                       </p>
                     </div>
                   </div>
@@ -1019,7 +1019,7 @@ export default function AssignmentsManagement() {
                     </p>
                   </div>
                   <p className="text-[11px] text-slate-500">
-                    Removing this assignment will revoke access for the target students. The original test, folder, mind map, or formula sheet will <strong>NOT</strong> be deleted.
+                    Removing this assignment will revoke access for the target students. The original test, folder, mind map, or short note will <strong>NOT</strong> be deleted.
                   </p>
                 </div>
 
