@@ -78,7 +78,7 @@ export default function Footer({ onOpenLogin }: FooterProps) {
               </li>
               <li>
                 <Link href="/mind-maps-formula-sheets" className="hover:text-[#E5CBA9] transition-colors">
-                  Mind Maps & Short Notes
+                  Mind Maps & Formula Sheets
                 </Link>
               </li>
               <li>

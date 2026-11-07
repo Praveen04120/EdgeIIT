@@ -210,7 +210,7 @@ async function runStudentEditSaveTests() {
 
       assert(!payErr, `Payment status update to ${testStatus} failed: ${payErr?.message}`);
 
-      const { data: payVerify } = await supabase
+      const { data: payVerify }: { data: { payment_status: string } | null } = await supabase
         .from("student_enrollments")
         .select("payment_status")
         .eq("id", activeAfter.id)

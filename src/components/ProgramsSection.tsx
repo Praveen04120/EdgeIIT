@@ -124,11 +124,9 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
       description:
         "Built for Class 11 students who want to start JEE prep the right way — with IITian guidance on study discipline, strong concept foundations, and regular exam-pattern practice.",
       features: [
-        "Structured Mock Test Series aligned to Class 11 syllabus",
-        "100+ hours with an IITian every month",
-        "Chapter-wise mind maps for Physics, Chemistry & Math",
-        "Dedicated IITian mentor sessions for strategy & planning",
-        "Detailed chapter-wise performance analytics",
+        "Dedicated IITian Mentorship / 100+ hours with an IITian every month",
+        "6 full-syllabus mock tests covering the Class 11 JEE syllabus",
+        "Chapter-wise Mind Maps for Every Chapter",
       ],
       tagColor: "border-blue-200 bg-blue-50/50 text-blue-700",
     },
@@ -141,11 +139,9 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
       description:
         "Designed for Class 12 students juggling board exams and JEE prep. IITian mentors help you prioritize intelligently and test your readiness across the full syllabus.",
       features: [
-        "Structured Mock Test Series covering the complete syllabus",
-        "100+ hours with an IITian every month",
-        "Chapter-wise mind maps for high-speed revision",
-        "Dedicated IITian mentor sessions for strategy & planning",
-        "Detailed chapter-wise performance analytics",
+        "Dedicated IITian Mentorship / 100+ hours with an IITian every month",
+        "6 full-syllabus mock tests covering the complete JEE syllabus",
+        "Chapter-wise Mind Maps for Every Chapter",
       ],
       tagColor: "border-score-royal-300 bg-score-royal-50 text-score-royal-700 ring-2 ring-score-royal-100",
       isPopular: true,
@@ -159,11 +155,9 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
       description:
         "Made for droppers who need to eliminate backlogs and sharpen accuracy. Your IITian mentor helps you build a realistic, structured plan to make this attempt count.",
       features: [
-        "Structured Mock Test Series with authentic exam rigor",
-        "100+ hours with an IITian every month",
-        "Complete chapter mind-map visual library",
-        "Strategic backlog prioritization with your IITian mentor",
-        "Detailed chapter-wise performance analytics",
+        "Dedicated IITian Mentorship / 100+ hours with an IITian every month",
+        "6 full-syllabus mock tests covering the complete JEE syllabus",
+        "Chapter-wise Mind Maps for Every Chapter",
       ],
       tagColor: "border-slate-200 bg-slate-50 text-slate-700",
     },
@@ -179,11 +173,9 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
       description:
         "Ideal for Class 11 medical aspirants building a strong NEET foundation. IITian mentors guide you on retention strategies and structured study habits from the very start.",
       features: [
-        "Structured Mock Test Series aligned to medical pattern",
-        "100+ hours with an IITian every month",
-        "Chapter-wise visual mind maps for Biology & Chemistry",
-        "Dedicated IITian mentor sessions for strategy & planning",
-        "Detailed chapter-wise performance analytics",
+        "Dedicated IITian Mentorship / 100+ hours with an IITian every month",
+        "6 full-syllabus mock tests covering the Class 11 NEET syllabus",
+        "Chapter-wise Mind Maps for Every Chapter",
       ],
       tagColor: "border-emerald-200 bg-emerald-50/50 text-emerald-700",
     },
@@ -196,11 +188,9 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
       description:
         "For Class 12 students who need to ace both board exams and NEET. Your IITian mentor ensures you cover high-yield topics and build the accuracy the exam demands.",
       features: [
-        "Structured Mock Test Series covering full NCERT syllabus",
-        "100+ hours with an IITian every month",
-        "Chapter-wise mind maps for high-yield biology & physics",
-        "Dedicated IITian mentor sessions for strategy & planning",
-        "Detailed chapter-wise performance analytics",
+        "Dedicated IITian Mentorship / 100+ hours with an IITian every month",
+        "6 full-syllabus mock tests covering the complete NEET syllabus",
+        "Chapter-wise Mind Maps for Every Chapter",
       ],
       tagColor: "border-teal-300 bg-teal-50 text-teal-800 ring-2 ring-teal-100",
       isPopular: true,
@@ -214,11 +204,9 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
       description:
         "For repeat medical aspirants who need to eliminate weak areas and practice NCERT-strict full-length tests with expert guidance on time allocation.",
       features: [
-        "Structured Mock Test Series with high-yield focus",
-        "100+ hours with an IITian every month",
-        "Speed revision visual mind maps for NCERT bio & chem",
-        "Dedicated IITian mentor sessions for strategy & planning",
-        "Detailed chapter-wise performance analytics",
+        "Dedicated IITian Mentorship / 100+ hours with an IITian every month",
+        "6 full-syllabus mock tests covering the complete NEET syllabus",
+        "Chapter-wise Mind Maps for Every Chapter",
       ],
       tagColor: "border-slate-200 bg-slate-50 text-slate-700",
     },

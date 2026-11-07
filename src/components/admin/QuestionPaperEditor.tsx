@@ -105,6 +105,24 @@ export default function QuestionPaperEditor({
   const [previewShowAnswers, setPreviewShowAnswers] = useState(true);
   const [zoomedImage, setZoomedImage] = useState<string | null>(null);
 
+  // Keyboard Navigation Input Refs
+  const questionInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const optionInputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const numericalInputRef = useRef<HTMLInputElement | null>(null);
+  const solutionInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const shouldFocusQuestionRef = useRef(false);
+
+  // Auto-focus question field when navigating to next question
+  useEffect(() => {
+    if (shouldFocusQuestionRef.current) {
+      shouldFocusQuestionRef.current = false;
+      const timer = setTimeout(() => {
+        questionInputRef.current?.focus();
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [currentSlotOrder]);
+
   // Subject Configurations
   const subjectList = React.useMemo(() => {
     if (!test) return ["Physics", "Chemistry", "Mathematics"];
@@ -372,9 +390,62 @@ export default function QuestionPaperEditor({
 
   // Save & Next
   const handleSaveAndNext = async () => {
+    if (savingSlot) return;
     const ok = await saveSlotToServer(currentSlotOrder, currentSlot, true);
     if (ok && currentSlotOrder < totalQuestions) {
+      shouldFocusQuestionRef.current = true;
       navigateToSlot(currentSlotOrder + 1);
+    }
+  };
+
+  // Step 1: Question field Enter navigation -> moves focus to Option A (or Numerical)
+  const handleQuestionKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      if (currentSlot.questionType === "NUMERICAL") {
+        numericalInputRef.current?.focus();
+      } else {
+        optionInputRefs.current[0]?.focus();
+      }
+    }
+  };
+
+  // Steps 2-5: Option fields Enter navigation -> moves focus to next Option or Detailed Solution
+  const handleOptionKeyDown = (
+    optIdx: number,
+    e: React.KeyboardEvent<HTMLInputElement>
+  ) => {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const nextIdx = optIdx + 1;
+      if (nextIdx < currentSlot.options.length) {
+        optionInputRefs.current[nextIdx]?.focus();
+      } else {
+        solutionInputRef.current?.focus();
+      }
+    }
+  };
+
+  // Numerical Answer field Enter navigation -> moves focus to Detailed Solution
+  const handleNumericalKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      solutionInputRef.current?.focus();
+    }
+  };
+
+  // Step 6: Detailed Solution Enter navigation -> triggers Save & Next
+  const handleSolutionKeyDown = async (
+    e: React.KeyboardEvent<HTMLTextAreaElement>
+  ) => {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      if (savingSlot) return;
+      await handleSaveAndNext();
     }
   };
 
@@ -889,9 +960,11 @@ export default function QuestionPaperEditor({
               </div>
 
               <textarea
+                ref={questionInputRef}
                 rows={3}
                 value={currentSlot.questionText}
                 onChange={(e) => updateCurrentSlot({ questionText: e.target.value })}
+                onKeyDown={handleQuestionKeyDown}
                 placeholder="Type question content here (e.g. In a photoelectric effect experiment, when light of wavelength λ is incident...)"
                 className="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#173F7A] focus:border-transparent leading-relaxed"
               />
@@ -1071,6 +1144,9 @@ export default function QuestionPaperEditor({
                         {/* Text / Image Input Controls */}
                         <div className="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                           <input
+                            ref={(el) => {
+                              optionInputRefs.current[optIdx] = el;
+                            }}
                             type="text"
                             value={opt.text}
                             onChange={(e) => {
@@ -1078,6 +1154,7 @@ export default function QuestionPaperEditor({
                               newOpts[optIdx] = { ...newOpts[optIdx], text: e.target.value };
                               updateCurrentSlot({ options: newOpts });
                             }}
+                            onKeyDown={(e) => handleOptionKeyDown(optIdx, e)}
                             placeholder={`Option ${opt.letter} text or formula...`}
                             className="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#173F7A]"
                           />
@@ -1182,6 +1259,7 @@ export default function QuestionPaperEditor({
                       Correct Numerical Value *
                     </label>
                     <input
+                      ref={numericalInputRef}
                       type="number"
                       step="any"
                       placeholder="e.g. 24 or 3.14"
@@ -1189,6 +1267,7 @@ export default function QuestionPaperEditor({
                       onChange={(e) =>
                         updateCurrentSlot({ correctNumericalValue: e.target.value })
                       }
+                      onKeyDown={handleNumericalKeyDown}
                       className="w-full px-4 py-2.5 rounded-xl border border-slate-300 font-mono text-base font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#173F7A]"
                     />
                   </div>
@@ -1228,9 +1307,11 @@ export default function QuestionPaperEditor({
               </div>
 
               <textarea
+                ref={solutionInputRef}
                 rows={3}
                 value={currentSlot.solutionText}
                 onChange={(e) => updateCurrentSlot({ solutionText: e.target.value })}
+                onKeyDown={handleSolutionKeyDown}
                 placeholder="Write detailed solution steps, derivation, key formula, and final reasoning..."
                 className="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#173F7A] leading-relaxed"
               />

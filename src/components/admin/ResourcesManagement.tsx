@@ -316,10 +316,10 @@ export default function ResourcesManagement() {
             Curriculum Content Repository
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Mind Maps & Short Notes
+            Mind Maps & Formula Sheets
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Organize high-yield revision mind maps and short notes linked directly to Google Drive.
+            Organize high-yield revision mind maps and formula cheat sheets linked directly to Google Drive.
           </p>
         </div>
 
@@ -433,7 +433,7 @@ export default function ResourcesManagement() {
               >
                 <option value="all">All Types</option>
                 <option value="MIND_MAP">Mind Maps</option>
-                <option value="FORMULA_SHEET">Short Notes</option>
+                <option value="FORMULA_SHEET">Formula Sheets</option>
               </select>
 
               <select
@@ -485,7 +485,7 @@ export default function ResourcesManagement() {
             <FileText className="w-10 h-10 mx-auto text-muted-foreground/50 mb-3" />
             <h3 className="text-base font-semibold text-foreground">No resources found</h3>
             <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-              Add your first revision Mind Map or Short Note with a Google Drive share link.
+              Add your first revision Mind Map or Formula Sheet with a Google Drive share link.
             </p>
           </div>
         ) : (
@@ -505,7 +505,7 @@ export default function ResourcesManagement() {
                       }`}
                     >
                       <Tag className="w-2.5 h-2.5" />
-                      {res.resource_type === "MIND_MAP" ? "Mind Map" : "Short Note"}
+                      {res.resource_type === "MIND_MAP" ? "Mind Map" : "Formula Sheet"}
                     </span>
 
                     <span
@@ -593,7 +593,7 @@ export default function ResourcesManagement() {
           <Folder className="w-10 h-10 mx-auto text-muted-foreground/50 mb-3" />
           <h3 className="text-base font-semibold text-foreground">No resource folders found</h3>
           <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-            Create folders like "JEE Class 11 Physics Mind Maps" or "NEET Chemistry Short Notes".
+            Create folders like "JEE Class 11 Physics Mind Maps" or "NEET Chemistry Formula Sheets".
           </p>
         </div>
       ) : (
@@ -709,7 +709,7 @@ export default function ResourcesManagement() {
                     className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                   >
                     <option value="MIND_MAP">Mind Map</option>
-                    <option value="FORMULA_SHEET">Short Note</option>
+                    <option value="FORMULA_SHEET">Formula Sheet</option>
                   </select>
                 </div>
 
@@ -825,7 +825,7 @@ export default function ResourcesManagement() {
               {editingFolder ? "Edit Folder" : "Create Resource Folder"}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Group mind maps and short notes for unified batch assignment.
+              Group mind maps and formula sheets for unified batch assignment.
             </p>
 
             <form onSubmit={handleCreateFolder} className="mt-4 space-y-3.5">

@@ -16,16 +16,16 @@ import Footer from "@/components/Footer";
 import { BOOKING_URL, SITE_URL } from "@/data/config";
 
 export const metadata: Metadata = {
-  title: "JEE & NEET Visual Mind Maps & Short Notes | EdgeIIT",
+  title: "JEE & NEET Visual Mind Maps & Formula Sheets | EdgeIIT",
   description:
-    "Accelerate your revision with EdgeIIT's chapter-wise visual mind maps and short notes. Designed for rapid spatial memory recall in Physics, Chemistry, Biology & Maths.",
+    "Accelerate your revision with EdgeIIT's chapter-wise visual mind maps and formula sheets. Designed for rapid spatial memory recall in Physics, Chemistry, Biology & Maths.",
   alternates: {
     canonical: `${SITE_URL}/mind-maps-formula-sheets`,
   },
   openGraph: {
-    title: "JEE & NEET Visual Mind Maps & Short Notes | EdgeIIT",
+    title: "JEE & NEET Visual Mind Maps & Formula Sheets | EdgeIIT",
     description:
-      "High-retention visual mind maps and chapter short notes curated by IITian mentors for rapid revision before exams.",
+      "High-retention visual mind maps and chapter formula sheets curated by IITian mentors for rapid revision before exams.",
     url: `${SITE_URL}/mind-maps-formula-sheets`,
     siteName: "EdgeIIT",
     locale: "en_IN",
@@ -35,15 +35,15 @@ export const metadata: Metadata = {
         url: `${SITE_URL}/images/visual-study-notes.jpg`,
         width: 1200,
         height: 630,
-        alt: "EdgeIIT Visual Mind Maps & Short Notes",
+        alt: "EdgeIIT Visual Mind Maps & Formula Sheets",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "JEE & NEET Visual Mind Maps & Short Notes | EdgeIIT",
+    title: "JEE & NEET Visual Mind Maps & Formula Sheets | EdgeIIT",
     description:
-      "High-retention visual mind maps and chapter short notes curated by IITian mentors for rapid revision.",
+      "High-retention visual mind maps and chapter formula sheets curated by IITian mentors for rapid revision.",
     images: [`${SITE_URL}/images/visual-study-notes.jpg`],
   },
 };
@@ -55,9 +55,9 @@ const pageSchema = {
       "@type": "WebPage",
       "@id": `${SITE_URL}/mind-maps-formula-sheets/#webpage`,
       url: `${SITE_URL}/mind-maps-formula-sheets`,
-      name: "Mind Maps & Short Notes | EdgeIIT",
+      name: "Mind Maps & Formula Sheets | EdgeIIT",
       description:
-        "High-retention visual mind maps and comprehensive short notes for JEE and NEET preparation on EdgeIIT.",
+        "High-retention visual mind maps and comprehensive formula sheets for JEE and NEET preparation on EdgeIIT.",
       isPartOf: { "@id": `${SITE_URL}/#website` },
       about: { "@id": `${SITE_URL}/#organization` },
       inLanguage: "en-IN",
@@ -74,7 +74,7 @@ const pageSchema = {
         {
           "@type": "ListItem",
           position: 2,
-          name: "Mind Maps & Short Notes",
+          name: "Mind Maps & Formula Sheets",
           item: `${SITE_URL}/mind-maps-formula-sheets`,
         },
       ],
@@ -92,10 +92,10 @@ const pageSchema = {
         },
         {
           "@type": "Question",
-          name: "Are short notes accessible on mobile and printable?",
+          name: "Are formula sheets accessible on mobile and printable?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Yes. All enrolled EdgeIIT students can access digital high-resolution mind maps and short notes inside the student portal, formatted for seamless reading on smartphones, tablets, or desktop screens.",
+            text: "Yes. All enrolled EdgeIIT students can access digital high-resolution mind maps and formula sheets inside the student portal, formatted for seamless reading on smartphones, tablets, or desktop screens.",
           },
         },
       ],
@@ -147,7 +147,7 @@ export default function MindMapsFormulaSheetsPage() {
 
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold font-display text-[#173F7A] tracking-tight leading-tight">
             Revise Entire Chapters in 15 Minutes with <br className="hidden sm:block" />
-            <span className="text-[#315C96]">Visual Mind Maps & Short Notes</span>
+            <span className="text-[#315C96]">Visual Mind Maps & Formula Sheets</span>
           </h1>
 
           <p className="text-base sm:text-lg text-[#202124] max-w-3xl mx-auto leading-relaxed">
@@ -202,7 +202,7 @@ export default function MindMapsFormulaSheetsPage() {
               <div className="w-10 h-10 rounded-xl bg-[#173F7A] text-[#E5CBA9] flex items-center justify-center font-bold">
                 <BookOpen className="w-5 h-5" />
               </div>
-              <h3 className="text-lg font-bold text-[#173F7A]">Physics Short Notes</h3>
+              <h3 className="text-lg font-bold text-[#173F7A]">Physics Formula Sheets</h3>
               <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
                 Derivations, sign conventions, dimensional constants, and high-frequency problem templates for Electrodynamics, Mechanics, and Modern Physics.
               </p>

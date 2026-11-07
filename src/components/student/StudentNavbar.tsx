@@ -39,7 +39,7 @@ export default function StudentNavbar({ student }: StudentNavbarProps) {
     { label: "Dashboard", href: "/student", icon: LayoutDashboard },
     { label: "CBT Tests", href: "/student/tests", icon: FileQuestion },
     { label: "Mind Maps", href: "/student/mind-maps", icon: BrainCircuit },
-    { label: "Short Notes", href: "/student/formula-sheets", icon: FileSpreadsheet },
+    { label: "Formula Sheets", href: "/student/formula-sheets", icon: FileSpreadsheet },
     { label: "Performance", href: "/student/analytics", icon: BarChart3 },
     { label: "IITian Counselling", href: "/student/counselling", icon: CalendarCheck },
   ];

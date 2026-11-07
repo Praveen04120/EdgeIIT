@@ -247,7 +247,7 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: `${resource.resource_type === "MIND_MAP" ? "Mind Map" : "Short Note"} "${resource.title}" deleted successfully.`,
+      message: `${resource.resource_type === "MIND_MAP" ? "Mind Map" : "Formula Sheet"} "${resource.title}" deleted successfully.`,
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to delete resource";

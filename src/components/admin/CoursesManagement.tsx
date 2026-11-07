@@ -552,7 +552,7 @@ export default function CoursesManagement() {
                         <Link
                           href="/AB/BC/CD/admin/resources"
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-[11px] font-bold transition-colors border border-indigo-200"
-                          title="Assign Mind Maps and Short Notes"
+                          title="Assign Mind Maps and Formula Sheets"
                         >
                           <Share2 className="w-3 h-3" />
                           <span>Resources</span>

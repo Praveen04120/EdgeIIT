@@ -37,7 +37,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Coupon Codes", href: `${ADMIN_BASE}/coupons`, icon: TicketPercent },
   { label: "Tests & Question Bank", href: `${ADMIN_BASE}/tests`, icon: FileQuestion },
   { label: "Mind Maps", href: `${ADMIN_BASE}/mind-maps`, icon: BrainCircuit },
-  { label: "Short Notes", href: `${ADMIN_BASE}/formula-sheets`, icon: FileSpreadsheet },
+  { label: "Formula Sheets", href: `${ADMIN_BASE}/formula-sheets`, icon: FileSpreadsheet },
   { label: "Resource Assignments", href: `${ADMIN_BASE}/resources`, icon: FolderTree },
   { label: "Counselling Links", href: `${ADMIN_BASE}/counselling`, icon: CalendarCheck },
   { label: "Settings", href: `${ADMIN_BASE}/settings`, icon: Settings },
