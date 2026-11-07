@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
+import { getAllCoursePricing, normalizeCourseCode } from "@/lib/coursePricing";
 
 const STANDARD_BATCHES_CONFIG = [
   { name: "JEE 11", courseCode: "JEE_11" },
@@ -108,12 +109,21 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Attach enrolled student count
-    const formatted = (batches || []).map((b) => ({
-      ...b,
-      enrolled_count:
-        b.student_enrollments?.filter((e: { status: string }) => e.status === "active").length || 0,
-    }));
+    const allPricing = await getAllCoursePricing(supabase);
+
+    // Attach enrolled student count and authentic selling pricing
+    const formatted = (batches || []).map((b) => {
+      const code = normalizeCourseCode((b as any).courses?.code || b.name);
+      const priceInfo = allPricing[code];
+      return {
+        ...b,
+        selling_price: priceInfo?.sellingPrice ?? 999,
+        actual_price: priceInfo?.actualPrice ?? 1499,
+        discounted_price: priceInfo?.discountedPrice ?? 999,
+        enrolled_count:
+          b.student_enrollments?.filter((e: { status: string }) => e.status === "active").length || 0,
+      };
+    });
 
     // Sort standard batches in exact required order, followed by custom batches
     formatted.sort((a, b) => {

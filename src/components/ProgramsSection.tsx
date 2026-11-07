@@ -120,6 +120,7 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
       name: "JEE — Class 11 Batch",
       audience: "For Class 11 Engineering Aspirants",
       badge: "Foundation & Rigor",
+      validity: "Valid till April 2027",
       description:
         "Built for Class 11 students who want to start JEE prep the right way — with IITian guidance on study discipline, strong concept foundations, and regular exam-pattern practice.",
       features: [
@@ -136,6 +137,7 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
       name: "JEE — Class 12 Batch",
       audience: "For Class 12 Board & JEE Aspirants",
       badge: "Boards & JEE Synergy",
+      validity: "Valid till April 2027",
       description:
         "Designed for Class 12 students juggling board exams and JEE prep. IITian mentors help you prioritize intelligently and test your readiness across the full syllabus.",
       features: [
@@ -153,6 +155,7 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
       name: "JEE — Dropper Batch",
       audience: "For Dedicated Repeat Aspirants",
       badge: "Focused Revision",
+      validity: "Valid till April 2027",
       description:
         "Made for droppers who need to eliminate backlogs and sharpen accuracy. Your IITian mentor helps you build a realistic, structured plan to make this attempt count.",
       features: [
@@ -172,6 +175,7 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
       name: "NEET — Class 11 Batch",
       audience: "For Class 11 Medical Aspirants",
       badge: "Concept Retention",
+      validity: "Valid till May 2027",
       description:
         "Ideal for Class 11 medical aspirants building a strong NEET foundation. IITian mentors guide you on retention strategies and structured study habits from the very start.",
       features: [
@@ -188,6 +192,7 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
       name: "NEET — Class 12 Batch",
       audience: "For Class 12 Board & NEET Aspirants",
       badge: "Comprehensive Coverage",
+      validity: "Valid till May 2027",
       description:
         "For Class 12 students who need to ace both board exams and NEET. Your IITian mentor ensures you cover high-yield topics and build the accuracy the exam demands.",
       features: [
@@ -205,6 +210,7 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
       name: "NEET — Dropper Batch",
       audience: "For Focused Repeat Aspirants",
       badge: "Targeted Mastery",
+      validity: "Valid till May 2027",
       description:
         "For repeat medical aspirants who need to eliminate weak areas and practice NCERT-strict full-length tests with expert guidance on time allocation.",
       features: [
@@ -295,8 +301,8 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
                   >
                     {prog.badge}
                   </span>
-                  <span className="text-[11px] font-semibold text-[#202124]/70">
-                    Full Program
+                  <span className="text-[11px] font-semibold text-[#202124]/80 whitespace-nowrap">
+                    {prog.validity}
                   </span>
                 </div>
 

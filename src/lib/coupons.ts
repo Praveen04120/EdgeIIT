@@ -1,6 +1,11 @@
 import { getSupabaseServerClient } from "./supabaseServer";
 import { COURSE_PRICE_INR, resolveCourseCatalogItem, CourseCatalogItem } from "./razorpay";
-import { getCoursePricingForProgram, calculateStackedPricing } from "./coursePricing";
+import {
+  getCoursePricingForProgram,
+  calculateStackedPricing,
+  getAllCoursePricing,
+  normalizeCourseCode,
+} from "./coursePricing";
 import { SupabaseClient } from "@supabase/supabase-js";
 import crypto from "crypto";
 import { NextRequest } from "next/server";
@@ -641,6 +646,24 @@ export async function validateCoupon(
     };
   }
 
+  // 7. Verify that the fixed coupon discount is strictly less than the current selling price
+  // Per Module 1.6: The discount must be strictly lower than the current selling price.
+  // Zero or negative payable amounts are strictly forbidden under this rule.
+  if (coupon.discount_amount >= coursePricing.sellingPrice) {
+    return {
+      valid: false,
+      error: "Coupon discount is not lower than the current course price.",
+      originalPrice: coursePricing.actualPrice,
+      discountedPrice: coursePricing.discountedPrice,
+      courseDiscount: coursePricing.courseDiscount,
+      discountAmount: 0,
+      discountPercentage: 0,
+      finalPrice: coursePricing.sellingPrice,
+      totalDiscount: coursePricing.courseDiscount,
+      hasCourseDiscount: coursePricing.hasDiscount,
+    };
+  }
+
   // Calculate pricing breakdown with stacking
   const stacked = calculateStackedPricing(
     coursePricing.actualPrice,
@@ -693,7 +716,7 @@ export async function recordCouponRedemption(params: {
   const batchId = params.batchId || "00000000-0000-0000-0000-000000000000";
   const orderId = params.razorpayOrderId || params.orderId || "";
   const paymentId = params.razorpayPaymentId || params.paymentId || "";
-  const originalAmount = typeof params.originalAmountPaise === "number" ? Math.round(params.originalAmountPaise / 100) : (params.originalAmount ?? 750);
+  const originalAmount = typeof params.originalAmountPaise === "number" ? Math.round(params.originalAmountPaise / 100) : (params.originalAmount ?? ((params.finalAmount ?? 0) + (params.discountAmount ?? 0)));
   const discountAmount = typeof params.discountAmountPaise === "number" ? Math.round(params.discountAmountPaise / 100) : (params.discountAmount ?? 0);
   const finalAmount = typeof params.finalAmountPaise === "number" ? Math.round(params.finalAmountPaise / 100) : (params.finalAmount ?? (originalAmount - discountAmount));
   const studentId = params.studentId || null;
@@ -883,24 +906,48 @@ export async function getAdminCoupons(
     totalRedemptions: number;
     totalDiscountGiven: number;
   };
-  batches: { id: string; name: string }[];
+  batches: {
+    id: string;
+    name: string;
+    selling_price: number;
+    actual_price: number;
+    discounted_price: number;
+  }[];
 }> {
   const supabase = getSupabaseServerClient();
   if (!supabase) {
     throw new Error("Supabase database client is not configured.");
   }
 
-  // 1. Fetch batches from Supabase
-  let batchesList: { id: string; name: string }[] = [];
+  // 1. Fetch batches and authentic dynamic course pricing from Supabase
+  const allPricing = await getAllCoursePricing(supabase);
+  let batchesList: {
+    id: string;
+    name: string;
+    selling_price: number;
+    actual_price: number;
+    discounted_price: number;
+  }[] = [];
+
   try {
     const { data: bData, error: bErr } = await supabase
       .from("batches")
-      .select("id, name")
+      .select("id, name, course_id, courses(id, code, name, exam_category)")
       .eq("is_active", true)
       .order("name", { ascending: true });
 
     if (!bErr && bData && bData.length > 0) {
-      batchesList = bData;
+      batchesList = bData.map((b: any) => {
+        const code = normalizeCourseCode(b.courses?.code || b.name);
+        const priceInfo = allPricing[code];
+        return {
+          id: b.id,
+          name: b.name,
+          selling_price: priceInfo?.sellingPrice ?? 999,
+          actual_price: priceInfo?.actualPrice ?? 1499,
+          discounted_price: priceInfo?.discountedPrice ?? 999,
+        };
+      });
     }
   } catch (err) {
     console.warn("[Admin Batches Fetch Warning]:", err);
@@ -911,6 +958,7 @@ export async function getAdminCoupons(
 
   const now = new Date();
   const batchMap = new Map(batchesList.map((b) => [b.id, b.name]));
+  const batchPriceMap = new Map(batchesList.map((b) => [b.id, b.selling_price]));
 
   // Aggregate stats
   let totalCoupons = rawCoupons.length;
@@ -938,7 +986,13 @@ export async function getAdminCoupons(
     totalRedemptions += c.successful_redemptions || 0;
     totalDiscountGiven += (c.discount_amount || 0) * (c.successful_redemptions || 0);
 
-    const calc = calculateDiscount(COURSE_PRICE_INR, c.discount_amount);
+    // Calculate percentage against minimum selling price of eligible batches
+    const applicablePrices = (c.applicable_batch_ids || [])
+      .map((id) => batchPriceMap.get(id))
+      .filter((p): p is number => typeof p === "number" && p > 0);
+    const refBatchPrice = applicablePrices.length > 0 ? Math.min(...applicablePrices) : 999;
+    const discountPercentage = Math.round(((c.discount_amount / refBatchPrice) * 100) * 100) / 100;
+
     const applicableBatches = (c.applicable_batch_ids || []).map((id) => ({
       id,
       name: batchMap.get(id) || "Batch (" + id.substring(0, 6) + "…)",
@@ -948,7 +1002,7 @@ export async function getAdminCoupons(
       ...c,
       applicableBatches,
       statusLabel,
-      discountPercentage: calc.discountPercentage,
+      discountPercentage,
     };
     delete sanitized.referral_password_hash;
     return sanitized;
@@ -986,6 +1040,68 @@ export async function getAdminCoupons(
 }
 
 /**
+ * Helper to fetch and calculate the minimum actual current selling price
+ * across a list of selected batch IDs directly from the database.
+ */
+export async function getMinBatchSellingPrice(
+  batchIds: string[],
+  supabaseClient?: SupabaseClient
+): Promise<{ minPrice: number | null; error?: string; prices: Record<string, number> }> {
+  if (!batchIds || !Array.isArray(batchIds) || batchIds.length === 0) {
+    return { minPrice: null, error: "Please select at least one applicable batch.", prices: {} };
+  }
+
+  const supabase = supabaseClient || getSupabaseServerClient();
+  if (!supabase) {
+    return { minPrice: null, error: "Database client is not configured.", prices: {} };
+  }
+
+  const allPricing = await getAllCoursePricing(supabase);
+  const { data: batchesData, error: bErr } = await supabase
+    .from("batches")
+    .select("id, name, course_id, courses(id, code, name, exam_category)")
+    .in("id", batchIds);
+
+  if (bErr) {
+    return { minPrice: null, error: "Failed to query batches from database: " + bErr.message, prices: {} };
+  }
+
+  const prices: Record<string, number> = {};
+  const priceList: number[] = [];
+
+  if (batchesData && batchesData.length > 0) {
+    for (const b of batchesData as any[]) {
+      const code = normalizeCourseCode(b.courses?.code || b.name);
+      const priceInfo = allPricing[code];
+      const sellingPrice = priceInfo?.sellingPrice ?? 999;
+      prices[b.id] = sellingPrice;
+      priceList.push(sellingPrice);
+    }
+  }
+
+  // Also check if any batchId was not found in database batches (e.g. standard batch UUID fallback)
+  for (const batchId of batchIds) {
+    if (!prices[batchId]) {
+      const stdName = Object.keys(STANDARD_BATCH_MAP).find((k) => STANDARD_BATCH_MAP[k] === batchId);
+      if (stdName) {
+        const code = normalizeCourseCode(stdName);
+        const priceInfo = allPricing[code];
+        const sellingPrice = priceInfo?.sellingPrice ?? 999;
+        prices[batchId] = sellingPrice;
+        priceList.push(sellingPrice);
+      }
+    }
+  }
+
+  if (priceList.length === 0) {
+    return { minPrice: null, error: "Unable to resolve pricing for selected batches.", prices: {} };
+  }
+
+  const minPrice = Math.min(...priceList);
+  return { minPrice, prices };
+}
+
+/**
  * Admin: Create a new coupon in Supabase
  */
 export async function createCoupon(params: {
@@ -1019,14 +1135,6 @@ export async function createCoupon(params: {
     return { success: false, error: "Discount amount must be greater than ₹0." };
   }
 
-  const MAX_COUPON_DISCOUNT_INR = 50000;
-  if (discountAmount > MAX_COUPON_DISCOUNT_INR) {
-    return {
-      success: false,
-      error: `Discount amount (₹${discountAmount}) cannot exceed maximum allowed discount of ₹${MAX_COUPON_DISCOUNT_INR}.`,
-    };
-  }
-
   if (
     !params.applicable_batch_ids ||
     !Array.isArray(params.applicable_batch_ids) ||
@@ -1046,6 +1154,24 @@ export async function createCoupon(params: {
   const supabase = getSupabaseServerClient();
   if (!supabase) {
     return { success: false, error: "Supabase database client is not configured." };
+  }
+
+  // Dynamic Batch Pricing Validation:
+  // Validate that discount amount does not exceed the minimum current price of selected batches
+  const { minPrice, error: priceErr } = await getMinBatchSellingPrice(
+    params.applicable_batch_ids,
+    supabase
+  );
+
+  if (priceErr || minPrice === null) {
+    return { success: false, error: priceErr || "Unable to determine minimum price for selected batches." };
+  }
+
+  if (discountAmount > minPrice) {
+    return {
+      success: false,
+      error: `The coupon discount cannot exceed the minimum current price of the selected batches (₹${minPrice}).`,
+    };
   }
 
   const mode = await getStorageMode(supabase);
@@ -1191,11 +1317,15 @@ export async function updateCoupon(
     if (isNaN(discountAmount) || discountAmount <= 0) {
       return { success: false, error: "Discount amount must be greater than ₹0." };
     }
-    const MAX_COUPON_DISCOUNT_INR = 50000;
-    if (discountAmount > MAX_COUPON_DISCOUNT_INR) {
+  }
+
+  const targetBatchIds = params.applicable_batch_ids || existingCoupon.applicable_batch_ids;
+  if (params.discount_amount !== undefined || params.applicable_batch_ids !== undefined) {
+    const { minPrice } = await getMinBatchSellingPrice(targetBatchIds, supabase);
+    if (minPrice !== null && discountAmount > minPrice) {
       return {
         success: false,
-        error: `Discount amount (₹${discountAmount}) cannot exceed maximum allowed discount of ₹${MAX_COUPON_DISCOUNT_INR}.`,
+        error: `The coupon discount cannot exceed the minimum current price of the selected batches (₹${minPrice}).`,
       };
     }
   }

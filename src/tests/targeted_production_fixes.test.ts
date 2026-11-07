@@ -168,9 +168,6 @@ async function runTargetedProductionFixesTests() {
       id: testPaidStudent.id,
       student_id: testPaidStudent.student_id,
       full_name: testPaidStudent.full_name,
-      email: testPaidStudent.email,
-      phone: testPaidStudent.phone,
-      is_active: true,
     });
 
     const paidCounsellingReq = new NextRequest("http://localhost:3000/api/student/counselling", {

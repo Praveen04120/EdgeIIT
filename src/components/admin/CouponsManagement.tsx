@@ -39,7 +39,11 @@ export interface BatchItem {
   courses?: {
     name: string;
     exam_category: string;
+    code?: string;
   };
+  selling_price?: number;
+  actual_price?: number;
+  discounted_price?: number;
 }
 
 export interface CouponItem {
@@ -80,8 +84,6 @@ export interface RedemptionItem {
   redeemed_at: string;
   created_at: string;
 }
-
-const STANDARD_COURSE_PRICE = 750;
 
 export default function CouponsManagement() {
   const [coupons, setCoupons] = useState<CouponItem[]>([]);
@@ -184,6 +186,32 @@ export default function CouponsManagement() {
     batches.forEach((b) => map.set(b.id, b.name));
     return map;
   }, [batches]);
+
+  // Helper map for batch id -> authentic dynamic selling price
+  const batchPriceMap = useMemo(() => {
+    const map = new Map<string, number>();
+    batches.forEach((b) => {
+      if (typeof b.selling_price === "number") {
+        map.set(b.id, b.selling_price);
+      }
+    });
+    return map;
+  }, [batches]);
+
+  // Selected batch selling prices from authentic database
+  const selectedBatchPrices = useMemo(() => {
+    return formBatches
+      .map((id) => batchPriceMap.get(id))
+      .filter((p): p is number => typeof p === "number" && !isNaN(p));
+  }, [formBatches, batchPriceMap]);
+
+  // Minimum selected batch price determines the maximum allowed coupon discount at creation
+  const minBatchPrice = useMemo(() => {
+    if (selectedBatchPrices.length === 0) return null;
+    return Math.min(...selectedBatchPrices);
+  }, [selectedBatchPrices]);
+
+  const maxAllowedDiscount = minBatchPrice;
 
   // Summary Metrics
   const metrics = useMemo(() => {
@@ -406,14 +434,20 @@ export default function CouponsManagement() {
       return;
     }
 
-    if (formDiscount > STANDARD_COURSE_PRICE) {
-      setError(`Discount amount (₹${formDiscount}) cannot exceed the course price of ₹${STANDARD_COURSE_PRICE}.`);
+    if (formBatches.length === 0) {
+      setError("Please select at least one applicable batch.");
       setIsSubmitting(false);
       return;
     }
 
-    if (formBatches.length === 0) {
-      setError("Please select at least one applicable batch.");
+    if (minBatchPrice === null) {
+      setError("Unable to resolve batch pricing. Please ensure eligible batches are selected.");
+      setIsSubmitting(false);
+      return;
+    }
+
+    if (formDiscount > minBatchPrice) {
+      setError(`The coupon discount cannot exceed the minimum current price of the selected batches (₹${minBatchPrice}).`);
       setIsSubmitting(false);
       return;
     }
@@ -560,13 +594,14 @@ export default function CouponsManagement() {
 
   // Real-time calculation helpers for form
   const calcDiscountPercent = useMemo(() => {
-    if (!formDiscount || formDiscount <= 0) return 0;
-    return Number(((formDiscount / STANDARD_COURSE_PRICE) * 100).toFixed(2));
-  }, [formDiscount]);
+    if (!formDiscount || formDiscount <= 0 || !minBatchPrice) return 0;
+    return Number(((formDiscount / minBatchPrice) * 100).toFixed(2));
+  }, [formDiscount, minBatchPrice]);
 
   const calcFinalPayable = useMemo(() => {
-    return Math.max(0, STANDARD_COURSE_PRICE - (formDiscount || 0));
-  }, [formDiscount]);
+    if (!minBatchPrice) return 0;
+    return Math.max(0, minBatchPrice - (formDiscount || 0));
+  }, [formDiscount, minBatchPrice]);
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
@@ -791,7 +826,10 @@ export default function CouponsManagement() {
                   const now = new Date();
                   const isExpired = coupon.expires_at ? new Date(coupon.expires_at) < now : false;
                   const isFuture = coupon.starts_at ? new Date(coupon.starts_at) > now : false;
-                  const percent = ((coupon.discount_amount / STANDARD_COURSE_PRICE) * 100).toFixed(1);
+                  const couponBatchPrices = (coupon.applicable_batch_ids || [])
+                    .map((id) => batchPriceMap.get(id))
+                    .filter((p): p is number => typeof p === "number" && p > 0);
+                  const couponMinPrice = couponBatchPrices.length > 0 ? Math.min(...couponBatchPrices) : null;
                   const isAllBatches =
                     coupon.applicable_batch_ids.length === batches.length ||
                     coupon.applicable_batch_ids.length >= 6;
@@ -833,11 +871,13 @@ export default function CouponsManagement() {
                             -₹{coupon.discount_amount}
                           </span>
                           <span className="text-[10px] font-semibold text-muted-foreground">
-                            ({percent}% off)
+                            Fixed Rupee
                           </span>
                         </div>
                         <div className="text-[10px] text-muted-foreground">
-                          Payable: ₹{Math.max(0, STANDARD_COURSE_PRICE - coupon.discount_amount)}
+                          {couponMinPrice
+                            ? `From ₹${Math.max(0, couponMinPrice - coupon.discount_amount)} payable`
+                            : "Fixed Discount"}
                         </div>
                       </td>
 
@@ -1065,10 +1105,10 @@ export default function CouponsManagement() {
                     <input
                       type="number"
                       min={1}
-                      max={STANDARD_COURSE_PRICE}
+                      max={maxAllowedDiscount ?? undefined}
                       value={formDiscount || ""}
                       onChange={(e) => setFormDiscount(Number(e.target.value))}
-                      placeholder="500"
+                      placeholder={minBatchPrice ? `e.g. ${Math.min(500, minBatchPrice)}` : "500"}
                       required
                       className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-muted/30 border border-border/60 text-foreground font-bold focus:outline-none focus:ring-1 focus:ring-primary"
                     />
@@ -1077,31 +1117,58 @@ export default function CouponsManagement() {
               </div>
 
               {/* Price Calculation Preview Card */}
-              <div className="p-3.5 rounded-2xl bg-gradient-to-r from-muted/50 to-muted/20 border border-border/60 space-y-2">
+              <div className="p-3.5 rounded-2xl bg-gradient-to-r from-muted/50 to-muted/20 border border-border/60 space-y-2.5">
                 <div className="flex items-center justify-between font-semibold text-muted-foreground">
                   <span>Price Breakdown Preview</span>
                   <span className="text-[10px] uppercase tracking-wider text-primary font-bold">
-                    Automatic Formula
+                    Dynamic Batch Pricing
                   </span>
                 </div>
-                <div className="grid grid-cols-4 gap-2 text-center text-xs">
-                  <div className="p-2 rounded-xl bg-card border border-border/40">
-                    <div className="text-[10px] text-muted-foreground">Course Price</div>
-                    <div className="font-bold text-foreground">₹{STANDARD_COURSE_PRICE}</div>
+
+                {isLoading && batches.length === 0 ? (
+                  <div className="p-4 text-center text-muted-foreground text-xs flex items-center justify-center gap-2">
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    <span>Loading current batch pricing...</span>
                   </div>
-                  <div className="p-2 rounded-xl bg-card border border-border/40">
-                    <div className="text-[10px] text-muted-foreground">Discount (Rupees)</div>
-                    <div className="font-bold text-emerald-600">-₹{formDiscount || 0}</div>
+                ) : formBatches.length === 0 ? (
+                  <div className="p-3 text-center text-amber-700 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 rounded-xl text-xs">
+                    Please select at least one applicable batch to calculate allowed discount and pricing.
                   </div>
-                  <div className="p-2 rounded-xl bg-card border border-border/40">
-                    <div className="text-[10px] text-muted-foreground">Auto % Off</div>
-                    <div className="font-bold text-indigo-600">{calcDiscountPercent}%</div>
+                ) : minBatchPrice === null ? (
+                  <div className="p-3 text-center text-destructive bg-destructive/10 border border-destructive/20 rounded-xl text-xs">
+                    Unable to load batch pricing. Please check database connection or refresh.
                   </div>
-                  <div className="p-2 rounded-xl bg-primary/10 border border-primary/20">
-                    <div className="text-[10px] text-primary font-bold">Student Pays</div>
-                    <div className="font-extrabold text-primary text-sm">₹{calcFinalPayable}</div>
-                  </div>
-                </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+                      <div className="p-2 rounded-xl bg-card border border-border/40">
+                        <div className="text-[10px] text-muted-foreground">Minimum Batch Price</div>
+                        <div className="font-bold text-foreground">₹{minBatchPrice.toLocaleString("en-IN")}</div>
+                      </div>
+                      <div className="p-2 rounded-xl bg-card border border-border/40">
+                        <div className="text-[10px] text-muted-foreground">Max Allowed Discount</div>
+                        <div className="font-bold text-emerald-600">₹{maxAllowedDiscount?.toLocaleString("en-IN")}</div>
+                      </div>
+                      <div className="p-2 rounded-xl bg-card border border-border/40">
+                        <div className="text-[10px] text-muted-foreground">Coupon Discount</div>
+                        <div className="font-bold text-emerald-600">-₹{(formDiscount || 0).toLocaleString("en-IN")}</div>
+                      </div>
+                      <div className="p-2 rounded-xl bg-primary/10 border border-primary/20">
+                        <div className="text-[10px] text-primary font-bold">Student Pays (Min)</div>
+                        <div className="font-extrabold text-primary text-sm">₹{calcFinalPayable.toLocaleString("en-IN")}</div>
+                      </div>
+                    </div>
+
+                    {formDiscount > minBatchPrice && (
+                      <div className="p-2 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-[11px] font-semibold flex items-center gap-1.5">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          The coupon discount cannot exceed the minimum current price of the selected batches (₹{minBatchPrice}).
+                        </span>
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
 
               {/* 3. Applicable Batches Selection */}
@@ -1137,14 +1204,23 @@ export default function CouponsManagement() {
                         type="button"
                         key={b.id}
                         onClick={() => toggleBatchSelection(b.id)}
-                        className={`p-2.5 rounded-xl border text-left transition-all flex items-center justify-between ${
+                        className={`p-2.5 rounded-xl border text-left transition-all flex items-center justify-between gap-1.5 ${
                           isSelected
                             ? "bg-[#173F7A]/10 border-[#173F7A] text-[#173F7A] font-bold"
                             : "bg-muted/20 border-border/60 text-muted-foreground hover:bg-muted/40 font-medium"
                         }`}
                       >
-                        <span className="truncate">{b.name}</span>
-                        {isSelected && <Check className="w-3.5 h-3.5 shrink-0" />}
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-xs">{b.name}</div>
+                          {typeof b.selling_price === "number" ? (
+                            <div className="text-[10px] text-muted-foreground font-mono">
+                              ₹{b.selling_price.toLocaleString("en-IN")}
+                            </div>
+                          ) : (
+                            <div className="text-[10px] text-muted-foreground">Price loading...</div>
+                          )}
+                        </div>
+                        {isSelected && <Check className="w-3.5 h-3.5 shrink-0 text-[#173F7A]" />}
                       </button>
                     );
                   })}
@@ -1579,7 +1655,7 @@ export default function CouponsManagement() {
                     ₹{viewingCoupon.discount_amount}
                   </div>
                   <div className="text-[10px] text-muted-foreground">
-                    ({((viewingCoupon.discount_amount / STANDARD_COURSE_PRICE) * 100).toFixed(1)}% off)
+                    Fixed Rupee Off
                   </div>
                 </div>
 
