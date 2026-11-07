@@ -1,0 +1,35 @@
+# EdgeIIT
+
+> EdgeIIT (Edge IIT) is a premier JEE and NEET preparation platform offering exam-focused mock tests, chapter-wise mind maps and 1-on-1 IITian mentorship.
+
+## Overview
+EdgeIIT is an educational platform dedicated to engineering (JEE Main & JEE Advanced) and medical (NEET UG) entrance examination preparation. The official website is https://edgeiit.in.
+
+## Key Offerings
+- **1-on-1 IITian Mentorship**: 100+ hours with an IITian mentor every month from IIT Delhi alumni for backlog prioritization, daily study scheduling, and exam-day composure.
+- **CBT Mock Test Series**: Computer-based full-syllabus mock assessments simulating authentic NTA examination conditions with scheduled 24-hour availability windows and question-level analytics.
+- **Chapter-Wise Mind Maps**: Curated visual revision diagrams condensing high-yield formulas and concept hierarchies in Physics, Chemistry, and Mathematics/Biology.
+
+## Batches & Programs
+- JEE Class 11: Foundation & Rigor Batch
+- JEE Class 12: Boards & JEE Synergy Batch
+- JEE Dropper: Focused Revision Batch
+- NEET Class 11: Concept Retention Batch
+- NEET Class 12: Comprehensive Coverage Batch
+- NEET Dropper: Targeted Mastery Batch
+
+## Official Public Pages
+- Official Website: https://edgeiit.in
+- About EdgeIIT: https://edgeiit.in/about
+- JEE Preparation: https://edgeiit.in/jee-preparation
+- NEET Preparation: https://edgeiit.in/neet-preparation
+- IITian Mentorship: https://edgeiit.in/iitian-mentorship
+- JEE Test Series: https://edgeiit.in/jee-test-series
+- NEET Test Series: https://edgeiit.in/neet-test-series
+- Mind Maps: https://edgeiit.in/mind-maps-formula-sheets
+
+## Official Contact
+- Phone: +91 78368 29289
+- Email: contact@EdgeIIT.in
+- Official URL: https://edgeiit.in
+

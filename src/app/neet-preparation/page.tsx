@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "NEET Preparation & Mock Test Series | EdgeIIT",
     description:
-      "Structured NEET UG preparation featuring authentic exam-pattern mock tests, NCERT-focused mind maps, and personalized study mentorship for ₹750/month.",
+      "Structured NEET UG preparation featuring authentic exam-pattern mock tests, NCERT-focused mind maps, and personalized study mentorship for ₹999/month.",
     url: `${SITE_URL}/neet-preparation`,
     siteName: "EdgeIIT",
     locale: "en_IN",
@@ -95,7 +95,7 @@ const pageSchema = {
           name: "Which batches are offered for NEET aspirants?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "EdgeIIT offers three specialized NEET batches: Class 11 Concept Retention Batch, Class 12 Comprehensive Coverage Batch, and Dropper Targeted Mastery Batch, each priced at ₹750/month.",
+            text: "EdgeIIT offers three specialized NEET batches: Class 11 Concept Retention Batch, Class 12 Comprehensive Coverage Batch, and Dropper Targeted Mastery Batch, each priced at ₹999/month.",
           },
         },
         {
@@ -170,7 +170,7 @@ export default function NeetPreparationPage() {
               href="/#programs"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-sm shadow-md transition-all"
             >
-              <span>Explore NEET Batches (₹750/mo)</span>
+              <span>Explore NEET Batches (₹999/mo)</span>
               <ArrowRight className="w-4 h-4 text-[#E5CBA9]" />
             </Link>
             <a
@@ -261,7 +261,7 @@ export default function NeetPreparationPage() {
               NEET Batches on EdgeIIT
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
-              Enroll today for ₹750/month and get instant access to mock tests, visual mind maps, and mentor support.
+              Enroll today for ₹999/month and get instant access to mock tests, visual mind maps, and mentor support.
             </p>
           </div>
 
@@ -278,7 +278,7 @@ export default function NeetPreparationPage() {
                   Ideal for medical aspirants who want to build early NCERT mastery in Plant & Animal Kingdom, Cell Biology, and Kinematics.
                 </p>
                 <div className="text-2xl font-black text-[#173F7A] pt-2">
-                  ₹750 <span className="text-xs font-normal text-slate-500">/ month</span>
+                  ₹999 <span className="text-xs font-normal text-slate-500">/ month</span>
                 </div>
               </div>
               <Link
@@ -304,7 +304,7 @@ export default function NeetPreparationPage() {
                   Comprehensive preparation balancing CBSE board examinations with high-frequency NEET mock practice and genetics mastery.
                 </p>
                 <div className="text-2xl font-black text-[#173F7A] pt-2">
-                  ₹750 <span className="text-xs font-normal text-slate-500">/ month</span>
+                  ₹999 <span className="text-xs font-normal text-slate-500">/ month</span>
                 </div>
               </div>
               <Link
@@ -327,7 +327,7 @@ export default function NeetPreparationPage() {
                   Targeted backlog recovery, high-density full-syllabus testing, and personalized mentor sessions to secure your dream medical seat.
                 </p>
                 <div className="text-2xl font-black text-[#173F7A] pt-2">
-                  ₹750 <span className="text-xs font-normal text-slate-500">/ month</span>
+                  ₹999 <span className="text-xs font-normal text-slate-500">/ month</span>
                 </div>
               </div>
               <Link

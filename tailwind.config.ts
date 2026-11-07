@@ -75,8 +75,8 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ["Outfit", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
-        display: ['"Plus Jakarta Sans"', "Outfit", "system-ui", "sans-serif"],
+        sans: ["var(--font-outfit)", "Outfit", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
+        display: ["var(--font-plus-jakarta)", '"Plus Jakarta Sans"', "Outfit", "system-ui", "sans-serif"],
       },
       boxShadow: {
         soft: "0 4px 20px -2px rgba(23, 63, 122, 0.06), 0 2px 6px -1px rgba(23, 63, 122, 0.04)",

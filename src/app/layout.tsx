@@ -1,6 +1,21 @@
 import type { Metadata, Viewport } from "next";
+import { Outfit, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { CONTACT_EMAIL, CONTACT_PHONE, SITE_URL } from "@/data/config";
+
+const outfit = Outfit({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700", "800"],
+  variable: "--font-outfit",
+  display: "swap",
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-plus-jakarta",
+  display: "swap",
+});
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -11,20 +26,21 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "EdgeIIT (Edge IIT) | JEE & NEET Exam Preparation & IITian Mentorship",
+    default: "EdgeIIT | JEE & NEET Preparation with IITian Mentorship",
     template: "%s | EdgeIIT",
   },
   description:
-    "Official website of EdgeIIT (Edge IIT). Dedicated JEE and NEET preparation platform offering 1-on-1 IITian mentorship from IIT Delhi alumni, full-syllabus mock test series, and chapter-wise visual mind maps.",
+    "Explore EdgeIIT for JEE and NEET preparation with full-syllabus mock tests, chapter-wise mind maps and guidance from IITian mentors.",
   keywords: [
     "EdgeIIT",
     "Edge IIT",
-    "EdgeIIT.in",
-    "Edge IIT official website",
+    "EdgeIIT India",
+    "Edge IIT India",
+    "EdgeIIT JEE",
+    "EdgeIIT NEET",
+    "EdgeIIT official website",
     "What is EdgeIIT",
-    "EdgeIIT JEE preparation",
-    "EdgeIIT NEET preparation",
-    "EdgeIIT IITian mentorship",
+    "EdgeIIT mentorship",
     "JEE Preparation",
     "NEET Preparation",
     "IIT JEE Mock Tests",
@@ -43,9 +59,9 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   openGraph: {
-    title: "EdgeIIT (Edge IIT) | JEE & NEET Exam Preparation & IITian Mentorship",
+    title: "EdgeIIT | JEE & NEET Preparation with IITian Mentorship",
     description:
-      "Prepare for JEE and NEET with EdgeIIT (Edge IIT). Structured full-syllabus mock tests, chapter-wise visual mind maps, and 100+ hours with an IITian mentor every month.",
+      "Explore EdgeIIT for JEE and NEET preparation with full-syllabus mock tests, chapter-wise mind maps and guidance from IITian mentors.",
     url: SITE_URL,
     siteName: "EdgeIIT",
     locale: "en_IN",
@@ -55,15 +71,15 @@ export const metadata: Metadata = {
         url: "/images/hero-student.jpg",
         width: 1200,
         height: 630,
-        alt: "EdgeIIT (Edge IIT) — Structured JEE & NEET Exam Preparation with IITian Mentorship",
+        alt: "EdgeIIT — Structured JEE & NEET Exam Preparation with IITian Mentorship",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "EdgeIIT (Edge IIT) | JEE & NEET Exam Preparation & IITian Mentorship",
+    title: "EdgeIIT | JEE & NEET Preparation with IITian Mentorship",
     description:
-      "Prepare for JEE and NEET with EdgeIIT (Edge IIT). Structured full-syllabus mock tests, chapter-wise visual mind maps, and 100+ hours with an IITian mentor every month.",
+      "Explore EdgeIIT for JEE and NEET preparation with full-syllabus mock tests, chapter-wise mind maps and guidance from IITian mentors.",
     images: ["/images/hero-student.jpg"],
   },
   robots: {
@@ -100,16 +116,16 @@ const structuredData = {
       "@type": "EducationalOrganization",
       "@id": `${SITE_URL}/#organization`,
       name: "EdgeIIT",
-      alternateName: ["Edge IIT", "EdgeIIT Education", "Edge IIT Mentorship", "EdgeIIT.in"],
+      alternateName: ["Edge IIT", "EdgeIIT India"],
       url: SITE_URL,
       logo: {
         "@type": "ImageObject",
-        url: `${SITE_URL}/images/logo-footer-transparent.png`,
+        url: `${SITE_URL}/images/logo.png`,
         width: 180,
         height: 53,
       },
       description:
-        "EdgeIIT (Edge IIT) is a premier JEE & NEET entrance examination preparation platform featuring 1-on-1 mentorship from IITians (IIT Delhi alumni), chapter-wise visual mind maps, and full-syllabus mock tests.",
+        "EdgeIIT is a premier JEE and NEET preparation platform offering exam-focused mock tests, chapter-wise mind maps and 1-on-1 IITian mentorship.",
       email: CONTACT_EMAIL,
       telephone: CONTACT_PHONE,
       sameAs: [
@@ -171,7 +187,7 @@ const structuredData = {
       "@id": `${SITE_URL}/#website`,
       url: SITE_URL,
       name: "EdgeIIT",
-      alternateName: ["Edge IIT", "EdgeIIT.in", "Edge IIT Mentorship"],
+      alternateName: ["Edge IIT", "EdgeIIT India"],
       publisher: {
         "@id": `${SITE_URL}/#organization`,
       },
@@ -181,9 +197,9 @@ const structuredData = {
       "@type": "WebPage",
       "@id": `${SITE_URL}/#webpage`,
       url: SITE_URL,
-      name: "EdgeIIT (Edge IIT) | JEE & NEET Exam Preparation & IITian Mentorship",
+      name: "EdgeIIT | JEE & NEET Preparation with IITian Mentorship",
       description:
-        "Official website of EdgeIIT (Edge IIT). Dedicated JEE and NEET preparation platform offering 1-on-1 IITian mentorship from IIT Delhi alumni, full-syllabus mock test series, and chapter-wise visual mind maps.",
+        "Explore EdgeIIT for JEE and NEET preparation with full-syllabus mock tests, chapter-wise mind maps and guidance from IITian mentors.",
       isPartOf: {
         "@id": `${SITE_URL}/#website`,
       },
@@ -204,7 +220,7 @@ const structuredData = {
       educationalLevel: "Class 11 / Higher Secondary",
       offers: {
         "@type": "Offer",
-        price: "750",
+        price: "999",
         priceCurrency: "INR",
         availability: "https://schema.org/InStock",
         url: `${SITE_URL}/#programs`,
@@ -226,7 +242,7 @@ const structuredData = {
       educationalLevel: "Class 12 / Senior Secondary",
       offers: {
         "@type": "Offer",
-        price: "750",
+        price: "999",
         priceCurrency: "INR",
         availability: "https://schema.org/InStock",
         url: `${SITE_URL}/#programs`,
@@ -248,7 +264,7 @@ const structuredData = {
       educationalLevel: "Dropper / Repeat Aspirants",
       offers: {
         "@type": "Offer",
-        price: "750",
+        price: "999",
         priceCurrency: "INR",
         availability: "https://schema.org/InStock",
         url: `${SITE_URL}/#programs`,
@@ -270,7 +286,7 @@ const structuredData = {
       educationalLevel: "Class 11 / Higher Secondary",
       offers: {
         "@type": "Offer",
-        price: "750",
+        price: "999",
         priceCurrency: "INR",
         availability: "https://schema.org/InStock",
         url: `${SITE_URL}/#programs`,
@@ -292,7 +308,7 @@ const structuredData = {
       educationalLevel: "Class 12 / Senior Secondary",
       offers: {
         "@type": "Offer",
-        price: "750",
+        price: "999",
         priceCurrency: "INR",
         availability: "https://schema.org/InStock",
         url: `${SITE_URL}/#programs`,
@@ -314,7 +330,7 @@ const structuredData = {
       educationalLevel: "Dropper / Repeat Aspirants",
       offers: {
         "@type": "Offer",
-        price: "750",
+        price: "999",
         priceCurrency: "INR",
         availability: "https://schema.org/InStock",
         url: `${SITE_URL}/#programs`,
@@ -333,25 +349,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${outfit.variable} ${plusJakartaSans.variable}`}>
       <head>
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-edgeiit.png?v=2" />
         <link rel="icon" type="image/png" sizes="32x32" href="/icon.png?v=2" />
         <link rel="icon" href="/favicon.ico?v=2" sizes="any" />
         <link rel="shortcut icon" href="/favicon-edgeiit.png?v=2" />
         <link rel="apple-touch-icon" href="/apple-icon.png?v=2" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
       </head>
-      <body className="min-h-screen bg-white font-sans text-slate-800 antialiased selection:bg-score-royal-500 selection:text-white">
+      <body className={`${outfit.className} min-h-screen bg-white font-sans text-slate-800 antialiased selection:bg-[#173F7A] selection:text-white`}>
         {children}
       </body>
     </html>

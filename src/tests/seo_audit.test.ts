@@ -39,9 +39,10 @@ async function runSeoTests() {
     const disallows = Array.isArray(rule.disallow) ? rule.disallow : [rule.disallow];
     assert(disallows.includes("/student") || disallows.includes("/student/"), "Robots must disallow /student");
     assert(disallows.includes("/AB") || disallows.includes("/AB/"), "Robots must disallow /AB");
+    assert(disallows.includes("/coupon") || disallows.includes("/coupon/"), "Robots must disallow /coupon");
     assert(disallows.includes("/api") || disallows.includes("/api/"), "Robots must disallow /api");
   }
-  pass("Robots.txt explicitly disallows /student, /AB (admin), and /api routes from crawl indexing");
+  pass("Robots.txt explicitly disallows /student, /AB (admin), /coupon, and /api routes from crawl indexing");
 
   // 3. Sitemap.xml Configuration
   console.log("\n--- 3. Sitemap Public URL Indexing ---");
@@ -59,7 +60,8 @@ async function runSeoTests() {
   assert(urls.includes("https://edgeiit.in/mind-maps-formula-sheets"), "Sitemap must include /mind-maps-formula-sheets");
   assert(urls.includes("https://edgeiit.in/privacy-policy"), "Sitemap must include /privacy-policy");
   assert(urls.includes("https://edgeiit.in/terms-and-conditions"), "Sitemap must include /terms-and-conditions");
-  pass("All 9 public content and legal pages present in sitemap.xml");
+  assert(urls.includes("https://edgeiit.in/about"), "Sitemap must include /about");
+  pass("All 10 public content and legal pages present in sitemap.xml");
 
   // Validate priorities and absence of private URLs
   for (const entry of sitemap) {

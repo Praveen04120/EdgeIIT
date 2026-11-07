@@ -129,7 +129,7 @@ export default function MindMapsFormulaSheetsPage() {
               href="/#programs"
               className="px-4 py-2 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white text-xs font-bold transition-all shadow-sm"
             >
-              Enroll Now (₹750)
+              Enroll Now (₹999)
             </Link>
           </div>
         </div>

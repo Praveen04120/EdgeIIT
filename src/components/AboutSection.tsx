@@ -91,11 +91,22 @@ export default function AboutSection() {
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#F1E4D2]/60 border border-[#315C96]/20 text-xs text-[#202124]/85 leading-relaxed">
-                EdgeIIT is actively expanding its mentorship network and mock test series for JEE and NEET aspirants across India. For general inquiries and admissions guidance, reach our academic office at{" "}
-                <a href="mailto:contact@EdgeIIT.in" className="font-bold text-[#173F7A] hover:underline">
-                  contact@EdgeIIT.in
-                </a>.
+              <div className="p-4 rounded-xl bg-[#F1E4D2]/60 border border-[#315C96]/20 text-xs text-[#202124]/85 leading-relaxed space-y-2">
+                <p>
+                  EdgeIIT is actively expanding its mentorship network and mock test series for JEE and NEET aspirants across India. For general inquiries and admissions guidance, reach our academic office at{" "}
+                  <a href="mailto:contact@EdgeIIT.in" className="font-bold text-[#173F7A] hover:underline">
+                    contact@EdgeIIT.in
+                  </a>.
+                </p>
+                <div className="pt-1">
+                  <a
+                    href="/about"
+                    className="inline-flex items-center gap-1.5 font-bold text-xs text-[#173F7A] hover:text-[#315C96] hover:underline"
+                  >
+                    <span>Read complete About EdgeIIT overview</span>
+                    <span>&rarr;</span>
+                  </a>
+                </div>
               </div>
             </div>
           </div>

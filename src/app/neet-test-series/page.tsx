@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "NEET UG CBT Mock Test Series | EdgeIIT",
     description:
-      "Practice full-length NEET UG mock tests in an authentic exam interface. Complete syllabus coverage across Botany, Zoology, Physics, and Chemistry for ₹750/month.",
+      "Practice full-length NEET UG mock tests in an authentic exam interface. Complete syllabus coverage across Botany, Zoology, Physics, and Chemistry for ₹999/month.",
     url: `${SITE_URL}/neet-test-series`,
     siteName: "EdgeIIT",
     locale: "en_IN",
@@ -129,7 +129,7 @@ export default function NeetTestSeriesPage() {
               href="/#programs"
               className="px-4 py-2 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white text-xs font-bold transition-all shadow-sm"
             >
-              Enroll Now (₹750)
+              Enroll Now (₹999)
             </Link>
           </div>
         </div>

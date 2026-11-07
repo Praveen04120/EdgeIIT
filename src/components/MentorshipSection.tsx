@@ -1,10 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { Compass, CalendarCheck, HelpCircle, CheckCircle2, ShieldCheck, Clock, ArrowRight } from "lucide-react";
 import MentorsPerspective from "./MentorsPerspective";
-import MentorshipSlotPlannerModal from "./MentorshipSlotPlannerModal";
+
+const MentorshipSlotPlannerModal = dynamic(
+  () => import("./MentorshipSlotPlannerModal"),
+  { ssr: false }
+);
 
 export default function MentorshipSection() {
   const [showPlannerModal, setShowPlannerModal] = useState(false);

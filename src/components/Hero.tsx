@@ -128,6 +128,7 @@ export default function Hero({ onExplorePrograms }: HeroProps) {
                   fill
                   className="object-cover object-center transition-transform duration-300 group-hover:scale-105"
                   sizes="(max-width: 640px) 96px, 128px"
+                  priority
                 />
                 <div className="absolute bottom-0 inset-x-0 bg-[#173F7A]/90 backdrop-blur-xs py-0.5 text-center">
                   <span className="text-[8px] sm:text-[10px] font-bold text-[#FFFDF9] tracking-wide block">

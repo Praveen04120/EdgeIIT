@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "JEE Preparation with IITian Mentors | EdgeIIT",
     description:
-      "Structured JEE Main and Advanced preparation with 1-on-1 IITian mentorship, full-syllabus CBT mock tests, and visual mind maps. Enroll for ₹750/month.",
+      "Structured JEE Main and Advanced preparation with 1-on-1 IITian mentorship, full-syllabus CBT mock tests, and visual mind maps. Enroll for ₹999/month.",
     url: `${SITE_URL}/jee-preparation`,
     siteName: "EdgeIIT",
     locale: "en_IN",
@@ -106,7 +106,7 @@ const pageSchema = {
           name: "What JEE batches are currently available on EdgeIIT?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "EdgeIIT offers three specialized JEE batches: Class 11 Foundation & Rigor Batch, Class 12 Boards & JEE Synergy Batch, and the Dropper Focused Revision Batch. All programs are priced at an accessible fee of ₹750/month.",
+            text: "EdgeIIT offers three specialized JEE batches: Class 11 Foundation & Rigor Batch, Class 12 Boards & JEE Synergy Batch, and the Dropper Focused Revision Batch. All programs are priced at an accessible fee of ₹999/month.",
           },
         },
         {
@@ -181,7 +181,7 @@ export default function JeePreparationPage() {
               href="/#programs"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-sm shadow-md transition-all"
             >
-              <span>Explore JEE Batches (₹750/mo)</span>
+              <span>Explore JEE Batches (₹999/mo)</span>
               <ArrowRight className="w-4 h-4 text-[#E5CBA9]" />
             </Link>
             <a
@@ -272,7 +272,7 @@ export default function JeePreparationPage() {
               Choose Your JEE Batch
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
-              All batches include full IITian mentorship, mock test series, and study materials for an accessible monthly price of ₹750.
+              All batches include full IITian mentorship, mock test series, and study materials for an accessible monthly price of ₹999.
             </p>
           </div>
 
@@ -289,7 +289,7 @@ export default function JeePreparationPage() {
                   Build unbreakable fundamentals in Mechanics, Chemical Bonding, and Algebra with early exam-pattern habit formation.
                 </p>
                 <div className="text-2xl font-black text-[#173F7A] pt-2">
-                  ₹750 <span className="text-xs font-normal text-slate-500">/ month</span>
+                  ₹999 <span className="text-xs font-normal text-slate-500">/ month</span>
                 </div>
               </div>
               <Link
@@ -315,7 +315,7 @@ export default function JeePreparationPage() {
                   Balance high-weightage CBSE/State Board preparation alongside rigorous JEE Main full-syllabus test practice.
                 </p>
                 <div className="text-2xl font-black text-[#173F7A] pt-2">
-                  ₹750 <span className="text-xs font-normal text-slate-500">/ month</span>
+                  ₹999 <span className="text-xs font-normal text-slate-500">/ month</span>
                 </div>
               </div>
               <Link
@@ -338,7 +338,7 @@ export default function JeePreparationPage() {
                   Targeted backlog elimination, high-frequency full-length mock tests, and time-management strategy for your repeat attempt.
                 </p>
                 <div className="text-2xl font-black text-[#173F7A] pt-2">
-                  ₹750 <span className="text-xs font-normal text-slate-500">/ month</span>
+                  ₹999 <span className="text-xs font-normal text-slate-500">/ month</span>
                 </div>
               </div>
               <Link
@@ -386,7 +386,7 @@ export default function JeePreparationPage() {
                 Can I cancel or renew my subscription?
               </h3>
               <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                EdgeIIT programs are offered at a flat, transparent ₹750 monthly subscription with no hidden lock-ins. You can renew month by month according to your preparation schedule.
+                EdgeIIT programs are offered at a flat, transparent ₹999 monthly subscription with no hidden lock-ins. You can renew month by month according to your preparation schedule.
               </p>
             </div>
           </div>

@@ -12,18 +12,20 @@ import ProgramsSection from "@/components/ProgramsSection";
 import MentorshipSection from "@/components/MentorshipSection";
 import WhyScoreGrade from "@/components/WhyScoreGrade";
 import HowItWorks from "@/components/HowItWorks";
+import dynamic from "next/dynamic";
 import VisualShowcase from "@/components/VisualShowcase";
 import PerspectiveSection from "@/components/PerspectiveSection";
 import AboutSection from "@/components/AboutSection";
 import FaqSection from "@/components/FaqSection";
 import FinalCta from "@/components/FinalCta";
 import Footer from "@/components/Footer";
-import LoginModal from "@/components/LoginModal";
-import PaymentSuccessModal from "@/components/PaymentSuccessModal";
-import DraggableCounsellingWidget from "@/components/DraggableCounsellingWidget";
 import FloatingActionBar from "@/components/FloatingActionBar";
 import ScrollObserver from "@/components/ScrollObserver";
-import CheckoutCouponModal from "@/components/CheckoutCouponModal";
+
+const LoginModal = dynamic(() => import("@/components/LoginModal"), { ssr: false });
+const PaymentSuccessModal = dynamic(() => import("@/components/PaymentSuccessModal"), { ssr: false });
+const CheckoutCouponModal = dynamic(() => import("@/components/CheckoutCouponModal"), { ssr: false });
+const DraggableCounsellingWidget = dynamic(() => import("@/components/DraggableCounsellingWidget"), { ssr: false });
 
 declare global {
   interface Window {
