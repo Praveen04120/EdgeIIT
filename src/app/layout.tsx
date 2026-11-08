@@ -26,7 +26,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "EdgeIIT | JEE & NEET Preparation with IITian Mentorship",
+    default: "EdgeIIT | Learn with an IITian, Excel like an IITian",
     template: "%s | EdgeIIT",
   },
   description:
@@ -59,7 +59,7 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   openGraph: {
-    title: "EdgeIIT | JEE & NEET Preparation with IITian Mentorship",
+    title: "EdgeIIT | Learn with an IITian, Excel like an IITian",
     description:
       "Explore EdgeIIT for JEE and NEET preparation with full-syllabus mock tests, chapter-wise mind maps and guidance from IITian mentors.",
     url: SITE_URL,
@@ -77,7 +77,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "EdgeIIT | JEE & NEET Preparation with IITian Mentorship",
+    title: "EdgeIIT | Learn with an IITian, Excel like an IITian",
     description:
       "Explore EdgeIIT for JEE and NEET preparation with full-syllabus mock tests, chapter-wise mind maps and guidance from IITian mentors.",
     images: ["/images/hero-student.jpg"],
@@ -197,7 +197,7 @@ const structuredData = {
       "@type": "WebPage",
       "@id": `${SITE_URL}/#webpage`,
       url: SITE_URL,
-      name: "EdgeIIT | JEE & NEET Preparation with IITian Mentorship",
+      name: "EdgeIIT | Learn with an IITian, Excel like an IITian",
       description:
         "Explore EdgeIIT for JEE and NEET preparation with full-syllabus mock tests, chapter-wise mind maps and guidance from IITian mentors.",
       isPartOf: {

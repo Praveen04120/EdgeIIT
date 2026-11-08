@@ -36,10 +36,10 @@ export default function Hero({ onExplorePrograms }: HeroProps) {
           {/* Left Column: Typography & CTAs (7 cols) */}
           <div className="lg:col-span-7 space-y-4 sm:space-y-6 text-left">
             {/* Eyebrow badge */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFFDF9] border border-[#315C96]/30 shadow-xs">
-              <span className="w-2 h-2 rounded-full bg-[#173F7A] animate-pulse" />
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFFDF9] border border-[#315C96]/30 shadow-xs max-w-full">
+              <span className="w-2 h-2 rounded-full bg-[#173F7A] animate-pulse flex-shrink-0" />
               <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#173F7A]">
-                EDGEIIT — JEE & NEET PREPARATION & IITIAN MENTORSHIP
+                LEARN WITH AN IITIAN, EXCEL LIKE AN IITIAN
               </span>
             </div>
 
@@ -53,7 +53,7 @@ export default function Hero({ onExplorePrograms }: HeroProps) {
 
             {/* Supporting Text - Concise & Punchy for Mobile */}
             <p className="text-sm sm:text-base md:text-lg text-[#202124] max-w-2xl leading-relaxed font-normal">
-              With EdgeIIT (Edge IIT), get personalised guidance from IITian mentors who conquered the exam. Clear backlogs,
+              With EdgeIIT, get personalised guidance from IITian mentors who conquered the exam. Clear backlogs,
               build steady daily study discipline, and sharpen exam accuracy with structured test series and chapter mind maps.
             </p>
 
