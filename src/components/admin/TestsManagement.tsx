@@ -29,6 +29,8 @@ import {
   Share2,
   Pencil,
   X,
+  ArrowLeftRight,
+  Shuffle,
 } from "lucide-react";
 
 interface TestFolder {
@@ -202,6 +204,36 @@ export default function TestsManagement() {
     isLoading: false,
     isSaving: false,
     error: null,
+  });
+
+  // Reshuffle Section Modal State
+  const [reshuffleModal, setReshuffleModal] = useState<{
+    isOpen: boolean;
+    test: TestItem | null;
+    subject1: string;
+    subject2: string;
+    availableSubjects: Array<{ name: string; questionCount: number }>;
+    isLoadingDetails: boolean;
+    isProcessing: boolean;
+    hasActiveAttempts: boolean;
+    activeAttemptsCount: number;
+    error: string | null;
+    successResult: {
+      message: string;
+      details?: any;
+    } | null;
+  }>({
+    isOpen: false,
+    test: null,
+    subject1: "",
+    subject2: "",
+    availableSubjects: [],
+    isLoadingDetails: false,
+    isProcessing: false,
+    hasActiveAttempts: false,
+    activeAttemptsCount: 0,
+    error: null,
+    successResult: null,
   });
 
   // Test form
@@ -735,6 +767,126 @@ export default function TestsManagement() {
     }
   };
 
+  // Open Reshuffle Section Modal
+  const openReshuffleModal = async (test: TestItem) => {
+    const defaultSubs =
+      test.exam_type === "NEET"
+        ? ["Physics", "Chemistry", "Botany", "Zoology"]
+        : ["Physics", "Chemistry", "Mathematics"];
+
+    setReshuffleModal({
+      isOpen: true,
+      test,
+      subject1: defaultSubs[0] || "Physics",
+      subject2: defaultSubs.length > 2 ? defaultSubs[2] : defaultSubs[1] || "Mathematics",
+      availableSubjects: defaultSubs.map((s) => ({ name: s, questionCount: 0 })),
+      isLoadingDetails: true,
+      isProcessing: false,
+      hasActiveAttempts: false,
+      activeAttemptsCount: 0,
+      error: null,
+      successResult: null,
+    });
+
+    try {
+      const res = await fetch(`/api/admin/tests/reshuffle-section?testId=${test.id}`);
+      const data = await res.json();
+      if (data.success) {
+        const fetchedSubs: Array<{ name: string; questionCount: number }> = data.subjects || [];
+        setReshuffleModal((prev) => {
+          const s1 = fetchedSubs[0]?.name || prev.subject1;
+          const s2 =
+            fetchedSubs.length > 2
+              ? fetchedSubs[2].name
+              : fetchedSubs.find((s) => s.name !== s1)?.name || prev.subject2;
+
+          return {
+            ...prev,
+            availableSubjects: fetchedSubs.length > 0 ? fetchedSubs : prev.availableSubjects,
+            subject1: s1,
+            subject2: s2,
+            hasActiveAttempts: Boolean(data.hasActiveAttempts),
+            activeAttemptsCount: data.activeAttemptsCount || 0,
+            isLoadingDetails: false,
+          };
+        });
+      } else {
+        setReshuffleModal((prev) => ({
+          ...prev,
+          isLoadingDetails: false,
+          error: data.error || null,
+        }));
+      }
+    } catch {
+      setReshuffleModal((prev) => ({
+        ...prev,
+        isLoadingDetails: false,
+      }));
+    }
+  };
+
+  // Execute Reshuffle Section
+  const handleExecuteReshuffle = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!reshuffleModal.test || !reshuffleModal.subject1 || !reshuffleModal.subject2) return;
+
+    if (reshuffleModal.subject1 === reshuffleModal.subject2) {
+      setReshuffleModal((prev) => ({
+        ...prev,
+        error: "Please select two different subject sections to exchange.",
+      }));
+      return;
+    }
+
+    setReshuffleModal((prev) => ({
+      ...prev,
+      isProcessing: true,
+      error: null,
+      successResult: null,
+    }));
+
+    try {
+      const res = await fetch("/api/admin/tests/reshuffle-section", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          testId: reshuffleModal.test.id,
+          subject1: reshuffleModal.subject1,
+          subject2: reshuffleModal.subject2,
+        }),
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        setReshuffleModal((prev) => ({
+          ...prev,
+          isProcessing: false,
+          error: null,
+          successResult: {
+            message: data.message,
+            details: data.details,
+          },
+        }));
+        setSuccessMessage(data.message);
+        // Refresh tests list from database
+        fetchData();
+      } else {
+        setReshuffleModal((prev) => ({
+          ...prev,
+          isProcessing: false,
+          error: data.error || "Failed to reshuffle sections.",
+        }));
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Network error executing reshuffle.";
+      setReshuffleModal((prev) => ({
+        ...prev,
+        isProcessing: false,
+        error: msg,
+      }));
+    }
+  };
+
   const filteredTests = tests.filter((t) => {
     const matchSearch = t.title.toLowerCase().includes(searchQuery.toLowerCase());
     const matchExam = selectedExam === "all" || t.exam_type === selectedExam;
@@ -1092,6 +1244,14 @@ export default function TestsManagement() {
                   </button>
 
                   <div className="flex flex-wrap items-center gap-1">
+                    <button
+                      onClick={() => openReshuffleModal(test)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 transition-colors text-xs font-bold border border-purple-200"
+                      title={`Reshuffle Section (${test.title})`}
+                    >
+                      <ArrowLeftRight className="w-3.5 h-3.5" />
+                      <span>Reshuffle Section</span>
+                    </button>
                     <button
                       onClick={() => openManageFoldersModal(test)}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors text-xs font-bold border border-blue-200"
@@ -2431,6 +2591,257 @@ export default function TestsManagement() {
                   </>
                 )}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* RESHUFFLE SECTION MODAL */}
+      {reshuffleModal.isOpen && reshuffleModal.test && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 text-slate-800 animate-fadeIn max-h-[90vh] flex flex-col">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 shrink-0">
+              <div className="flex items-center gap-2 text-purple-700">
+                <ArrowLeftRight className="w-4 h-4 text-purple-600" />
+                <h2 className="text-base font-bold text-slate-900">Reshuffle Section</h2>
+              </div>
+              <button
+                type="button"
+                disabled={reshuffleModal.isProcessing}
+                onClick={() =>
+                  setReshuffleModal((prev) => ({
+                    ...prev,
+                    isOpen: false,
+                    error: null,
+                    successResult: null,
+                  }))
+                }
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors disabled:opacity-50"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto py-4 space-y-4 flex-1">
+              {/* Test Name & Exam Type */}
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                    Target Test
+                  </span>
+                  <span className="text-sm font-bold text-[#173F7A] mt-0.5 block line-clamp-1">
+                    {reshuffleModal.test.title}
+                  </span>
+                </div>
+                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 border border-purple-200 shrink-0">
+                  {reshuffleModal.test.exam_type}
+                </span>
+              </div>
+
+              {/* Active Attempts Warning */}
+              {reshuffleModal.hasActiveAttempts && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs">
+                  <div className="flex items-center gap-1.5 font-bold text-rose-900">
+                    <AlertTriangle className="w-4 h-4 text-rose-600" />
+                    <span>Active Student Attempts in Progress</span>
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed">
+                    There are currently {reshuffleModal.activeAttemptsCount} student(s) actively taking this test.
+                    Reshuffling is disabled until all active sessions have been submitted to avoid disrupting students.
+                  </p>
+                </div>
+              )}
+
+              {/* Success Result View */}
+              {reshuffleModal.successResult ? (
+                <div className="space-y-4">
+                  <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+                    <div className="flex items-center gap-2 font-bold text-emerald-950 text-sm">
+                      <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                      <span>Reshuffle Completed Successfully!</span>
+                    </div>
+                    <p className="mt-1.5 text-xs text-emerald-800 leading-relaxed">
+                      {reshuffleModal.successResult.message}
+                    </p>
+                  </div>
+
+                  {reshuffleModal.successResult.details && (
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2">
+                      <p className="font-bold text-slate-700">Updated Section Assignments:</p>
+                      <div className="grid grid-cols-2 gap-2 text-[11px]">
+                        <div className="p-2 rounded-lg bg-white border border-slate-200">
+                          <span className="text-slate-500 block">{reshuffleModal.subject1}</span>
+                          <span className="font-bold text-purple-700 text-sm">
+                            {reshuffleModal.successResult.details.exchangedCounts?.[reshuffleModal.subject1] ?? 0} Questions
+                          </span>
+                        </div>
+                        <div className="p-2 rounded-lg bg-white border border-slate-200">
+                          <span className="text-slate-500 block">{reshuffleModal.subject2}</span>
+                          <span className="font-bold text-purple-700 text-sm">
+                            {reshuffleModal.successResult.details.exchangedCounts?.[reshuffleModal.subject2] ?? 0} Questions
+                          </span>
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-slate-500 italic mt-1">
+                        Unrelated subject sections remain strictly unchanged. All question options, diagrams, solutions, and IDs were preserved.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                /* Form View */
+                <form onSubmit={handleExecuteReshuffle} className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                    {/* First Subject Section */}
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                        First Subject Section
+                      </label>
+                      <select
+                        value={reshuffleModal.subject1}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setReshuffleModal((prev) => {
+                            const newSubject2 =
+                              prev.subject2 === val
+                                ? prev.availableSubjects.find((s) => s.name !== val)?.name || ""
+                                : prev.subject2;
+                            return { ...prev, subject1: val, subject2: newSubject2, error: null };
+                          });
+                        }}
+                        disabled={reshuffleModal.isProcessing || reshuffleModal.isLoadingDetails}
+                        className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-purple-600 focus:bg-white font-medium"
+                      >
+                        {reshuffleModal.availableSubjects.map((s) => (
+                          <option key={s.name} value={s.name}>
+                            {s.name} {s.questionCount > 0 ? `(${s.questionCount} Qs)` : "(0 Qs)"}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Second Subject Section */}
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Second Subject Section
+                      </label>
+                      <select
+                        value={reshuffleModal.subject2}
+                        onChange={(e) =>
+                          setReshuffleModal((prev) => ({ ...prev, subject2: e.target.value, error: null }))
+                        }
+                        disabled={reshuffleModal.isProcessing || reshuffleModal.isLoadingDetails}
+                        className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-purple-600 focus:bg-white font-medium"
+                      >
+                        {reshuffleModal.availableSubjects
+                          .filter((s) => s.name !== reshuffleModal.subject1)
+                          .map((s) => (
+                            <option key={s.name} value={s.name}>
+                              {s.name} {s.questionCount > 0 ? `(${s.questionCount} Qs)` : "(0 Qs)"}
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Operation Preview Card */}
+                  <div className="p-3.5 rounded-xl bg-purple-50/60 border border-purple-200 text-[11px] text-purple-950 space-y-2">
+                    <div className="flex items-center gap-2 font-bold text-purple-900">
+                      <ArrowLeftRight className="w-4 h-4 text-purple-600 shrink-0" />
+                      <span>Confirm Section Reshuffle Preview</span>
+                    </div>
+
+                    <div className="p-2.5 rounded-lg bg-white/80 border border-purple-200/80 flex items-center justify-between text-xs font-semibold">
+                      <span className="text-purple-800">
+                        {reshuffleModal.subject1}{" "}
+                        <span className="text-[10px] text-slate-500">
+                          ({reshuffleModal.availableSubjects.find((s) => s.name === reshuffleModal.subject1)?.questionCount ?? 0} Qs)
+                        </span>
+                      </span>
+                      <ArrowLeftRight className="w-3.5 h-3.5 text-purple-600 shrink-0 mx-2" />
+                      <span className="text-purple-800">
+                        {reshuffleModal.subject2}{" "}
+                        <span className="text-[10px] text-slate-500">
+                          ({reshuffleModal.availableSubjects.find((s) => s.name === reshuffleModal.subject2)?.questionCount ?? 0} Qs)
+                        </span>
+                      </span>
+                    </div>
+
+                    <ul className="space-y-1 text-purple-900/90 leading-relaxed text-[11px] list-disc list-inside">
+                      <li>Complete question contents and associated diagrams, options, and solutions will be exchanged.</li>
+                      <li>Relative question ordering within each section is strictly preserved.</li>
+                      <li>Other subject sections remain completely untouched.</li>
+                      <li>Existing question IDs and historical student attempts remain intact.</li>
+                    </ul>
+                  </div>
+
+                  {reshuffleModal.error && (
+                    <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                      {reshuffleModal.error}
+                    </div>
+                  )}
+                </form>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 shrink-0">
+              {reshuffleModal.successResult ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setReshuffleModal((prev) => ({
+                      ...prev,
+                      isOpen: false,
+                      error: null,
+                      successResult: null,
+                    }))
+                  }
+                  className="px-4 py-2 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition-colors shadow-sm"
+                >
+                  Done
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    disabled={reshuffleModal.isProcessing}
+                    onClick={() =>
+                      setReshuffleModal((prev) => ({
+                        ...prev,
+                        isOpen: false,
+                        error: null,
+                      }))
+                    }
+                    className="px-3.5 py-2 text-xs font-medium rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={
+                      reshuffleModal.isProcessing ||
+                      reshuffleModal.hasActiveAttempts ||
+                      !reshuffleModal.subject1 ||
+                      !reshuffleModal.subject2 ||
+                      reshuffleModal.subject1 === reshuffleModal.subject2
+                    }
+                    onClick={handleExecuteReshuffle}
+                    className="px-4 py-2 text-xs font-bold rounded-xl bg-purple-600 hover:bg-purple-700 text-white transition-colors shadow-sm disabled:opacity-50 flex items-center gap-1.5"
+                  >
+                    {reshuffleModal.isProcessing ? (
+                      <>
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        <span>Exchanging Sections...</span>
+                      </>
+                    ) : (
+                      <>
+                        <ArrowLeftRight className="w-3.5 h-3.5" />
+                        <span>Confirm Reshuffle</span>
+                      </>
+                    )}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>
