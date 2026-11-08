@@ -113,8 +113,6 @@ export async function GET(request: NextRequest) {
       let category = "RESOURCE";
       if (ra.study_resources?.resource_type === "MIND_MAP") {
         category = "MIND_MAP";
-      } else if (ra.study_resources?.resource_type === "FORMULA_SHEET") {
-        category = "FORMULA_SHEET";
       } else if (ra.resource_folders) {
         category = "RESOURCE_FOLDER";
       }
@@ -190,11 +188,10 @@ export async function POST(request: NextRequest) {
       : [];
     const notes = String(body.notes || "").trim();
 
-    // Check if new 3-category structure is provided
+    // Check if new multi-category structure is provided
     const testFolderId = body.testFolderId || null;
     const testId = body.testId || null;
     const mindMapsFolderId = body.mindMapsFolderId || null;
-    const formulaSheetsFolderId = body.formulaSheetsFolderId || null;
 
     // Check if legacy single-assignment payload is provided
     const legacyFolderId = body.folderId || null;
@@ -329,59 +326,8 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // C. FORMULA SHEETS CATEGORY
-    if (formulaSheetsFolderId && formulaSheetsFolderId !== mindMapsFolderId) {
-      if (targetType === "BATCH") {
-        const { data: existing } = await supabase
-          .from("resource_assignments")
-          .select("id")
-          .eq("target_type", "BATCH")
-          .eq("batch_id", batchId)
-          .eq("folder_id", formulaSheetsFolderId)
-          .eq("status", "active");
-
-        if (!existing || existing.length === 0) {
-          const { error: insErr } = await supabase.from("resource_assignments").insert({
-            assignment_type: "FOLDER",
-            target_type: "BATCH",
-            folder_id: formulaSheetsFolderId,
-            batch_id: batchId,
-            status: "active",
-            notes: notes || null,
-          });
-          if (!insErr) {
-            createdCount++;
-            assignedSummary.push("Formula Sheets Folder");
-          }
-        }
-      } else {
-        for (const sId of studentIds) {
-          const { data: existing } = await supabase
-            .from("resource_assignments")
-            .select("id")
-            .eq("target_type", "STUDENT")
-            .eq("student_id", sId)
-            .eq("folder_id", formulaSheetsFolderId)
-            .eq("status", "active");
-
-          if (!existing || existing.length === 0) {
-            const { error: insErr } = await supabase.from("resource_assignments").insert({
-              assignment_type: "FOLDER",
-              target_type: "STUDENT",
-              folder_id: formulaSheetsFolderId,
-              student_id: sId,
-              status: "active",
-              notes: notes || null,
-            });
-            if (!insErr) createdCount++;
-          }
-        }
-        assignedSummary.push("Formula Sheets Folder");
-      }
-    }
-
-    // D. FALLBACK FOR LEGACY SINGLE-RESOURCE/FOLDER PAYLOAD
-    if (!effectiveTestId && !effectiveTestFolderId && !mindMapsFolderId && !formulaSheetsFolderId) {
+    // C. FALLBACK FOR LEGACY SINGLE-RESOURCE/FOLDER PAYLOAD
+    if (!effectiveTestId && !effectiveTestFolderId && !mindMapsFolderId) {
       if (legacyFolderId || legacyResourceId) {
         const aType = legacyAssignmentType === "RESOURCE" ? "RESOURCE" : "FOLDER";
         if (targetType === "BATCH") {
@@ -464,7 +410,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          error: "Please select at least one resource category to assign (Tests, Mind Maps, or Formula Sheets).",
+          error: "Please select at least one resource category to assign (Tests or Mind Maps).",
         },
         { status: 400 }
       );

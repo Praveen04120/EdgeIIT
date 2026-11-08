@@ -33,7 +33,7 @@ interface StudyResource {
   id: string;
   folder_id?: string;
   title: string;
-  resource_type: "MIND_MAP" | "FORMULA_SHEET";
+  resource_type: "MIND_MAP";
   google_drive_url: string;
   exam_category: string;
   subject: string;
@@ -316,10 +316,10 @@ export default function ResourcesManagement() {
             Curriculum Content Repository
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Mind Maps & Formula Sheets
+            Mind Maps
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Organize high-yield revision mind maps and formula cheat sheets linked directly to Google Drive.
+            Organize high-yield revision mind maps linked directly to Google Drive.
           </p>
         </div>
 
@@ -433,7 +433,6 @@ export default function ResourcesManagement() {
               >
                 <option value="all">All Types</option>
                 <option value="MIND_MAP">Mind Maps</option>
-                <option value="FORMULA_SHEET">Formula Sheets</option>
               </select>
 
               <select
@@ -485,7 +484,7 @@ export default function ResourcesManagement() {
             <FileText className="w-10 h-10 mx-auto text-muted-foreground/50 mb-3" />
             <h3 className="text-base font-semibold text-foreground">No resources found</h3>
             <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-              Add your first revision Mind Map or Formula Sheet with a Google Drive share link.
+              Add your first revision Mind Map with a Google Drive share link.
             </p>
           </div>
         ) : (
@@ -497,15 +496,9 @@ export default function ResourcesManagement() {
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-2">
-                    <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                        res.resource_type === "MIND_MAP"
-                          ? "bg-purple-500/10 text-purple-500 border border-purple-500/20"
-                          : "bg-blue-500/10 text-blue-500 border border-blue-500/20"
-                      }`}
-                    >
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-500/10 text-purple-500 border border-purple-500/20">
                       <Tag className="w-2.5 h-2.5" />
-                      {res.resource_type === "MIND_MAP" ? "Mind Map" : "Formula Sheet"}
+                      Mind Map
                     </span>
 
                     <span
@@ -593,7 +586,7 @@ export default function ResourcesManagement() {
           <Folder className="w-10 h-10 mx-auto text-muted-foreground/50 mb-3" />
           <h3 className="text-base font-semibold text-foreground">No resource folders found</h3>
           <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-            Create folders like "JEE Class 11 Physics Mind Maps" or "NEET Chemistry Formula Sheets".
+            Create folders like "JEE Class 11 Physics Mind Maps" or "NEET Chemistry Mind Maps".
           </p>
         </div>
       ) : (
@@ -709,7 +702,6 @@ export default function ResourcesManagement() {
                     className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white"
                   >
                     <option value="MIND_MAP">Mind Map</option>
-                    <option value="FORMULA_SHEET">Formula Sheet</option>
                   </select>
                 </div>
 
@@ -825,7 +817,7 @@ export default function ResourcesManagement() {
               {editingFolder ? "Edit Folder" : "Create Resource Folder"}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Group mind maps and formula sheets for unified batch assignment.
+              Group mind maps for unified batch assignment.
             </p>
 
             <form onSubmit={handleCreateFolder} className="mt-4 space-y-3.5">

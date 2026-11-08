@@ -21,7 +21,7 @@ import { BOOKING_URL, CONTACT_EMAIL, CONTACT_PHONE, SITE_URL } from "@/data/conf
 export const metadata: Metadata = {
   title: "JEE Preparation — Crack JEE Main & Advanced with IITian Mentorship",
   description:
-    "Prepare for JEE Main and JEE Advanced with EdgeIIT. 1-on-1 mentorship from IIT Delhi alumni, authentic NTA-pattern CBT mock test series, chapter mind maps, and formula sheets.",
+    "Prepare for JEE Main and JEE Advanced with EdgeIIT. 1-on-1 mentorship from IIT Delhi alumni, authentic NTA-pattern CBT mock test series, and chapter-wise mind maps.",
   alternates: {
     canonical: `${SITE_URL}/jee-preparation`,
   },
@@ -90,7 +90,7 @@ const pageSchema = {
           name: "How does EdgeIIT help students prepare for JEE Main and Advanced?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "EdgeIIT pairs every student with an IITian mentor (IIT Delhi alumni) who provides weekly study roadmaps, backlog-clearing plans, and exam strategy sessions. Students also get access to an authentic NTA-pattern CBT mock test series with instant scorecards, chapter-wise visual mind maps, and formula sheets.",
+            text: "EdgeIIT pairs every student with an IITian mentor (IIT Delhi alumni) who provides weekly study roadmaps, backlog-clearing plans, and exam strategy sessions. Students also get access to an authentic NTA-pattern CBT mock test series with instant scorecards, and chapter-wise visual mind maps.",
           },
         },
         {

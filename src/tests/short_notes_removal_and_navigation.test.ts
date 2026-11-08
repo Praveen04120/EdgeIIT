@@ -61,23 +61,24 @@ async function runTestSuite() {
   );
   console.log("[Pass] Verified 0 occurrences of 'Short Notes' across src/app, src/components, and src/lib!");
 
-  // Verify Formula Sheets and Mind Maps are restored and operational in Navigation & UI
+  // Verify Formula Sheets are permanently removed and Mind Maps remain operational
   const adminSidebar = fs.readFileSync(path.resolve(process.cwd(), "src/components/admin/AdminSidebar.tsx"), "utf-8");
-  assert(adminSidebar.includes('label: "Formula Sheets"'), "Admin sidebar must contain Formula Sheets");
+  assert(!adminSidebar.includes('label: "Formula Sheets"'), "Admin sidebar must NOT contain Formula Sheets");
   assert(adminSidebar.includes('label: "Mind Maps"'), "Admin sidebar must contain Mind Maps");
   assert(!shortNoteRegex.test(adminSidebar), "Admin sidebar must have no Short Notes");
-  console.log("[Pass] Admin sidebar navigation verified: Formula Sheets & Mind Maps present, Short Notes absent.");
+  console.log("[Pass] Admin sidebar navigation verified: Formula Sheets absent, Mind Maps present, Short Notes absent.");
 
   const studentNavbar = fs.readFileSync(path.resolve(process.cwd(), "src/components/student/StudentNavbar.tsx"), "utf-8");
-  assert(studentNavbar.includes('label: "Formula Sheets"'), "Student navbar must contain Formula Sheets");
+  assert(!studentNavbar.includes('label: "Formula Sheets"'), "Student navbar must NOT contain Formula Sheets");
   assert(studentNavbar.includes('label: "Mind Maps"'), "Student navbar must contain Mind Maps");
   assert(!shortNoteRegex.test(studentNavbar), "Student navbar must have no Short Notes");
-  console.log("[Pass] Student navbar navigation verified: Formula Sheets & Mind Maps present, Short Notes absent.");
+  console.log("[Pass] Student navbar navigation verified: Formula Sheets absent, Mind Maps present, Short Notes absent.");
 
   const footer = fs.readFileSync(path.resolve(process.cwd(), "src/components/Footer.tsx"), "utf-8");
-  assert(footer.includes("Mind Maps & Formula Sheets"), "Footer must display Mind Maps & Formula Sheets");
+  assert(!footer.includes("Formula Sheets"), "Footer must NOT display Formula Sheets");
+  assert(footer.includes("Chapter Mind Maps"), "Footer must display Chapter Mind Maps");
   assert(!shortNoteRegex.test(footer), "Footer must have no Short Notes");
-  console.log("[Pass] Public footer verified: displays 'Mind Maps & Formula Sheets', no Short Notes.");
+  console.log("[Pass] Public footer verified: displays 'Chapter Mind Maps', no Formula Sheets, no Short Notes.");
 
   // Check authentic database records for resources & folders
   const supabase = getSupabaseServerClient();

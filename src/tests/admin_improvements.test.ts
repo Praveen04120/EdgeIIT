@@ -121,17 +121,6 @@ async function runImprovementsTestSuite() {
       .single();
     if (mmFolder) createdMindMapFolderId = mmFolder.id;
 
-    const { data: fsFolder } = await supabase
-      .from("resource_folders")
-      .insert({
-        name: "TEST_SUITE_FS_FOLDER_" + Date.now(),
-        exam_category: "JEE",
-        is_active: true,
-      })
-      .select()
-      .single();
-    if (fsFolder) createdFormulaFolderId = fsFolder.id;
-
     // Create a standalone test inside test folder
     const { data: testRecord, error: testErr } = await supabase
       .from("tests")
@@ -166,26 +155,10 @@ async function runImprovementsTestSuite() {
       .single();
     if (mmResource) createdMindMapId = mmResource.id;
 
-    const { data: fsResource } = await supabase
-      .from("study_resources")
-      .insert({
-        title: "TEST_SUITE_FS_RESOURCE_" + Date.now(),
-        folder_id: createdFormulaFolderId,
-        resource_type: "FORMULA_SHEET",
-        google_drive_url: "https://drive.google.com/file/d/test-fs-suite",
-        exam_category: "JEE",
-        subject: "Mathematics",
-        chapter: "Calculus",
-        is_active: true,
-      })
-      .select()
-      .single();
-    if (fsResource) createdFormulaId = fsResource.id;
-
     console.log("Fixtures created successfully.\n");
 
     // =========================================================================
-    // PART 1: RESOURCE ASSIGNMENT SYSTEM (3 INDEPENDENT OPTIONAL CATEGORIES)
+    // PART 1: RESOURCE ASSIGNMENT SYSTEM (2 INDEPENDENT OPTIONAL CATEGORIES: TESTS & MIND MAPS)
     // =========================================================================
     console.log("--- PART 1: Resource Assignment System ---");
 
@@ -203,11 +176,11 @@ async function runImprovementsTestSuite() {
     assert(
       resEmpty.status === 400 &&
         dataEmpty.error?.toLowerCase().includes("at least one resource category"),
-      "1.1: Assignment rejected when all 3 categories are empty",
+      "1.1: Assignment rejected when all categories are empty",
       { status: resEmpty.status, dataEmpty }
     );
 
-    // 1.2: Tests only assignment (Mind Maps & Formula Sheets empty)
+    // 1.2: Tests only assignment (Mind Maps empty)
     const reqTestsOnly = new NextRequest("http://localhost:3000/api/admin/resources/assignments", {
       method: "POST",
       headers: { cookie: adminCookie, "content-type": "application/json" },
@@ -243,21 +216,21 @@ async function runImprovementsTestSuite() {
       { status: resMMOnly.status, dataMMOnly }
     );
 
-    // 1.4: Formula Sheets only assignment
+    // 1.4: Formula Sheets category is discontinued and rejected if alone
     const reqFSOnly = new NextRequest("http://localhost:3000/api/admin/resources/assignments", {
       method: "POST",
       headers: { cookie: adminCookie, "content-type": "application/json" },
       body: JSON.stringify({
         targetType: "BATCH",
         batchId: createdBatchId,
-        formulaSheetsFolderId: createdFormulaFolderId,
+        formulaSheetsFolderId: "discontinued-folder",
       }),
     });
     const resFSOnly = await createAssignmentHandler(reqFSOnly);
     const dataFSOnly = await resFSOnly.json();
     assert(
-      resFSOnly.status === 200 && dataFSOnly.success && dataFSOnly.createdCount >= 1,
-      "1.4: Scenario 3 - Formula Sheets Folder assigned with other categories empty",
+      resFSOnly.status === 400 && dataFSOnly.error?.includes("at least one resource category"),
+      "1.4: Scenario 3 - Discontinued formulaSheetsFolderId is safely ignored and rejected if alone",
       { status: resFSOnly.status, dataFSOnly }
     );
 

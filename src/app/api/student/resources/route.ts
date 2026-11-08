@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
 
     const { data: assignments, error: aError } = await assignmentQuery;
     if (aError) {
-      return NextResponse.json({ success: true, mindMaps: [], formulaSheets: [] });
+      return NextResponse.json({ success: true, mindMaps: [] });
     }
 
     const folderIds = (assignments || [])
@@ -75,23 +75,23 @@ export async function GET(request: NextRequest) {
 
     if (conditions.length === 0) {
       // No assignments granted yet
-      return NextResponse.json({ success: true, mindMaps: [], formulaSheets: [] });
+      return NextResponse.json({ success: true, mindMaps: [] });
     }
 
-    resourcesQuery = resourcesQuery.or(conditions.join(","));
+    resourcesQuery = resourcesQuery
+      .eq("resource_type", "MIND_MAP")
+      .or(conditions.join(","));
     const { data: resources, error: rError } = await resourcesQuery.order("subject", { ascending: true });
 
     if (rError) {
-      return NextResponse.json({ success: true, mindMaps: [], formulaSheets: [] });
+      return NextResponse.json({ success: true, mindMaps: [] });
     }
 
     const mindMaps = (resources || []).filter((r) => r.resource_type === "MIND_MAP");
-    const formulaSheets = (resources || []).filter((r) => r.resource_type === "FORMULA_SHEET");
 
     return NextResponse.json({
       success: true,
       mindMaps,
-      formulaSheets,
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Internal error";

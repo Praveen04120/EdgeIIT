@@ -48,7 +48,6 @@ export const metadata: Metadata = {
     "IITian Mentorship",
     "JEE Advanced Mentorship",
     "Chapter-Wise Mind Maps",
-    "JEE Formula Sheets",
     "NEET Revision",
     "Competitive Exam Preparation",
   ],

@@ -8,7 +8,6 @@ import {
   LayoutDashboard,
   FileQuestion,
   BrainCircuit,
-  FileSpreadsheet,
   BarChart3,
   CalendarCheck,
   LogOut,
@@ -39,7 +38,6 @@ export default function StudentNavbar({ student }: StudentNavbarProps) {
     { label: "Dashboard", href: "/student", icon: LayoutDashboard },
     { label: "CBT Tests", href: "/student/tests", icon: FileQuestion },
     { label: "Mind Maps", href: "/student/mind-maps", icon: BrainCircuit },
-    { label: "Formula Sheets", href: "/student/formula-sheets", icon: FileSpreadsheet },
     { label: "Performance", href: "/student/analytics", icon: BarChart3 },
     { label: "IITian Counselling", href: "/student/counselling", icon: CalendarCheck },
   ];
@@ -163,11 +161,10 @@ export default function StudentNavbar({ student }: StudentNavbarProps) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
-                    isActive
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${isActive
                       ? "bg-[#173F7A] text-[#FFFDF9] shadow-xs"
                       : "text-slate-600 hover:text-[#173F7A] hover:bg-[#F1E4D2]/40"
-                  }`}
+                    }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
                   <span>{item.label}</span>
@@ -206,11 +203,10 @@ export default function StudentNavbar({ student }: StudentNavbarProps) {
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
-                    isActive
+                  className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-colors ${isActive
                       ? "bg-[#173F7A] text-[#FFFDF9]"
                       : "text-slate-700 hover:bg-[#F1E4D2]/40"
-                  }`}
+                    }`}
                 >
                   <Icon className="w-4 h-4" />
                   <span>{item.label}</span>

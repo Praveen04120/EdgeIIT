@@ -23,12 +23,11 @@ import {
   X,
   FileQuestion,
   BrainCircuit,
-  FileSpreadsheet,
 } from "lucide-react";
 
 interface Assignment {
   id: string;
-  category?: string; // 'TEST' | 'MIND_MAP' | 'FORMULA_SHEET' | 'RESOURCE'
+  category?: string; // 'TEST' | 'MIND_MAP' | 'RESOURCE'
   source_table?: "test_assignments" | "resource_assignments";
   assignment_type: "FOLDER" | "RESOURCE" | "TEST";
   target_type: "BATCH" | "STUDENT";
@@ -145,11 +144,10 @@ export default function AssignmentsManagement() {
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [studentSearch, setStudentSearch] = useState("");
 
-  // Three Independent Resource Categories (All Optional, at least 1 required)
+  // Two Independent Resource Categories (All Optional, at least 1 required)
   const [selectedTestFolderId, setSelectedTestFolderId] = useState("");
   const [selectedTestId, setSelectedTestId] = useState("");
   const [selectedMindMapFolderId, setSelectedMindMapFolderId] = useState("");
-  const [selectedFormulaSheetFolderId, setSelectedFormulaSheetFolderId] = useState("");
   const [notes, setNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -219,10 +217,9 @@ export default function AssignmentsManagement() {
     // Validation: At least one category must have a valid selection
     const hasTest = Boolean(selectedTestFolderId || selectedTestId);
     const hasMindMap = Boolean(selectedMindMapFolderId);
-    const hasFormulaSheet = Boolean(selectedFormulaSheetFolderId);
 
-    if (!hasTest && !hasMindMap && !hasFormulaSheet) {
-      setError("Please select at least one resource category to assign (Tests, Mind Maps, or Formula Sheets).");
+    if (!hasTest && !hasMindMap) {
+      setError("Please select at least one resource category to assign (Tests or Mind Maps).");
       return;
     }
 
@@ -245,7 +242,6 @@ export default function AssignmentsManagement() {
       testFolderId: selectedTestFolderId || null,
       testId: selectedTestId || null,
       mindMapsFolderId: selectedMindMapFolderId || null,
-      formulaSheetsFolderId: selectedFormulaSheetFolderId || null,
       notes,
     };
 
@@ -264,7 +260,6 @@ export default function AssignmentsManagement() {
         setSelectedTestFolderId("");
         setSelectedTestId("");
         setSelectedMindMapFolderId("");
-        setSelectedFormulaSheetFolderId("");
         setNotes("");
         fetchData();
       } else {
@@ -335,8 +330,7 @@ export default function AssignmentsManagement() {
     const catMatch =
       categoryFilter === "all" ||
       (categoryFilter === "TEST" && a.category === "TEST") ||
-      (categoryFilter === "MIND_MAP" && a.category === "MIND_MAP") ||
-      (categoryFilter === "FORMULA_SHEET" && a.category === "FORMULA_SHEET");
+      (categoryFilter === "MIND_MAP" && a.category === "MIND_MAP");
 
     const itemName = a.item_name || a.resource_folders?.name || a.tests?.title || a.study_resources?.title || "";
     const targetName = a.target_name || a.batches?.name || a.students?.full_name || "";
@@ -374,7 +368,7 @@ export default function AssignmentsManagement() {
             Resource Assignments
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Single central assignment portal: Grant Tests, Mind Maps, and Formula Sheets to batches or individual students.
+            Single central assignment portal: Grant Tests and Mind Maps to batches or individual students.
           </p>
         </div>
 
@@ -437,7 +431,6 @@ export default function AssignmentsManagement() {
             <option value="all">All Categories</option>
             <option value="TEST">Tests &amp; Question Bank</option>
             <option value="MIND_MAP">Mind Maps</option>
-            <option value="FORMULA_SHEET">Formula Sheets</option>
           </select>
 
           {/* Target Type Filter */}
@@ -515,11 +508,6 @@ export default function AssignmentsManagement() {
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold text-[10px] bg-purple-50 text-purple-700 border border-purple-200">
                           <BrainCircuit className="w-3 h-3 text-purple-600" />
                           Mind Map
-                        </span>
-                      ) : a.category === "FORMULA_SHEET" ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold text-[10px] bg-amber-50 text-amber-800 border border-amber-200">
-                          <FileSpreadsheet className="w-3 h-3 text-amber-700" />
-                          Formula Sheet
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold text-[10px] bg-slate-100 text-slate-700 border border-slate-200">
@@ -655,7 +643,7 @@ export default function AssignmentsManagement() {
         </div>
       )}
 
-      {/* NEW THREE-CATEGORY ASSIGNMENT MODAL */}
+      {/* TWO-CATEGORY ASSIGNMENT MODAL: TESTS & MIND MAPS */}
       {showModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-xl rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 sm:p-7 max-h-[92vh] overflow-y-auto">
@@ -898,38 +886,6 @@ export default function AssignmentsManagement() {
                     </select>
                   </div>
                 </div>
-
-                {/* CATEGORY C: FORMULA SHEETS */}
-                <div className="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 transition-all space-y-2">
-                  <div className="flex items-center gap-2">
-                    <div className="p-1.5 rounded-lg bg-amber-100 text-amber-800">
-                      <FileSpreadsheet className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h4 className="text-xs font-bold text-slate-800">
-                        C. Formula Sheets
-                      </h4>
-                      <p className="text-[10px] text-slate-500">
-                        Select a formula sheet folder (automatically syncs all current and future formula sheets)
-                      </p>
-                    </div>
-                  </div>
-
-                  <div>
-                    <select
-                      value={selectedFormulaSheetFolderId}
-                      onChange={(e) => setSelectedFormulaSheetFolderId(e.target.value)}
-                      className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-50 border border-slate-200 text-slate-800 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#173F7A]"
-                    >
-                      <option value="">-- None / Do Not Assign --</option>
-                      {resourceFolders.map((rf) => (
-                        <option key={rf.id} value={rf.id}>
-                          {rf.name} ({rf.exam_category}{rf.subject ? ` • ${rf.subject}` : ""})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
               </div>
 
               {/* Notes */}
@@ -1019,7 +975,7 @@ export default function AssignmentsManagement() {
                     </p>
                   </div>
                   <p className="text-[11px] text-slate-500">
-                    Removing this assignment will revoke access for the target students. The original test, folder, mind map, or formula sheet will <strong>NOT</strong> be deleted.
+                    Removing this assignment will revoke access for the target students. The original test, test folder, or mind map folder will <strong>NOT</strong> be deleted.
                   </p>
                 </div>
 
