@@ -46,7 +46,7 @@ function getExamSubjectConfig(examType: string): {
 }
 
 /**
- * GET: Fetches dynamic subject section details and question counts for a test.
+ * GET: Fetches dynamic subject section details, available question numbers, and counts for a test.
  */
 export async function GET(request: NextRequest) {
   const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
@@ -94,7 +94,11 @@ export async function GET(request: NextRequest) {
       subjectCounts[sub] = 0;
     });
 
+    const availableQuestionOrders: number[] = [];
+
     (testQuestions || []).forEach((tq) => {
+      availableQuestionOrders.push(tq.question_order);
+
       const sec = (tq.section_name || "").toLowerCase();
       const subj = ((tq.questions as any)?.subject || "").toLowerCase();
       const order = tq.question_order;
@@ -143,6 +147,8 @@ export async function GET(request: NextRequest) {
       hasActiveAttempts: Boolean(inProgressAttempts && inProgressAttempts > 0),
       activeAttemptsCount: inProgressAttempts || 0,
       subjects: formattedSubjects,
+      availableQuestionOrders: availableQuestionOrders.sort((a, b) => a - b),
+      totalQuestions: availableQuestionOrders.length,
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Internal error";
@@ -151,7 +157,7 @@ export async function GET(request: NextRequest) {
 }
 
 /**
- * POST: Atomically reshuffles/exchanges two sections within a test.
+ * POST: Handles both Section Reshuffling and Question Reshuffling.
  */
 export async function POST(request: NextRequest) {
   const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
@@ -167,12 +173,249 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const testId = String(body.testId || "").trim();
-    const subject1 = String(body.subject1 || "").trim();
-    const subject2 = String(body.subject2 || "").trim();
 
     if (!testId) {
       return NextResponse.json({ success: false, error: "Missing required field: testId." }, { status: 400 });
     }
+
+    // 1. Fetch test details
+    const { data: test, error: tErr } = await supabase
+      .from("tests")
+      .select("id, title, exam_type, status, is_published, total_marks")
+      .eq("id", testId)
+      .maybeSingle();
+
+    if (tErr || !test) {
+      return NextResponse.json({ success: false, error: "Test not found." }, { status: 404 });
+    }
+
+    // 2. Protect active student attempts (Module 6 & Module 7)
+    const { count: activeAttemptsCount } = await supabase
+      .from("exam_attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("test_id", testId)
+      .eq("status", "in_progress");
+
+    if (activeAttemptsCount && activeAttemptsCount > 0) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Cannot reshuffle while students are actively taking this test (${activeAttemptsCount} in-progress attempt(s)). Please wait until students have submitted their attempts.`,
+        },
+        { status: 409 }
+      );
+    }
+
+    const TEMP_BUFFER_OFFSET = 50000;
+
+    // =========================================================================
+    // BRANCH A: RESHUFFLE QUESTIONS (Exchange individual question numbers)
+    // =========================================================================
+    if (body.mode === "questions" || (Array.isArray(body.pairs) && body.pairs.length > 0)) {
+      const rawPairs = body.pairs;
+      if (!Array.isArray(rawPairs) || rawPairs.length === 0) {
+        return NextResponse.json(
+          { success: false, error: "Please provide at least one valid question pair to reshuffle." },
+          { status: 400 }
+        );
+      }
+
+      // Fetch all test_questions for this test
+      const { data: allTQs, error: tqErr } = await supabase
+        .from("test_questions")
+        .select("id, question_id, question_order, section_name")
+        .eq("test_id", testId)
+        .order("question_order", { ascending: true });
+
+      if (tqErr || !allTQs || allTQs.length === 0) {
+        return NextResponse.json(
+          { success: false, error: "No questions found for this test." },
+          { status: 404 }
+        );
+      }
+
+      const tqByOrder = new Map<number, any>();
+      allTQs.forEach((tq) => tqByOrder.set(tq.question_order, tq));
+
+      // Validate each pair and verify no duplicate usage
+      const usedOrders = new Set<number>();
+      const validatedPairs: Array<{ from: number; to: number }> = [];
+
+      for (let i = 0; i < rawPairs.length; i++) {
+        const p = rawPairs[i];
+        const fromNum = parseInt(String(p.from), 10);
+        const toNum = parseInt(String(p.to), 10);
+
+        if (isNaN(fromNum) || isNaN(toNum)) {
+          return NextResponse.json(
+            { success: false, error: `Pair #${i + 1} has an invalid or incomplete question number.` },
+            { status: 400 }
+          );
+        }
+
+        if (fromNum === toNum) {
+          return NextResponse.json(
+            { success: false, error: `Question ${fromNum} cannot be paired with itself in Pair #${i + 1}.` },
+            { status: 400 }
+          );
+        }
+
+        if (!tqByOrder.has(fromNum)) {
+          return NextResponse.json(
+            { success: false, error: `Question ${fromNum} does not exist in this test.` },
+            { status: 400 }
+          );
+        }
+
+        if (!tqByOrder.has(toNum)) {
+          return NextResponse.json(
+            { success: false, error: `Question ${toNum} does not exist in this test.` },
+            { status: 400 }
+          );
+        }
+
+        if (usedOrders.has(fromNum)) {
+          return NextResponse.json(
+            { success: false, error: `Question ${fromNum} is selected in multiple pairs. Each question can only be in one pair.` },
+            { status: 400 }
+          );
+        }
+
+        if (usedOrders.has(toNum)) {
+          return NextResponse.json(
+            { success: false, error: `Question ${toNum} is selected in multiple pairs. Each question can only be in one pair.` },
+            { status: 400 }
+          );
+        }
+
+        usedOrders.add(fromNum);
+        usedOrders.add(toNum);
+        validatedPairs.push({ from: fromNum, to: toNum });
+      }
+
+      // Build target order mapping for affected test_question rows
+      const targetOrderMap = new Map<string, number>();
+      const affectedRows: any[] = [];
+
+      validatedPairs.forEach((pair) => {
+        const tqFrom = tqByOrder.get(pair.from);
+        const tqTo = tqByOrder.get(pair.to);
+
+        targetOrderMap.set(tqFrom.id, pair.to);
+        targetOrderMap.set(tqTo.id, pair.from);
+
+        affectedRows.push(tqFrom);
+        affectedRows.push(tqTo);
+      });
+
+      // Save exact snapshot for rollback safety
+      const snapshot = affectedRows.map((r) => ({
+        id: r.id,
+        question_order: r.question_order,
+      }));
+
+      try {
+        // PHASE 1: Move all affected rows to temporary buffer orders (+50000)
+        // Vacates all original slot numbers to avoid unique_test_order constraint collision
+        for (const row of affectedRows) {
+          const { error: p1Err } = await supabase
+            .from("test_questions")
+            .update({ question_order: row.question_order + TEMP_BUFFER_OFFSET })
+            .eq("id", row.id);
+
+          if (p1Err) throw new Error(`Phase 1 buffer move failed for Q#${row.question_order}: ${p1Err.message}`);
+        }
+
+        // PHASE 2: Move each row from buffer to its destination target order
+        for (const row of affectedRows) {
+          const newOrder = targetOrderMap.get(row.id)!;
+          const { error: p2Err } = await supabase
+            .from("test_questions")
+            .update({ question_order: newOrder })
+            .eq("id", row.id);
+
+          if (p2Err) throw new Error(`Phase 2 moving Q#${row.question_order} to Q#${newOrder} failed: ${p2Err.message}`);
+        }
+
+        // PHASE 3: Audit log
+        try {
+          await supabase.from("admin_audit_logs").insert({
+            action: "RESHUFFLE_QUESTIONS",
+            entity_type: "tests",
+            entity_id: testId,
+            details: {
+              testTitle: test.title,
+              examType: test.exam_type,
+              pairs: validatedPairs,
+              affectedQuestionsCount: affectedRows.length,
+              timestamp: new Date().toISOString(),
+            },
+          });
+        } catch (auditErr) {
+          console.warn("[Admin Reshuffle Questions] Audit log warning:", auditErr);
+        }
+
+        // PHASE 4: Verification in database
+        const { data: verifyTQs, error: vErr } = await supabase
+          .from("test_questions")
+          .select("id, question_id, question_order")
+          .eq("test_id", testId)
+          .in("id", affectedRows.map((r) => r.id));
+
+        if (vErr || !verifyTQs) {
+          throw new Error("Verification step failed after question order update.");
+        }
+
+        for (const vtq of verifyTQs) {
+          const expected = targetOrderMap.get(vtq.id);
+          if (vtq.question_order !== expected) {
+            throw new Error(`Verification mismatch: question row ${vtq.id} order is ${vtq.question_order}, expected ${expected}`);
+          }
+        }
+
+        return NextResponse.json({
+          success: true,
+          mode: "questions",
+          message: `Successfully reshuffled ${validatedPairs.length} question pair(s) for test "${test.title}".`,
+          details: {
+            testId,
+            testTitle: test.title,
+            exchangedPairs: validatedPairs,
+            affectedCount: affectedRows.length,
+          },
+        });
+      } catch (opErr: any) {
+        console.error("[Admin Reshuffle Questions] Failed, rolling back:", opErr);
+
+        // Safe Rollback: move to buffer then restore exact snapshot
+        for (const snap of snapshot) {
+          await supabase
+            .from("test_questions")
+            .update({ question_order: snap.question_order + TEMP_BUFFER_OFFSET })
+            .eq("id", snap.id);
+        }
+        for (const snap of snapshot) {
+          await supabase
+            .from("test_questions")
+            .update({ question_order: snap.question_order })
+            .eq("id", snap.id);
+        }
+
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Question reshuffle failed and changes were safely rolled back: ${opErr.message || opErr}`,
+          },
+          { status: 500 }
+        );
+      }
+    }
+
+    // =========================================================================
+    // BRANCH B: RESHUFFLE COMPLETE SECTIONS (Existing Functionality Preserved)
+    // =========================================================================
+    const subject1 = String(body.subject1 || "").trim();
+    const subject2 = String(body.subject2 || "").trim();
 
     if (!subject1 || !subject2) {
       return NextResponse.json(
@@ -188,40 +431,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 1. Fetch test details
-    const { data: test, error: tErr } = await supabase
-      .from("tests")
-      .select("id, title, exam_type, status, is_published, total_marks")
-      .eq("id", testId)
-      .maybeSingle();
-
-    if (tErr || !test) {
-      return NextResponse.json({ success: false, error: "Test not found." }, { status: 404 });
-    }
-
-    // 2. Protect active student attempts (Module 3.3 & Module 3.4)
-    const { count: activeAttemptsCount } = await supabase
-      .from("exam_attempts")
-      .select("id", { count: "exact", head: true })
-      .eq("test_id", testId)
-      .eq("status", "in_progress");
-
-    if (activeAttemptsCount && activeAttemptsCount > 0) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: `Cannot reshuffle sections while students are actively taking this test (${activeAttemptsCount} in-progress attempt(s)). Please wait until students have submitted their attempts.`,
-        },
-        { status: 409 }
-      );
-    }
-
-    // 3. Derive standard exam slot ranges
+    // Derive standard exam slot ranges
     const config = getExamSubjectConfig(test.exam_type);
     const range1 = config.ranges[subject1];
     const range2 = config.ranges[subject2];
 
-    // 4. Fetch all test_questions for this test with existing questions
+    // Fetch all test_questions for this test with existing questions
     const { data: allTQs, error: tqErr } = await supabase
       .from("test_questions")
       .select("id, question_id, question_order, section_name, positive_marks, negative_marks, questions(id, subject)")
@@ -273,7 +488,6 @@ export async function POST(request: NextRequest) {
     const section2Name = group2[0]?.section_name || `${subject2} Section A`;
 
     // Calculate base slot offsets
-    // If range is defined, use standard start; otherwise fallback to existing min order
     const baseSlot1 = range1?.start ?? (group1[0]?.question_order || 1);
     const baseSlot2 = range2?.start ?? (group2[0]?.question_order || 51);
 
@@ -289,10 +503,6 @@ export async function POST(request: NextRequest) {
       id: tq.question_id,
       subject: (tq.questions as any)?.subject || "",
     }));
-
-    // Perform the two-phase swap
-    // Buffer offset of 50000 ensures no collision with unique_test_order (test_id, question_order)
-    const TEMP_BUFFER_OFFSET = 50000;
 
     try {
       // PHASE 1: Move Group 1 to temporary buffer orders
@@ -377,7 +587,6 @@ export async function POST(request: NextRequest) {
           },
         });
       } catch (auditErr) {
-        // Non-blocking audit log
         console.warn("[Admin Reshuffle] Audit log warning:", auditErr);
       }
 
@@ -394,6 +603,7 @@ export async function POST(request: NextRequest) {
 
       return NextResponse.json({
         success: true,
+        mode: "sections",
         message: `Successfully exchanged sections "${subject1}" and "${subject2}" for test "${test.title}".`,
         details: {
           testId,
@@ -411,7 +621,6 @@ export async function POST(request: NextRequest) {
       console.error("[Admin Reshuffle] Operation failed, executing rollback:", operationError);
 
       // SAFE ROLLBACK
-      // Step A: Move all group1 rows to buffer to avoid unique constraint collisions
       for (const tq of snapshotTQs) {
         await supabase
           .from("test_questions")
@@ -419,7 +628,6 @@ export async function POST(request: NextRequest) {
           .eq("id", tq.id);
       }
 
-      // Step B: Restore all test_questions to exact original orders and sections
       for (const tq of snapshotTQs) {
         await supabase
           .from("test_questions")
@@ -430,7 +638,6 @@ export async function POST(request: NextRequest) {
           .eq("id", tq.id);
       }
 
-      // Step C: Restore all questions.subject
       for (const q of snapshotQuestions) {
         await supabase
           .from("questions")
@@ -451,4 +658,3 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }
-
