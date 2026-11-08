@@ -5,6 +5,7 @@ export interface IITianMentor {
   affiliation: string;
   image: string;
   objectPosition?: string;
+  objectFit?: "cover" | "contain";
   specialization: string;
   description: string;
   focusAreas: string[];
@@ -49,12 +50,13 @@ export const IITIANS_MENTORS: IITianMentor[] = [
       "Mock tests are not just for calculating percentiles; they are diagnostic maps. Categorizing errors into conceptual gaps versus calculation slips turns every test into an immediate jump in exam accuracy.",
   },
   {
-    id: "mentor-himanshu",
-    name: "Himanshu",
+    id: "mentor-arun",
+    name: "Arun",
     title: "IITian Mentor",
     affiliation: "IIT Delhi",
-    image: "/images/mentors/mentor-3.jpg",
-    objectPosition: "center 0%",
+    image: "/images/mentors/arun.png",
+    objectPosition: "center center",
+    objectFit: "contain",
     specialization: "Revision Roadmaps & Test Composure",
     description:
       "Provides structured study roadmaps, exam-day negative-marking control, and regular motivation to keep students consistent throughout their prep.",

@@ -162,7 +162,7 @@ const structuredData = {
         },
         {
           "@type": "Person",
-          name: "Himanshu",
+          name: "Arun",
           jobTitle: "IITian Academic Mentor",
           alumniOf: {
             "@type": "EducationalOrganization",
