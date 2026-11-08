@@ -51,7 +51,7 @@ export default function MentorsPerspective() {
                   <div
                     className={
                       isThirdMentor
-                        ? "relative w-20 h-28 xs:w-24 xs:h-32 sm:w-20 sm:h-28 rounded-xl sm:rounded-2xl overflow-hidden border-2 border-[#173F7A] shadow-md bg-[#FAF4EC]"
+                        ? "relative w-20 h-24 xs:w-24 xs:h-28 sm:w-20 sm:h-24 rounded-xl overflow-hidden border-2 border-[#173F7A] shadow-md bg-[#E5CBA9]/30"
                         : "relative w-20 h-24 xs:w-24 xs:h-28 sm:w-20 sm:h-20 rounded-xl sm:rounded-full overflow-hidden border-2 border-[#173F7A] shadow-md bg-[#E5CBA9]/30"
                     }
                   >
@@ -59,16 +59,8 @@ export default function MentorsPerspective() {
                       src={mentor.image}
                       alt={`${mentor.name} — ${mentor.affiliation}`}
                       fill
-                      style={
-                        isThirdMentor
-                          ? { objectFit: "contain", objectPosition: "center center" }
-                          : { objectPosition: mentor.objectPosition || "center top" }
-                      }
-                      className={
-                        isThirdMentor
-                          ? "object-contain object-center p-0.5 sm:p-1"
-                          : "object-cover object-top"
-                      }
+                      style={{ objectPosition: mentor.objectPosition || "center top" }}
+                      className="object-cover object-top"
                       sizes="(max-width: 640px) 100px, 80px"
                     />
                   </div>

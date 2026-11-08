@@ -55,8 +55,8 @@ export const IITIANS_MENTORS: IITianMentor[] = [
     title: "IITian Mentor",
     affiliation: "IIT Delhi",
     image: "/images/mentors/arun.png",
-    objectPosition: "center center",
-    objectFit: "contain",
+    objectPosition: "center 0%",
+    objectFit: "cover",
     specialization: "Revision Roadmaps & Test Composure",
     description:
       "Provides structured study roadmaps, exam-day negative-marking control, and regular motivation to keep students consistent throughout their prep.",

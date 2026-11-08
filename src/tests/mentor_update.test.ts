@@ -37,22 +37,22 @@ function runTests() {
   assert.strictEqual(m3.name, "Arun", "Mentor 3 name must be Arun");
   assert.strictEqual(m3.image, "/images/mentors/arun.png", "Mentor 3 image must be /images/mentors/arun.png");
   assert.strictEqual(m3.affiliation, "IIT Delhi", "Mentor 3 affiliation must be IIT Delhi");
-  assert.strictEqual(m3.objectFit, "contain", "Mentor 3 objectFit must be contain");
+  assert.strictEqual(m3.objectFit, "cover", "Mentor 3 objectFit must be cover to fill the complete frame");
+  assert.strictEqual(m3.objectPosition, "center 0%", "Mentor 3 objectPosition must align top to preserve full head/hair");
   assert(m3.quote && m3.quote.length > 20, "Mentor 3 quote must be preserved");
   assert.strictEqual(m3.specialization, "Revision Roadmaps & Test Composure", "Mentor 3 specialization preserved");
-  console.log("[PASS] Mentor 3 updated to Arun with image /images/mentors/arun.png and objectFit contain");
+  console.log("[PASS] Mentor 3 updated to Arun with image /images/mentors/arun.png, objectFit cover and objectPosition center 0%");
 
   // 3. Verify MentorsPerspective component logic
   const componentPath = path.join(process.cwd(), "src", "components", "MentorsPerspective.tsx");
   const componentCode = fs.readFileSync(componentPath, "utf8");
 
   assert(componentCode.includes("isThirdMentor"), "MentorsPerspective must handle the third mentor specifically");
-  assert(componentCode.includes("object-contain"), "MentorsPerspective must include object-contain");
-  assert(componentCode.includes("objectFit: \"contain\""), "MentorsPerspective must include inline objectFit contain");
-  assert(componentCode.includes("objectPosition: \"center center\""), "MentorsPerspective must center Arun's photograph");
-  assert(componentCode.includes("bg-[#FAF4EC]"), "MentorsPerspective must provide a clean neutral background for third mentor");
+  assert(componentCode.includes("object-cover object-top"), "MentorsPerspective must use object-cover object-top to fill the frame without distortion");
+  assert(componentCode.includes("sm:w-20 sm:h-24 rounded-xl"), "MentorsPerspective must maintain compact portrait frame dimensions with rounded corners");
+  assert(!componentCode.includes("object-contain"), "MentorsPerspective must NOT use object-contain (which leaves empty side gaps)");
   assert(!componentCode.includes("Himanshu"), "MentorsPerspective must NOT contain Himanshu");
-  console.log("[PASS] MentorsPerspective correctly renders Mentor 3 with object-fit: contain, centered, neutral background");
+  console.log("[PASS] MentorsPerspective correctly renders Mentor 3 filling the portrait frame with object-fit: cover");
 
   // 4. Verify no remaining "Himanshu" in data or layout
   const dataMentorsCode = fs.readFileSync(path.join(process.cwd(), "src", "data", "mentors.ts"), "utf8");
@@ -68,3 +68,4 @@ function runTests() {
 }
 
 runTests();
+
