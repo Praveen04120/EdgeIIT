@@ -350,21 +350,24 @@ export default function ReferralPortalPage() {
 
               {/* Input 1: Referral Code */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
+                <label htmlFor="referral-code" className="text-xs font-bold text-slate-700 flex items-center justify-between">
                   <span>Referral Code</span>
-                  <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">
+                  <span className="text-[10px] text-slate-600 font-semibold uppercase tracking-wider">
                     Assigned by EdgeIIT
                   </span>
                 </label>
                 <div className="relative">
                   <TicketPercent className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
+                    id="referral-code"
+                    name="referralCode"
                     type="text"
                     value={loginCode}
                     onChange={(e) => setLoginCode(e.target.value.toUpperCase().replace(/\s+/g, ""))}
                     placeholder="e.g. APEXIIT"
                     required
                     autoFocus
+                    autoComplete="username"
                     className="w-full pl-10 pr-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-slate-900 font-mono font-bold tracking-wider text-sm focus:outline-none focus:ring-2 focus:ring-[#173F7A] focus:border-transparent transition-all placeholder:font-sans placeholder:font-normal placeholder:text-slate-400"
                   />
                 </div>
@@ -372,7 +375,7 @@ export default function ReferralPortalPage() {
 
               {/* Input 2: Password */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
+                <label htmlFor="referral-password" className="text-xs font-bold text-slate-700 flex items-center justify-between">
                   <span>Password</span>
                   <button
                     type="button"
@@ -386,11 +389,14 @@ export default function ReferralPortalPage() {
                 <div className="relative">
                   <KeyRound className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
+                    id="referral-password"
+                    name="referralPassword"
                     type={showPassword ? "text" : "password"}
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
                     placeholder="Enter configured password"
                     required
+                    autoComplete="current-password"
                     className="w-full pl-10 pr-10 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#173F7A] focus:border-transparent transition-all placeholder:text-slate-400"
                   />
                 </div>
@@ -417,7 +423,7 @@ export default function ReferralPortalPage() {
 
               <div className="pt-2 text-center text-xs text-slate-500 space-y-1">
                 <p>Protected by EdgeIIT Authentication & Session Shield.</p>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-slate-600">
                   Forgot credentials? Please contact your EdgeIIT program coordinator.
                 </p>
               </div>

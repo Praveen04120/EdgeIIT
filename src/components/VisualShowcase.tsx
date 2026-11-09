@@ -92,7 +92,6 @@ export default function VisualShowcase() {
               src={showcaseItems[activeTab].image}
               alt={showcaseItems[activeTab].title}
               fill
-              priority
               className="object-contain object-center transition-all duration-500"
               sizes="(max-width: 1024px) 100vw, 900px"
             />

@@ -57,7 +57,7 @@ export default function AdminLoginGate({ onSuccess }: AdminLoginGateProps) {
       <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-[#315C96]/30 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-[#E5CBA9]/10 rounded-full blur-3xl pointer-events-none" />
 
-      <div className="relative w-full max-w-md bg-[#FFFDF9] rounded-3xl shadow-2xl border-2 border-[#E5CBA9]/40 overflow-hidden">
+      <main className="relative w-full max-w-md bg-[#FFFDF9] rounded-3xl shadow-2xl border-2 border-[#E5CBA9]/40 overflow-hidden">
         {/* Top header accent */}
         <div className="bg-[#173F7A] px-6 py-8 text-center relative overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent pointer-events-none" />
@@ -171,7 +171,7 @@ export default function AdminLoginGate({ onSuccess }: AdminLoginGateProps) {
             </p>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

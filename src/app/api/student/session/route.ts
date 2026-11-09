@@ -6,8 +6,14 @@ export async function GET(request: NextRequest) {
 
   if (!student) {
     return NextResponse.json(
-      { success: false, authenticated: false, error: "Unauthorized student session" },
-      { status: 401 }
+      { success: true, authenticated: false, student: null },
+      {
+        status: 200,
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate",
+          Pragma: "no-cache",
+        },
+      }
     );
   }
 

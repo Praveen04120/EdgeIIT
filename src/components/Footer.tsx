@@ -47,9 +47,9 @@ export default function Footer({ onOpenLogin }: FooterProps) {
 
           {/* Quick Navigation (2 cols) */}
           <div className="lg:col-span-2 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white">
               Navigation
-            </h4>
+            </h3>
             <ul className="space-y-2 text-xs text-slate-300">
               <li>
                 <Link href="/jee-preparation" className="hover:text-[#E5CBA9] transition-colors">
@@ -96,9 +96,9 @@ export default function Footer({ onOpenLogin }: FooterProps) {
 
           {/* Programs (3 cols) */}
           <div className="lg:col-span-3 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white">
               Our Programs
-            </h4>
+            </h3>
             <ul className="space-y-2 text-xs text-slate-300">
               <li>
                 <Link
@@ -183,9 +183,9 @@ export default function Footer({ onOpenLogin }: FooterProps) {
 
           {/* Portal & Contact (3 cols) */}
           <div className="lg:col-span-3 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white">
               Student Portal & Free Counselling
-            </h4>
+            </h3>
             <p className="text-xs text-slate-300/80 leading-relaxed">
               Book a free counselling session or log in to access scheduled test series and mind maps.
             </p>

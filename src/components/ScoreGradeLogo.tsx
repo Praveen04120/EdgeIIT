@@ -27,7 +27,6 @@ export function EdgeIITLogo({
             width={180}
             height={53}
             className="h-11 sm:h-12 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
-            priority
           />
         </div>
       </div>

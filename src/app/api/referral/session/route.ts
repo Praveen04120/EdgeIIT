@@ -14,8 +14,14 @@ export async function GET(request: NextRequest) {
 
     if (!session.authenticated || !session.couponCode) {
       return NextResponse.json(
-        { authenticated: false, error: session.error || "Not authenticated." },
-        { status: 401 }
+        { authenticated: false, couponCode: null, error: session.error || "Not authenticated." },
+        {
+          status: 200,
+          headers: {
+            "Cache-Control": "no-store, no-cache, must-revalidate",
+            Pragma: "no-cache",
+          },
+        }
       );
     }
 

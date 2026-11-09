@@ -42,7 +42,7 @@ export default function AboutSection() {
                 <div className="w-8 h-8 rounded-xl bg-[#F1E4D2] text-[#173F7A] flex items-center justify-center mb-2">
                   <ShieldCheck className="w-4 h-4" />
                 </div>
-                <h4 className="font-bold text-sm text-[#173F7A]">Honest & Grounded</h4>
+                <h3 className="font-bold text-sm text-[#173F7A]">Honest & Grounded</h3>
                 <p className="text-xs text-[#202124]/75 mt-1 leading-relaxed">
                   No artificial rank guarantees or unrealistic score promises. Just structured, measurable progress.
                 </p>
@@ -52,7 +52,7 @@ export default function AboutSection() {
                 <div className="w-8 h-8 rounded-xl bg-[#F1E4D2] text-[#315C96] flex items-center justify-center mb-2">
                   <HeartHandshake className="w-4 h-4" />
                 </div>
-                <h4 className="font-bold text-sm text-[#173F7A]">Student-Centered Mentorship</h4>
+                <h3 className="font-bold text-sm text-[#173F7A]">Student-Centered Mentorship</h3>
                 <p className="text-xs text-[#202124]/75 mt-1 leading-relaxed">
                   1-on-1 guidance from IITian mentors who have conquered JEE and understand the real challenges.
                 </p>
@@ -70,21 +70,21 @@ export default function AboutSection() {
 
               <div className="space-y-4">
                 <div className="border-l-2 border-[#173F7A] pl-4 space-y-1">
-                  <h4 className="font-bold text-sm text-[#173F7A]">Structure Over Chaos</h4>
+                  <h3 className="font-bold text-sm text-[#173F7A]">Structure Over Chaos</h3>
                   <p className="text-xs text-[#202124]/75 leading-relaxed">
                     Clear 24-hour test windows and chapter-wise visual maps bring order to an otherwise chaotic preparation schedule.
                   </p>
                 </div>
 
                 <div className="border-l-2 border-[#315C96] pl-4 space-y-1">
-                  <h4 className="font-bold text-sm text-[#173F7A]">Human Mentorship</h4>
+                  <h3 className="font-bold text-sm text-[#173F7A]">Human Mentorship</h3>
                   <p className="text-xs text-[#202124]/75 leading-relaxed">
                     Mentors who listen to specific backlog struggles and help students plan practical, actionable next steps.
                   </p>
                 </div>
 
                 <div className="border-l-2 border-[#C49E72] pl-4 space-y-1">
-                  <h4 className="font-bold text-sm text-[#173F7A]">Accessible Excellence</h4>
+                  <h3 className="font-bold text-sm text-[#173F7A]">Accessible Excellence</h3>
                   <p className="text-xs text-[#202124]/75 leading-relaxed">
                     Transparent and accessible pricing so high-quality mentorship and CBT test series remain accessible to every student across India.
                   </p>

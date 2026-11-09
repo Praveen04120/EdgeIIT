@@ -58,7 +58,7 @@ export default function MentorshipSection() {
                     <Compass className="w-4.5 h-4.5" />
                   </div>
                   <div>
-                    <h4 className="text-xs font-bold text-[#173F7A]">Grounded Perspective</h4>
+                    <h3 className="text-xs font-bold text-[#173F7A]">Grounded Perspective</h3>
                     <p className="text-[11px] text-[#202124]/75 mt-0.5">
                       Insights from mentors who navigated the same competitive exam challenges.
                     </p>

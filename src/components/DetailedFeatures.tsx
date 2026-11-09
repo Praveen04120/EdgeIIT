@@ -47,7 +47,7 @@ export default function DetailedFeatures() {
                     <CheckCircle2 className="w-3.5 h-3.5" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-xs sm:text-sm text-[#173F7A]">Scheduled 24-Hour Test Windows</h4>
+                    <h3 className="font-bold text-xs sm:text-sm text-[#173F7A]">Scheduled 24-Hour Test Windows</h3>
                     <p className="text-xs text-[#202124]/80 leading-relaxed mt-0.5">
                       Available during a designated 24-hour window per test to enforce discipline while accommodating your daily study rhythm.
                     </p>
@@ -59,7 +59,7 @@ export default function DetailedFeatures() {
                     <CheckCircle2 className="w-3.5 h-3.5" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-xs sm:text-sm text-[#173F7A]">Full-Syllabus Exam-Pattern Tests</h4>
+                    <h3 className="font-bold text-xs sm:text-sm text-[#173F7A]">Full-Syllabus Exam-Pattern Tests</h3>
                     <p className="text-xs text-[#202124]/80 leading-relaxed mt-0.5">
                       Simulates full exam patterns for JEE (Physics, Chemistry, Maths) and NEET (Physics, Chemistry, Biology).
                     </p>
@@ -149,7 +149,7 @@ export default function DetailedFeatures() {
                     <Users className="w-3.5 h-3.5" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-xs sm:text-sm text-[#173F7A]">Personalized Mentoring Sessions</h4>
+                    <h3 className="font-bold text-xs sm:text-sm text-[#173F7A]">Personalized Mentoring Sessions</h3>
                     <p className="text-xs text-[#202124]/80 leading-relaxed mt-0.5">
                       Interactive strategy and guidance sessions conducted by IITian mentors focused on your target improvement areas.
                     </p>
@@ -161,7 +161,7 @@ export default function DetailedFeatures() {
                     <ShieldCheck className="w-3.5 h-3.5" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-xs sm:text-sm text-[#173F7A]">Continuous Mentorship Access</h4>
+                    <h3 className="font-bold text-xs sm:text-sm text-[#173F7A]">Continuous Mentorship Access</h3>
                     <p className="text-xs text-[#202124]/80 leading-relaxed mt-0.5">
                       Enrolled students can submit questions regarding backlog clearing, subject prioritization, and test analysis anytime.
                     </p>
@@ -213,7 +213,7 @@ export default function DetailedFeatures() {
                     <Layers className="w-3.5 h-3.5" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-xs sm:text-sm text-[#173F7A]">Relational Concept Mapping</h4>
+                    <h3 className="font-bold text-xs sm:text-sm text-[#173F7A]">Relational Concept Mapping</h3>
                     <p className="text-xs text-[#202124]/80 leading-relaxed mt-0.5">
                       Connects foundational theories with direct exam applications, helping you retain complex pathways.
                     </p>
@@ -225,7 +225,7 @@ export default function DetailedFeatures() {
                     <CheckCircle2 className="w-3.5 h-3.5" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-xs sm:text-sm text-[#173F7A]">High-Speed Pre-Exam Review</h4>
+                    <h3 className="font-bold text-xs sm:text-sm text-[#173F7A]">High-Speed Pre-Exam Review</h3>
                     <p className="text-xs text-[#202124]/80 leading-relaxed mt-0.5">
                       Designed to refresh an entire chapter in under 15 minutes before practice tests and main exams.
                     </p>

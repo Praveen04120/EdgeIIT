@@ -84,7 +84,6 @@ export default function MentorshipSlotPlannerModal({
               width={1024}
               height={682}
               className="w-full h-auto object-contain block"
-              priority
             />
           </div>
         </div>

@@ -6,7 +6,16 @@ export async function GET(request: NextRequest) {
   const isAuthenticated = verifyAdminSessionToken(token);
 
   if (!isAuthenticated) {
-    return NextResponse.json({ authenticated: false }, { status: 401 });
+    return NextResponse.json(
+      { authenticated: false },
+      {
+        status: 200,
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate",
+          Pragma: "no-cache",
+        },
+      }
+    );
   }
 
   return NextResponse.json({ authenticated: true });

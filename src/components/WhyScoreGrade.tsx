@@ -154,9 +154,9 @@ export default function WhyScoreGrade() {
                   </span>
                 </div>
 
-                <h4 className="text-lg sm:text-xl font-bold font-display text-[#173F7A]">
+                <h3 className="text-lg sm:text-xl font-bold font-display text-[#173F7A]">
                   {pillars[selectedPillar].title}
-                </h4>
+                </h3>
 
                 <p className="text-xs sm:text-sm text-[#202124] leading-relaxed">
                   {pillars[selectedPillar].detail}
