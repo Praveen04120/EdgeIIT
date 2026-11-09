@@ -62,7 +62,7 @@ export default function StudentNavbar({ student }: StudentNavbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-[#FFFDF9]/95 backdrop-blur-md border-b border-[#315C96]/20 shadow-xs">
+    <header className="sticky top-0 z-40 bg-[#F8F4EE]/95 backdrop-blur-md border-b border-[#315C96]/20 shadow-xs">
       {/* Administrator Support Mode Banner */}
       {student.isImpersonated && (
         <div className="bg-gradient-to-r from-amber-500 to-amber-600 text-amber-950 px-4 py-2 text-xs font-bold flex items-center justify-between border-b border-amber-600/40 shadow-xs">
@@ -147,7 +147,7 @@ export default function StudentNavbar({ student }: StudentNavbarProps) {
       </div>
 
       {/* Secondary Nav Bar for Desktop */}
-      <div className="hidden md:block border-t border-slate-100 bg-[#FFFDF9]/60">
+      <div className="hidden md:block border-t border-slate-100 bg-[#F8F4EE]/60">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <nav className="flex items-center gap-1 overflow-x-auto py-1">
             {navLinks.map((item) => {
@@ -177,7 +177,7 @@ export default function StudentNavbar({ student }: StudentNavbarProps) {
 
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-slate-200 bg-[#FFFDF9] px-4 pt-3 pb-5 space-y-3 animate-fadeIn">
+        <div className="md:hidden border-t border-slate-200 bg-[#F8F4EE] px-4 pt-3 pb-5 space-y-3 animate-fadeIn">
           {/* Student Profile snippet */}
           <div className="p-3 rounded-xl bg-[#F1E4D2]/50 border border-[#315C96]/20">
             <p className="font-bold text-sm text-[#173F7A]">{student.fullName}</p>

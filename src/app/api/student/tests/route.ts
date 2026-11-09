@@ -50,7 +50,19 @@ export async function GET(request: NextRequest) {
     const folderMemberTestIds = await getTestIdsForFolders(supabase, folderIds);
     const combinedTestIds = Array.from(new Set([...individualTestIds, ...folderMemberTestIds]));
 
-    // 2. Fetch published tests
+    // 2. Fetch published tests (filtered by student's authentic enrolled exam type)
+    let studentExamType: "JEE" | "NEET" | null = null;
+    const courseExamCategory = (student.enrollment?.batches as any)?.courses?.exam_category?.toUpperCase();
+    if (courseExamCategory === "JEE" || courseExamCategory === "NEET") {
+      studentExamType = courseExamCategory;
+    } else if (student.target_exam?.toUpperCase() === "JEE" || student.target_exam?.toUpperCase() === "NEET") {
+      studentExamType = student.target_exam.toUpperCase() as "JEE" | "NEET";
+    } else if (student.enrollment?.batches?.name) {
+      const bName = student.enrollment.batches.name.toUpperCase();
+      if (bName.includes("JEE")) studentExamType = "JEE";
+      else if (bName.includes("NEET")) studentExamType = "NEET";
+    }
+
     let testsQuery = supabase
       .from("tests")
       .select(
@@ -75,6 +87,11 @@ export async function GET(request: NextRequest) {
       )
       .eq("is_published", true)
       .eq("status", "published");
+
+    // Filter strictly by the student's authentic exam track (JEE or NEET)
+    if (studentExamType) {
+      testsQuery = testsQuery.eq("exam_type", studentExamType);
+    }
 
     const conditions: string[] = [];
     if (folderIds.length > 0) {

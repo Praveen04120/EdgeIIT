@@ -97,7 +97,7 @@ export default function StudentExamPage({ params }: ExamPageProps) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FFFDF9] flex flex-col items-center justify-center p-4">
+      <div className="min-h-screen bg-[#F8F4EE] flex flex-col items-center justify-center p-4">
         <div className="text-center space-y-4">
           <Loader2 className="w-10 h-10 text-[#173F7A] animate-spin mx-auto" />
           <h2 className="text-lg font-bold font-display text-[#173F7A]">
@@ -113,7 +113,7 @@ export default function StudentExamPage({ params }: ExamPageProps) {
 
   if (error || !examData) {
     return (
-      <div className="min-h-screen bg-[#FFFDF9] flex flex-col items-center justify-center p-4">
+      <div className="min-h-screen bg-[#F8F4EE] flex flex-col items-center justify-center p-4">
         <div className="max-w-md w-full bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xl text-center space-y-5">
           <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-100">
             <AlertCircle className="w-6 h-6" />

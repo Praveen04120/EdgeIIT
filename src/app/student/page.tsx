@@ -62,7 +62,7 @@ export default function StudentPortalRootPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FFFDF9] flex items-center justify-center">
+      <div className="min-h-screen bg-[#F8F4EE] flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-[#173F7A] animate-spin" />
       </div>
     );
@@ -85,7 +85,7 @@ export default function StudentPortalRootPage() {
 
   // 3. If authenticated, show full student portal layout
   return (
-    <div className="min-h-screen bg-[#FFFDF9] text-slate-800 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#F8F4EE] text-slate-800 flex flex-col font-sans">
       <StudentNavbar student={student} />
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <StudentDashboard student={student} />

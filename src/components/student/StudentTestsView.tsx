@@ -12,7 +12,6 @@ import {
   AlertCircle,
   HelpCircle,
   Search,
-  Filter,
   RefreshCw,
   X,
   ShieldCheck,
@@ -59,10 +58,8 @@ export default function StudentTestsView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Filters
+  // Search
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [examFilter, setExamFilter] = useState("all");
 
   // Modals
   const [selectedTestForInstructions, setSelectedTestForInstructions] = useState<TestItem | null>(null);
@@ -115,14 +112,7 @@ export default function StudentTestsView() {
   };
 
   const filteredTests = tests.filter((t) => {
-    const matchesSearch = t.title.toLowerCase().includes(search.toLowerCase());
-    const matchesStatus =
-      statusFilter === "all" ||
-      (statusFilter === "available" && t.attemptStatus === "not_started") ||
-      (statusFilter === "in_progress" && t.attemptStatus === "in_progress") ||
-      (statusFilter === "completed" && t.attemptStatus === "completed");
-    const matchesExam = examFilter === "all" || t.examType === examFilter;
-    return matchesSearch && matchesStatus && matchesExam;
+    return t.title.toLowerCase().includes(search.toLowerCase());
   });
 
   return (
@@ -151,9 +141,9 @@ export default function StudentTestsView() {
         </button>
       </div>
 
-      {/* Filter toolbar */}
+      {/* Search toolbar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 rounded-2xl bg-white border border-slate-200 shadow-xs">
-        <div className="relative w-full sm:w-72">
+        <div className="relative w-full sm:w-80">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
@@ -164,28 +154,8 @@ export default function StudentTestsView() {
           />
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <Filter className="w-3.5 h-3.5 text-slate-400 hidden sm:block" />
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-2.5 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-semibold focus:outline-none"
-          >
-            <option value="all">All Test Statuses</option>
-            <option value="available">Available to Start</option>
-            <option value="in_progress">In Progress</option>
-            <option value="completed">Completed & Graded</option>
-          </select>
-
-          <select
-            value={examFilter}
-            onChange={(e) => setExamFilter(e.target.value)}
-            className="px-2.5 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-semibold focus:outline-none"
-          >
-            <option value="all">All Exams</option>
-            <option value="JEE">JEE</option>
-            <option value="NEET">NEET</option>
-          </select>
+        <div className="text-xs font-semibold text-slate-500 self-end sm:self-center pr-2">
+          {filteredTests.length} {filteredTests.length === 1 ? "Test" : "Tests"} Available
         </div>
       </div>
 

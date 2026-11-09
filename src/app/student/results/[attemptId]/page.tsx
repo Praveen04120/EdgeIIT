@@ -72,7 +72,7 @@ export default function StudentResultPage({ params }: ResultPageProps) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FFFDF9] flex flex-col items-center justify-center p-4">
+      <div className="min-h-screen bg-[#F8F4EE] flex flex-col items-center justify-center p-4">
         <div className="text-center space-y-4">
           <Loader2 className="w-10 h-10 text-[#173F7A] animate-spin mx-auto" />
           <h2 className="text-lg font-bold font-display text-[#173F7A]">
@@ -88,7 +88,7 @@ export default function StudentResultPage({ params }: ResultPageProps) {
 
   if (error || !resultData) {
     return (
-      <div className="min-h-screen bg-[#FFFDF9]">
+      <div className="min-h-screen bg-[#F8F4EE]">
         {student && <StudentNavbar student={student} />}
         <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-5">
           <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-100">
@@ -113,7 +113,7 @@ export default function StudentResultPage({ params }: ResultPageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[#FFFDF9] text-slate-800 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#F8F4EE] text-slate-800 flex flex-col font-sans">
       <StudentNavbar student={student} />
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <ExamResultView scorecard={resultData.scorecard} review={resultData.review} />

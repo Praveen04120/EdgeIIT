@@ -53,7 +53,7 @@ export default function StudentLoginGate({ onLoginSuccess }: StudentLoginGatePro
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#FFFDF9] via-[#F1E4D2]/40 to-[#FFFDF9] flex flex-col justify-between p-4 sm:p-6 text-[#202124]">
+    <div className="min-h-screen bg-gradient-to-b from-[#F8F4EE] via-[#F1E4D2]/40 to-[#F8F4EE] flex flex-col justify-between p-4 sm:p-6 text-[#202124]">
       {/* Top back navigation */}
       <div className="max-w-7xl w-full mx-auto flex items-center justify-between">
         <Link

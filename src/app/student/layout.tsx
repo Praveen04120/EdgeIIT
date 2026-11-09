@@ -20,5 +20,9 @@ export default function StudentLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <>{children}</>;
+  return (
+    <div className="min-h-screen bg-[#F8F4EE] text-slate-800 antialiased selection:bg-[#E5CBA9] selection:text-[#173F7A]">
+      {children}
+    </div>
+  );
 }

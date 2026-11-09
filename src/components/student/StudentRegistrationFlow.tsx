@@ -205,7 +205,7 @@ export default function StudentRegistrationFlow({
   // View A: Loading state
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FFFDF9] flex flex-col items-center justify-center p-4">
+      <div className="min-h-screen bg-[#F8F4EE] flex flex-col items-center justify-center p-4">
         <div className="bg-white p-8 rounded-3xl border border-[#315C96]/20 shadow-xl max-w-sm w-full text-center space-y-3">
           <Loader2 className="w-8 h-8 text-[#173F7A] animate-spin mx-auto" />
           <h2 className="text-base font-bold text-[#173F7A]">Verifying Payment & Enrollment...</h2>
@@ -220,7 +220,7 @@ export default function StudentRegistrationFlow({
   // View B: Error / Expired Token State
   if (verifyingError) {
     return (
-      <div className="min-h-screen bg-[#FFFDF9] flex flex-col items-center justify-center p-4">
+      <div className="min-h-screen bg-[#F8F4EE] flex flex-col items-center justify-center p-4">
         <div className="bg-white p-8 rounded-3xl border border-red-200 shadow-xl max-w-md w-full text-center space-y-4">
           <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
             <AlertCircle className="w-6 h-6" />
@@ -249,7 +249,7 @@ export default function StudentRegistrationFlow({
   // View C: STEP 3 - Confirmation Screen (Student ID & Password Confirmed)
   if (issuedCredentials) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-[#FFFDF9] via-[#F1E4D2]/40 to-[#FFFDF9] flex flex-col items-center justify-center p-4 sm:p-6 text-[#202124]">
+      <div className="min-h-screen bg-gradient-to-b from-[#F8F4EE] via-[#F1E4D2]/40 to-[#F8F4EE] flex flex-col items-center justify-center p-4 sm:p-6 text-[#202124]">
         <div className="w-full max-w-lg mx-auto bg-white rounded-3xl shadow-2xl border border-[#315C96]/20 overflow-hidden animate-scaleUp">
           {/* Header */}
           <div className="bg-gradient-to-r from-[#173F7A] to-[#315C96] p-6 text-white text-center">

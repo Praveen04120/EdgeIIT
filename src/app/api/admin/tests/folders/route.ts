@@ -170,24 +170,50 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ success: false, error: "Test folder not found or already deleted." }, { status: 404 });
     }
 
-    // 1. Unlink tests from this folder
-    await supabase.from("tests").update({ folder_id: null }).eq("folder_id", id);
+    // 1. Unlink tests from this folder (preserving all tests, questions, and attempt history)
+    const { error: unlinkErr } = await supabase
+      .from("tests")
+      .update({ folder_id: null, updated_at: new Date().toISOString() })
+      .eq("folder_id", id);
 
-    // 2. Remove folder assignments
-    await supabase.from("test_assignments").delete().eq("folder_id", id);
+    if (unlinkErr) {
+      return NextResponse.json({ success: false, error: "Failed to unlink tests: " + unlinkErr.message }, { status: 500 });
+    }
 
-    // 3. Delete folder
+    // 2. Remove folder memberships for this folder (tests themselves remain 100% intact)
+    try {
+      await supabase.from("test_folder_memberships").delete().eq("folder_id", id);
+    } catch {
+      // Table may not exist or DB foreign key already cascaded
+    }
+
+    // 3. Remove folder-level assignments (test-level assignments remain 100% intact)
+    const { error: assignDelErr } = await supabase
+      .from("test_assignments")
+      .delete()
+      .eq("folder_id", id);
+
+    if (assignDelErr) {
+      return NextResponse.json({ success: false, error: "Failed to remove folder assignments: " + assignDelErr.message }, { status: 500 });
+    }
+
+    // 4. Delete folder container record
     const { error: delErr } = await supabase.from("test_folders").delete().eq("id", id);
     if (delErr) {
       return NextResponse.json({ success: false, error: delErr.message }, { status: 500 });
     }
 
-    await supabase.from("admin_audit_logs").insert({
-      action: "DELETE_TEST_FOLDER",
-      entity_type: "test_folders",
-      entity_id: id,
-      details: { name: folder.name, timestamp: new Date().toISOString() },
-    });
+    // 5. Admin audit log
+    try {
+      await supabase.from("admin_audit_logs").insert({
+        action: "DELETE_TEST_FOLDER",
+        entity_type: "test_folders",
+        entity_id: id,
+        details: { name: folder.name, timestamp: new Date().toISOString() },
+      });
+    } catch {
+      // Non-fatal
+    }
 
     return NextResponse.json({
       success: true,
