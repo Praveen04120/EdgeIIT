@@ -534,52 +534,50 @@ export default function StudentCounsellingView() {
                   </div>
                 ) : !slotsData || slotsData.slots.length === 0 ? (
                   <div className="p-8 text-center rounded-2xl border border-dashed border-slate-200 text-xs text-slate-400">
-                    No slots configured for this date.
+                    No slots available for this date.
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
-                    {slotsData.slots.map((slot) => {
-                      const isSelected = selectedSlot?.timeString === slot.timeString;
-                      const isUnavailable = !slot.isAvailable;
+                    {slotsData.slots
+                      .filter((slot) => !slot.isBlocked)
+                      .map((slot) => {
+                        const isSelected = selectedSlot?.timeString === slot.timeString;
+                        const isUnavailable = !slot.isAvailable;
 
-                      return (
-                        <button
-                          key={slot.index}
-                          type="button"
-                          disabled={isUnavailable}
-                          onClick={() => setSelectedSlot(slot)}
-                          className={`p-3 rounded-2xl border text-xs font-semibold flex flex-col items-center justify-center transition-all ${
-                            isSelected
-                              ? "bg-gradient-to-r from-[#173F7A] to-[#1E4D8F] text-white border-[#173F7A] shadow-md ring-2 ring-[#173F7A]/20"
-                              : isUnavailable
-                              ? "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60"
-                              : "bg-white text-slate-800 border-slate-200 hover:border-[#173F7A] hover:bg-blue-50/50"
-                          }`}
-                        >
-                          <div className="flex items-center gap-1">
-                            <Clock className={`w-3.5 h-3.5 ${isSelected ? "text-[#E5CBA9]" : "text-slate-400"}`} />
-                            <span className="font-bold">{slot.timeString}</span>
-                          </div>
-                          <span className={`text-[10px] mt-1 font-bold ${
-                            isSelected
-                              ? "text-[#E5CBA9]"
-                              : slot.isBooked
-                              ? "text-rose-500"
-                              : slot.isBlocked
-                              ? "text-amber-600"
-                              : "text-emerald-600"
-                          }`}>
-                            {slot.isBooked
-                              ? "Reserved"
-                              : slot.isBlocked
-                              ? "Unavailable"
-                              : isSelected
-                              ? "Selected"
-                              : "Available"}
-                          </span>
-                        </button>
-                      );
-                    })}
+                        return (
+                          <button
+                            key={slot.index}
+                            type="button"
+                            disabled={isUnavailable}
+                            onClick={() => setSelectedSlot(slot)}
+                            className={`p-3 rounded-2xl border text-xs font-semibold flex flex-col items-center justify-center transition-all ${
+                              isSelected
+                                ? "bg-gradient-to-r from-[#173F7A] to-[#1E4D8F] text-white border-[#173F7A] shadow-md ring-2 ring-[#173F7A]/20"
+                                : isUnavailable
+                                ? "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60"
+                                : "bg-white text-slate-800 border-slate-200 hover:border-[#173F7A] hover:bg-blue-50/50"
+                            }`}
+                          >
+                            <div className="flex items-center gap-1">
+                              <Clock className={`w-3.5 h-3.5 ${isSelected ? "text-[#E5CBA9]" : "text-slate-400"}`} />
+                              <span className="font-bold">{slot.timeString}</span>
+                            </div>
+                            <span className={`text-[10px] mt-1 font-bold ${
+                              isSelected
+                                ? "text-[#E5CBA9]"
+                                : slot.isBooked
+                                ? "text-rose-500"
+                                : "text-emerald-600"
+                            }`}>
+                              {slot.isBooked
+                                ? "Reserved"
+                                : isSelected
+                                ? "Selected"
+                                : "Available"}
+                            </span>
+                          </button>
+                        );
+                      })}
                   </div>
                 )}
               </div>

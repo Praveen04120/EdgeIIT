@@ -59,10 +59,14 @@ export async function GET(request: NextRequest) {
         .map((b) => b.slot_time)
     );
 
-    const formattedSlots = scheduleSlots.map((slot) => {
+    // Exclude administratively blocked slots completely from the student portal
+    const unblockedSlots = isDateBlocked
+      ? []
+      : scheduleSlots.filter((slot) => !blockedSlotsSet.has(slot.timeString));
+
+    const formattedSlots = unblockedSlots.map((slot) => {
       const isBooked = bookedSlotsSet.has(slot.timeString);
-      const isBlocked = isDateBlocked || blockedSlotsSet.has(slot.timeString);
-      const isAvailable = !isPastDate && !isBooked && !isBlocked;
+      const isAvailable = !isPastDate && !isBooked;
 
       return {
         index: slot.index,
@@ -71,7 +75,7 @@ export async function GET(request: NextRequest) {
         endTime: slot.endTime,
         period: slot.period,
         isBooked,
-        isBlocked,
+        isBlocked: false,
         isPast: isPastDate,
         isAvailable,
       };

@@ -669,7 +669,7 @@ async function runTestSuite() {
     const slotsResBlocked = await getCounsellingSlotsHandler(slotsReqBlocked);
     const slotsDataBlocked = await slotsResBlocked.json();
     const blockedSlot = slotsDataBlocked.slots.find((s: any) => s.timeString === "9:00 PM – 9:30 PM");
-    assert(blockedSlot?.isBlocked === true, "3.8: Blocked slot is marked isBlocked: true in student portal");
+    assert(!blockedSlot, "3.8: Blocked slot is completely absent from student portal slots");
 
     // Unblock slot
     const unblockReq = new NextRequest("http://localhost:3000/api/admin/counselling", {
@@ -683,6 +683,16 @@ async function runTestSuite() {
     });
     const unblockRes = await postAdminCounsellingHandler(unblockReq);
     assert(unblockRes.status === 200, "3.8: Admin unblocks slot successfully");
+
+    // Confirm slot reappears after unblocking
+    const slotsReqAfterUnblock = new NextRequest(`http://localhost:3000/api/student/counselling/slots?date=${monDateStr}`, {
+      method: "GET",
+      headers: studentHeaders,
+    });
+    const slotsResAfterUnblock = await getCounsellingSlotsHandler(slotsReqAfterUnblock);
+    const slotsDataAfterUnblock = await slotsResAfterUnblock.json();
+    const unblockedSlot = slotsDataAfterUnblock.slots.find((s: any) => s.timeString === "9:00 PM – 9:30 PM");
+    assert(Boolean(unblockedSlot), "3.8: Unblocked slot reappears in student portal slots after unblocking");
 
     console.log("\n==================================================================");
     console.log("   ALL TEST SUITE ASSERTIONS PASSED SUCCESSFULLY!                 ");
