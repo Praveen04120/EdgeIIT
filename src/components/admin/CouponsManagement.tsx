@@ -74,7 +74,10 @@ export interface RedemptionItem {
   student_id: string | null;
   student_name: string | null;
   student_email: string | null;
+  studentName?: string | null;
+  studentEmail?: string | null;
   batch_id: string;
+  batchName?: string | null;
   razorpay_order_id: string;
   razorpay_payment_id: string;
   original_amount: number;
@@ -83,6 +86,13 @@ export interface RedemptionItem {
   status: string;
   redeemed_at: string;
   created_at: string;
+}
+
+function formatRupees(amount: number | null | undefined): number {
+  if (typeof amount !== "number" || isNaN(amount)) return 0;
+  // If stored in paise (> 5000), convert to integer rupees
+  if (amount > 5000) return Math.round(amount / 100);
+  return amount;
 }
 
 export default function CouponsManagement() {
@@ -1766,20 +1776,28 @@ export default function CouponsManagement() {
                           {redemptions.map((redemption) => (
                             <tr key={redemption.id} className="hover:bg-muted/30">
                               <td className="py-3 px-3 font-semibold text-foreground">
-                                <div>{redemption.student_name || "Student"}</div>
+                                <div>
+                                  {(() => {
+                                    const raw = redemption.student_name || redemption.studentName;
+                                    if (raw && !raw.includes("@")) {
+                                      return raw;
+                                    }
+                                    return "Student";
+                                  })()}
+                                </div>
                                 <div className="text-[10px] text-muted-foreground font-normal">
-                                  {redemption.student_email || "-"}
+                                  {redemption.student_email || redemption.studentEmail || "-"}
                                 </div>
                               </td>
                               <td className="py-3 px-3">
                                 <span className="px-2 py-0.5 rounded bg-muted text-[10px] font-medium">
-                                  {batchMap.get(redemption.batch_id) || "Batch"}
+                                  {batchMap.get(redemption.batch_id) || redemption.batchName || "Batch"}
                                 </span>
                               </td>
                               <td className="py-3 px-3 font-bold text-emerald-600">
-                                ₹{redemption.final_amount / 100}
+                                ₹{formatRupees(redemption.final_amount)}
                                 <span className="text-[10px] text-muted-foreground line-through ml-1">
-                                  ₹{redemption.original_amount / 100}
+                                  ₹{formatRupees(redemption.original_amount)}
                                 </span>
                               </td>
                               <td className="py-3 px-3 font-mono text-[10px] text-muted-foreground">

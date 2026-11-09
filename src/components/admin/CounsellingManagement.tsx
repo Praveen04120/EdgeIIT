@@ -69,6 +69,34 @@ interface BlockedSlotItem {
   created_at: string;
 }
 
+interface AvailableSlotItem {
+  index: number;
+  timeString: string;
+  startTime: string;
+  endTime: string;
+  period: "morning" | "afternoon" | "evening";
+  isBooked: boolean;
+  isBlocked: boolean;
+  isPast: boolean;
+  isAvailable: boolean;
+}
+
+function formatDisplayDate(dateStr: string): string {
+  if (!dateStr) return "";
+  try {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const date = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+    return new Intl.DateTimeFormat("en-IN", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "Asia/Kolkata",
+    }).format(date);
+  } catch {
+    return dateStr;
+  }
+}
+
 export default function CounsellingManagement() {
   const [activeTab, setActiveTab] = useState<"bookings" | "availability">("bookings");
   const [batches, setBatches] = useState<BatchItem[]>([]);
@@ -89,14 +117,6 @@ export default function CounsellingManagement() {
   const [completingBooking, setCompletingBooking] = useState<CounsellingBookingItem | null>(null);
   const [adminNotesInput, setAdminNotesInput] = useState("");
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
-
-  // Block Slot Form
-  const [blockForm, setBlockForm] = useState({
-    date: "",
-    slot_time: "",
-    reason: "",
-  });
-  const [isBlocking, setIsBlocking] = useState(false);
 
   const fetchData = useCallback(async () => {
     setIsLoading(true);
@@ -161,13 +181,64 @@ export default function CounsellingManagement() {
     }
   };
 
-  // Block Slot / Date
-  const handleBlockSlot = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!blockForm.date) {
-      setError("Please select a date to block.");
+  // Block Slot Workflow State
+  const [selectedBlockDate, setSelectedBlockDate] = useState<string>("");
+  const [availableSlots, setAvailableSlots] = useState<AvailableSlotItem[]>([]);
+  const [isLoadingDateSlots, setIsLoadingDateSlots] = useState(false);
+  const [selectedSlotToBlock, setSelectedSlotToBlock] = useState<AvailableSlotItem | null>(null);
+  const [showBlockConfirmModal, setShowBlockConfirmModal] = useState(false);
+  const [dateInfo, setDateInfo] = useState<{ dayName?: string; totalSlots?: number } | null>(null);
+  const [isBlocking, setIsBlocking] = useState(false);
+
+  // Fetch available slots for a selected date
+  const fetchDateSlots = useCallback(async (date: string) => {
+    if (!date) {
+      setAvailableSlots([]);
+      setDateInfo(null);
+      setSelectedSlotToBlock(null);
       return;
     }
+    setIsLoadingDateSlots(true);
+    setSelectedSlotToBlock(null);
+    try {
+      const res = await fetch(`/api/admin/counselling?date=${encodeURIComponent(date)}`);
+      const data = await res.json();
+      if (data.success && data.dateSlots) {
+        setAvailableSlots(data.dateSlots.availableSlots || []);
+        setDateInfo({
+          dayName: data.dateSlots.dayName,
+          totalSlots: data.dateSlots.totalSlots,
+        });
+      } else {
+        setAvailableSlots([]);
+        setDateInfo(null);
+      }
+    } catch {
+      setError("Failed to retrieve schedule slots for selected date");
+    } finally {
+      setIsLoadingDateSlots(false);
+    }
+  }, []);
+
+  const handleDateChange = (date: string) => {
+    setSelectedBlockDate(date);
+    fetchDateSlots(date);
+  };
+
+  const initiateBlockSlot = () => {
+    if (!selectedBlockDate) {
+      setError("Please select a date first.");
+      return;
+    }
+    if (!selectedSlotToBlock) {
+      setError("Please select a time slot to block.");
+      return;
+    }
+    setShowBlockConfirmModal(true);
+  };
+
+  const confirmBlockSlot = async () => {
+    if (!selectedBlockDate || !selectedSlotToBlock) return;
     setIsBlocking(true);
     setError(null);
     try {
@@ -176,21 +247,29 @@ export default function CounsellingManagement() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "block",
-          date: blockForm.date,
-          slot_time: blockForm.slot_time.trim() || undefined,
-          reason: blockForm.reason.trim() || "Administrative hold",
+          date: selectedBlockDate,
+          slot_time: selectedSlotToBlock.timeString,
+          reason: "Administrative block",
         }),
       });
       const data = await res.json();
       if (data.success) {
-        setSuccessMessage("Slot/Date blocked successfully");
-        setBlockForm({ date: "", slot_time: "", reason: "" });
+        const blockedTime = selectedSlotToBlock.timeString;
+        setSuccessMessage(`Slot successfully blocked: ${blockedTime} on ${formatDisplayDate(selectedBlockDate)}`);
+        // Remove blocked slot immediately from available list
+        setAvailableSlots((prev) => prev.filter((s) => s.timeString !== blockedTime));
+        setSelectedSlotToBlock(null);
+        setShowBlockConfirmModal(false);
         fetchData();
       } else {
         setError(data.error || "Failed to block slot");
+        setShowBlockConfirmModal(false);
+        // Refresh availability in case another admin or booking occurred
+        fetchDateSlots(selectedBlockDate);
       }
     } catch {
       setError("Network error while blocking slot");
+      setShowBlockConfirmModal(false);
     } finally {
       setIsBlocking(false);
     }
@@ -206,12 +285,16 @@ export default function CounsellingManagement() {
           action: "unblock",
           date: slot.date,
           slot_time: slot.slot_time,
+          id: slot.id,
         }),
       });
       const data = await res.json();
       if (data.success) {
         setSuccessMessage("Unblocked successfully");
         fetchData();
+        if (selectedBlockDate === slot.date) {
+          fetchDateSlots(selectedBlockDate);
+        }
       } else {
         setError(data.error);
       }
@@ -510,66 +593,132 @@ export default function CounsellingManagement() {
       {/* TAB 2: BLOCK SLOTS / DATES */}
       {activeTab === "availability" && (
         <div className="space-y-6">
-          {/* Block Form */}
-          <div className="p-6 rounded-2xl border border-border/60 bg-card space-y-4">
-            <div className="flex items-center gap-2 text-[#173F7A]">
-              <Ban className="w-4 h-4" />
-              <h3 className="text-sm font-bold text-foreground">Block Date or Specific Time Slot</h3>
+          {/* Step 1 & 2: Select Date & Available Slots Engine */}
+          <div className="p-6 rounded-2xl border border-border/60 bg-card space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/40 pb-4">
+              <div className="flex items-center gap-2 text-[#173F7A]">
+                <Ban className="w-4 h-4 text-[#173F7A]" />
+                <h3 className="text-sm font-bold text-foreground">Block Counselling Time Slot</h3>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Select a date, choose an available time slot, and confirm blocking. Blocked slots immediately disappear from the student booking portal.
+              </p>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Blocked slots are immediately disabled in the student portal, preventing new reservations.
-            </p>
 
-            <form onSubmit={handleBlockSlot} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                  Date to Block *
-                </label>
-                <input
-                  type="date"
-                  required
-                  value={blockForm.date}
-                  onChange={(e) => setBlockForm({ ...blockForm, date: e.target.value })}
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/30 border border-border/80 focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-              </div>
+            {/* Step 1: Select a Date */}
+            <div className="space-y-1.5 max-w-sm">
+              <label className="block text-xs font-bold text-foreground">
+                Step 1: Select Date *
+              </label>
+              <input
+                type="date"
+                required
+                value={selectedBlockDate}
+                onChange={(e) => handleDateChange(e.target.value)}
+                className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-muted/30 border border-border/80 focus:outline-none focus:ring-1 focus:ring-primary font-medium"
+              />
+            </div>
 
-              <div>
-                <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                  Specific Slot (Leave blank for whole day)
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. 5:00 PM – 5:30 PM"
-                  value={blockForm.slot_time}
-                  onChange={(e) => setBlockForm({ ...blockForm, slot_time: e.target.value })}
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/30 border border-border/80 focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-              </div>
+            {/* Step 2 & 3: Display Genuine Available Slots for Date & Selection */}
+            {selectedBlockDate && (
+              <div className="space-y-3 pt-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-foreground">
+                      Step 2: Available Slots for {formatDisplayDate(selectedBlockDate)}
+                    </span>
+                    {dateInfo?.dayName && (
+                      <span className="text-[11px] font-semibold text-muted-foreground px-2 py-0.5 rounded-md bg-muted">
+                        {dateInfo.dayName}
+                      </span>
+                    )}
+                  </div>
+                  {availableSlots.length > 0 && (
+                    <span className="text-[11px] text-[#173F7A] font-bold">
+                      {availableSlots.length} slot(s) available
+                    </span>
+                  )}
+                </div>
 
-              <div>
-                <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                  Reason for Hold
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Faculty examination review"
-                  value={blockForm.reason}
-                  onChange={(e) => setBlockForm({ ...blockForm, reason: e.target.value })}
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-muted/30 border border-border/80 focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-              </div>
+                {isLoadingDateSlots ? (
+                  <div className="p-10 text-center text-xs text-muted-foreground flex flex-col items-center justify-center gap-2">
+                    <RefreshCw className="w-5 h-5 animate-spin text-[#173F7A]" />
+                    <span>Fetching live availability for {formatDisplayDate(selectedBlockDate)}...</span>
+                  </div>
+                ) : availableSlots.length === 0 ? (
+                  <div className="p-8 text-center rounded-2xl border border-dashed border-border/70 bg-card/40 space-y-1">
+                    <AlertCircle className="w-6 h-6 mx-auto text-amber-500/60" />
+                    <p className="text-xs font-bold text-foreground">No Available Slots on this Date</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      All slots on this date are either already booked, administratively blocked, or outside operating hours.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <p className="text-[11px] text-muted-foreground">
+                      Step 3: Click one available time slot to select it:
+                    </p>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                      {availableSlots.map((slot) => {
+                        const isSelected = selectedSlotToBlock?.timeString === slot.timeString;
+                        return (
+                          <button
+                            key={slot.timeString}
+                            type="button"
+                            onClick={() => setSelectedSlotToBlock(slot)}
+                            className={`p-3 rounded-xl border text-left transition-all flex flex-col gap-1.5 ${
+                              isSelected
+                                ? "border-[#173F7A] bg-[#173F7A] text-white shadow-sm ring-2 ring-[#173F7A]/30"
+                                : "border-border/70 bg-card hover:bg-muted/40 hover:border-border text-foreground"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between w-full">
+                              <span
+                                className={`text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded ${
+                                  isSelected
+                                    ? "bg-white/20 text-white"
+                                    : "bg-muted text-muted-foreground"
+                                }`}
+                              >
+                                {slot.period}
+                              </span>
+                              {isSelected && <Check className="w-3.5 h-3.5 text-white" />}
+                            </div>
+                            <div className="flex items-center gap-1.5 font-bold text-xs mt-0.5">
+                              <Clock className={`w-3.5 h-3.5 shrink-0 ${isSelected ? "text-white" : "text-muted-foreground"}`} />
+                              <span>{slot.timeString}</span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
 
-              <div className="sm:col-span-3 flex justify-end pt-1">
-                <button
-                  type="submit"
-                  disabled={isBlocking}
-                  className="px-5 py-2 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-xs shadow-xs transition-colors disabled:opacity-50"
-                >
-                  {isBlocking ? "Blocking..." : "Block Slot/Date"}
-                </button>
+                    {/* Step 4: Block Action Button (No reason/description input) */}
+                    {selectedSlotToBlock && (
+                      <div className="p-4 rounded-2xl bg-muted/40 border border-border/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fadeIn">
+                        <div>
+                          <span className="text-[10px] uppercase font-bold text-muted-foreground block">
+                            Selected Slot to Block
+                          </span>
+                          <span className="text-xs font-bold text-[#173F7A] block">
+                            {formatDisplayDate(selectedBlockDate)} &bull; {selectedSlotToBlock.timeString}
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={initiateBlockSlot}
+                          className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-xs transition-colors flex items-center justify-center gap-1.5 shrink-0"
+                        >
+                          <Ban className="w-3.5 h-3.5" />
+                          <span>Block Slot</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
-            </form>
+            )}
           </div>
 
           {/* Blocked Slots List */}
@@ -588,9 +737,9 @@ export default function CounsellingManagement() {
                 {blockedSlots.map((slot) => (
                   <div key={slot.id} className="p-3.5 flex items-center justify-between text-xs">
                     <div>
-                      <span className="font-bold text-foreground block">{slot.date}</span>
+                      <span className="font-bold text-foreground block">{formatDisplayDate(slot.date)} ({slot.date})</span>
                       <span className="text-[11px] text-muted-foreground mt-0.5 block">
-                        {slot.slot_time ? `Slot: ${slot.slot_time}` : "Entire Day Blocked"} &bull; Reason: {slot.reason || "Administrative hold"}
+                        {slot.slot_time ? `Slot: ${slot.slot_time}` : "Entire Day Blocked"}
                       </span>
                     </div>
 
@@ -604,6 +753,61 @@ export default function CounsellingManagement() {
                 ))}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* STEP 5: CONFIRMATION MODAL FOR SLOT BLOCKING */}
+      {showBlockConfirmModal && selectedSlotToBlock && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+          <div className="w-full max-w-md bg-card rounded-3xl shadow-2xl border border-border p-6 space-y-4 text-foreground">
+            <div className="flex items-center gap-3 text-rose-600">
+              <div className="w-10 h-10 rounded-2xl bg-rose-500/10 flex items-center justify-center border border-rose-500/20">
+                <Ban className="w-5 h-5 text-rose-600" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-foreground">Confirm Slot Blocking</h3>
+                <p className="text-xs text-muted-foreground">Administrative schedule hold</p>
+              </div>
+            </div>
+
+            <p className="text-xs text-foreground leading-relaxed">
+              Are you sure you want to block this counselling slot?
+            </p>
+
+            <div className="p-3.5 rounded-2xl bg-muted/40 border border-border/60 text-xs space-y-2">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground font-medium">Date:</span>
+                <span className="font-bold text-foreground">{formatDisplayDate(selectedBlockDate)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground font-medium">Time:</span>
+                <span className="font-bold text-[#173F7A]">{selectedSlotToBlock.timeString}</span>
+              </div>
+              <div className="pt-2 border-t border-border/40 text-[11px] text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>This slot will no longer be available for students to book.</span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={isBlocking}
+                onClick={() => setShowBlockConfirmModal(false)}
+                className="px-4 py-2 rounded-xl border border-border text-xs font-semibold text-muted-foreground hover:bg-muted"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isBlocking}
+                onClick={confirmBlockSlot}
+                className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-xs transition-colors disabled:opacity-50 flex items-center gap-1.5"
+              >
+                {isBlocking ? "Blocking..." : "Confirm & Block"}
+              </button>
+            </div>
           </div>
         </div>
       )}

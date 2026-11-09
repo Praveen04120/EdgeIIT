@@ -1562,16 +1562,99 @@ export async function getCouponRedemptions(couponId: string): Promise<{
   const coupon = allCoupons.find((c) => c.id === couponId) || null;
   const rawRedemptions = await fetchRedemptionsFromDb(supabase, couponId);
 
-  // Fetch batches & students to enrich redemption info
+  // 1. Fetch batches to enrich redemption info
   const { data: bData } = await supabase.from("batches").select("id, name");
   const batchMap = new Map((bData || []).map((b) => [b.id, b.name]));
 
-  const enriched = rawRedemptions.map((r) => ({
-    ...r,
-    studentName: r.student_name || "EdgeIIT Student",
-    studentEmail: r.student_email || "—",
-    batchName: batchMap.get(r.batch_id) || r.batch_name || "Standard Batch",
-  }));
+  // 2. Fetch all registered students to resolve authentic student full names
+  const studentIdsToQuery = Array.from(
+    new Set(rawRedemptions.map((r) => r.student_id).filter(Boolean) as string[])
+  );
+  const studentEmailsToQuery = Array.from(
+    new Set(rawRedemptions.map((r) => (r.student_email || "").trim().toLowerCase()).filter(Boolean))
+  );
+
+  const studentByIdMap = new Map<string, { id: string; student_id: string; full_name: string; email: string; phone: string }>();
+  const studentByEmailMap = new Map<string, { id: string; student_id: string; full_name: string; email: string; phone: string }>();
+
+  try {
+    const { data: studentsData } = await supabase
+      .from("students")
+      .select("id, student_id, full_name, email, phone");
+
+    (studentsData || []).forEach((st) => {
+      if (st.id) studentByIdMap.set(st.id, st);
+      if (st.student_id) studentByIdMap.set(st.student_id, st);
+      if (st.email) studentByEmailMap.set(st.email.toLowerCase().trim(), st);
+    });
+  } catch (stErr) {
+    console.warn("[getCouponRedemptions student query warning]:", stErr);
+  }
+
+  // 3. Fetch audit logs related to payments and enrollments for fallback authentic name resolution
+  const paymentIds = Array.from(new Set(rawRedemptions.map((r) => r.razorpay_payment_id).filter(Boolean)));
+  const auditEnrollmentMap = new Map<string, { full_name?: string; email?: string }>();
+
+  if (paymentIds.length > 0) {
+    try {
+      const { data: enrollAudits } = await supabase
+        .from("admin_audit_logs")
+        .select("entity_id, details")
+        .eq("action", "STUDENT_ENROLLED_FROM_PAYMENT");
+
+      (enrollAudits || []).forEach((row) => {
+        const details: any = row.details;
+        if (details?.payment_id && details?.full_name) {
+          auditEnrollmentMap.set(details.payment_id, {
+            full_name: details.full_name,
+            email: details.email,
+          });
+        }
+      });
+    } catch (auditErr) {
+      console.warn("[getCouponRedemptions audit query warning]:", auditErr);
+    }
+  }
+
+  const enriched = rawRedemptions.map((r) => {
+    // Resolve authentic student name (NEVER allow an email address in place of student name)
+    const stById = r.student_id ? studentByIdMap.get(r.student_id) : undefined;
+    const stByEmail = r.student_email ? studentByEmailMap.get(r.student_email.toLowerCase().trim()) : undefined;
+    const auditInfo = r.razorpay_payment_id ? auditEnrollmentMap.get(r.razorpay_payment_id) : undefined;
+
+    let authenticName = "";
+    if (stById?.full_name && !stById.full_name.includes("@")) {
+      authenticName = stById.full_name;
+    } else if (stByEmail?.full_name && !stByEmail.full_name.includes("@")) {
+      authenticName = stByEmail.full_name;
+    } else if (auditInfo?.full_name && !auditInfo.full_name.includes("@")) {
+      authenticName = auditInfo.full_name;
+    } else if (r.student_name && !r.student_name.includes("@") && r.student_name !== r.student_email) {
+      authenticName = r.student_name;
+    } else {
+      authenticName = "Student";
+    }
+
+    const authenticEmail = r.student_email || stById?.email || stByEmail?.email || auditInfo?.email || "—";
+
+    // Currency normalization: final_amount and original_amount are in INR rupees (e.g. 1, 750)
+    // If stored in paise (> 5000), normalize to integer rupees
+    const finalAmountInr = (r.final_amount && r.final_amount > 5000) ? Math.round(r.final_amount / 100) : (r.final_amount ?? 0);
+    const originalAmountInr = (r.original_amount && r.original_amount > 5000) ? Math.round(r.original_amount / 100) : (r.original_amount ?? 750);
+    const discountAmountInr = (r.discount_amount && r.discount_amount > 5000) ? Math.round(r.discount_amount / 100) : (r.discount_amount ?? 0);
+
+    return {
+      ...r,
+      student_name: authenticName,
+      student_email: authenticEmail,
+      studentName: authenticName,
+      studentEmail: authenticEmail,
+      final_amount: finalAmountInr,
+      original_amount: originalAmountInr,
+      discount_amount: discountAmountInr,
+      batchName: batchMap.get(r.batch_id) || r.batch_name || "Standard Batch",
+    };
+  });
 
   return {
     coupon,
@@ -1593,13 +1676,19 @@ export async function syncStudentWithCouponRedemption(params: {
   if (!supabase || !params.paymentId) return false;
 
   try {
+    const validStudentName = params.studentName && !params.studentName.includes("@") ? params.studentName.trim() : undefined;
+
     const mode = await getStorageMode(supabase);
     if (mode === "coupons_table") {
+      const updates: Record<string, any> = {
+        student_id: params.studentId,
+      };
+      if (validStudentName) {
+        updates.student_name = validStudentName;
+      }
       await supabase
         .from("coupon_redemptions")
-        .update({
-          student_id: params.studentId,
-        })
+        .update(updates)
         .eq("razorpay_payment_id", params.paymentId);
       return true;
     }
@@ -1618,8 +1707,8 @@ export async function syncStudentWithCouponRedemption(params: {
       const details = matched.details as CouponRedemption;
       const updated: CouponRedemption = {
         ...details,
-        student_id: params.studentId,
-        student_name: params.studentName || details.student_name,
+        student_id: params.studentId || details.student_id,
+        student_name: validStudentName || (details.student_name && !details.student_name.includes("@") ? details.student_name : undefined),
         student_email: params.studentEmail || details.student_email,
         student_phone: params.studentPhone || (details as any).student_phone,
       };

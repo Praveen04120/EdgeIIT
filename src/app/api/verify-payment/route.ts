@@ -189,11 +189,9 @@ export async function POST(request: NextRequest) {
     // 5. Customer info from payment details / request (isolated per purchase)
     const customerEmail = paymentDetails?.email || body.email || null;
     const customerPhone = paymentDetails?.contact || body.phone || null;
-    const customerName =
-      paymentDetails?.notes?.studentName ||
-      body.fullName ||
-      customerEmail ||
-      "Student";
+    const rawCustomerName = (paymentDetails?.notes?.studentName || body.fullName || "").trim();
+    // Strictly ensure student name is never populated with an email address or fallback
+    const customerName = rawCustomerName && !rawCustomerName.includes("@") ? rawCustomerName : null;
 
     // 6. Record Coupon Redemption (Atomic, Idempotent, and counts ONLY upon verified capture)
     const couponCode = paymentDetails?.notes?.couponCode;

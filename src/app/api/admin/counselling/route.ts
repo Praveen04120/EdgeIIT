@@ -7,6 +7,9 @@ import {
   updateCounsellingBookingStatus,
   toggleSlotBlock,
   CounsellingBookingStatus,
+  getSlotsForDate,
+  getISTDayOfWeek,
+  getTodayISTDateString,
 } from "@/lib/counsellingSchedule";
 
 function isValidCalendlyUrl(url: string): boolean {
@@ -87,11 +90,69 @@ export async function GET(request: NextRequest) {
     const bookings = await fetchAllCounsellingBookings(supabase);
     const blockedSlots = await fetchBlockedSlots(supabase);
 
+    // 3. Optional: Date-specific schedule slots & genuine availability check
+    const dateParam = request.nextUrl.searchParams.get("date")?.trim();
+    let dateSlots: any = null;
+
+    if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
+      const todayIST = getTodayISTDateString();
+      const isPastDate = dateParam < todayIST;
+      const dayOfWeek = getISTDayOfWeek(dateParam);
+      const dayName = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][dayOfWeek];
+      const isSunday = dayOfWeek === 0;
+
+      const scheduleSlots = getSlotsForDate(dateParam);
+      const isDateBlocked = blockedSlots.some((b) => b.date === dateParam && !b.slot_time);
+
+      const activeDateBookings = bookings.filter(
+        (b) =>
+          b.booking_date === dateParam &&
+          b.status !== "cancelled" &&
+          b.status !== "rescheduled"
+      );
+
+      const bookedSlotsSet = new Set(activeDateBookings.map((b) => b.slot_time));
+      const blockedSlotsSet = new Set(
+        blockedSlots
+          .filter((b) => b.date === dateParam && b.slot_time)
+          .map((b) => b.slot_time)
+      );
+
+      const formattedSlots = scheduleSlots.map((slot) => {
+        const isBooked = bookedSlotsSet.has(slot.timeString);
+        const isBlocked = isDateBlocked || blockedSlotsSet.has(slot.timeString);
+        const isAvailable = !isPastDate && !isBooked && !isBlocked;
+
+        return {
+          index: slot.index,
+          timeString: slot.timeString,
+          startTime: slot.startTime,
+          endTime: slot.endTime,
+          period: slot.period,
+          isBooked,
+          isBlocked,
+          isPast: isPastDate,
+          isAvailable,
+        };
+      });
+
+      dateSlots = {
+        date: dateParam,
+        dayName,
+        isSunday,
+        isPastDate,
+        totalSlots: formattedSlots.length,
+        availableSlots: formattedSlots.filter((s) => s.isAvailable),
+        allSlots: formattedSlots,
+      };
+    }
+
     return NextResponse.json({
       success: true,
       batches: formattedBatches,
       bookings,
       blockedSlots,
+      ...(dateSlots ? { dateSlots } : {}),
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Internal error";
@@ -210,27 +271,99 @@ export async function POST(request: NextRequest) {
     const action = body.action === "unblock" ? "unblock" : "block";
     const date = String(body.date || "").trim();
     const slotTime = body.slot_time ? String(body.slot_time).trim() : undefined;
-    const reason = body.reason ? String(body.reason).trim() : undefined;
+    const reason = body.reason ? String(body.reason).trim() : "Administrative block";
 
-    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      return NextResponse.json({ success: false, error: "Valid date (YYYY-MM-DD) is required" }, { status: 400 });
+    if (action === "block") {
+      if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        return NextResponse.json({ success: false, error: "Valid date (YYYY-MM-DD) is required" }, { status: 400 });
+      }
+
+      // 1. Verify slot against schedule for that date
+      if (slotTime) {
+        const scheduleSlots = getSlotsForDate(date);
+        const validSlot = scheduleSlots.find((s) => s.timeString === slotTime);
+        if (!validSlot) {
+          return NextResponse.json(
+            { success: false, error: `Invalid slot time "${slotTime}" for the selected date schedule.` },
+            { status: 400 }
+          );
+        }
+      }
+
+      // 2. Concurrency Safety: Check if slot has already been booked by a student
+      const allBookings = await fetchAllCounsellingBookings(supabase);
+      const activeBooking = allBookings.find(
+        (b) =>
+          b.booking_date === date &&
+          (!slotTime || b.slot_time === slotTime) &&
+          b.status !== "cancelled" &&
+          b.status !== "rescheduled"
+      );
+      if (activeBooking) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `This slot has already been booked by student ${activeBooking.student_name} (${activeBooking.batch_name}) and cannot be blocked.`,
+          },
+          { status: 409 }
+        );
+      }
+
+      // 3. Concurrency Safety: Check if already blocked
+      const blockedSlots = await fetchBlockedSlots(supabase);
+      const alreadyBlocked = blockedSlots.find(
+        (b) => b.date === date && (!b.slot_time || b.slot_time === slotTime || !slotTime)
+      );
+      if (alreadyBlocked) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "This slot is already blocked.",
+          },
+          { status: 409 }
+        );
+      }
+
+      const result = await toggleSlotBlock(supabase, {
+        date,
+        slot_time: slotTime,
+        reason,
+        action: "block",
+      });
+
+      if (!result.success) {
+        return NextResponse.json({ success: false, error: result.error }, { status: 400 });
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: `Slot successfully blocked: ${slotTime ? slotTime + " on " : ""}${date}. Students will no longer see or book this slot.`,
+      });
+    } else {
+      // Unblock: support direct delete by entity_id if provided
+      if (body.id) {
+        await supabase
+          .from("admin_audit_logs")
+          .delete()
+          .eq("entity_type", "counselling_blocked_slots")
+          .eq("entity_id", body.id);
+      }
+
+      const result = await toggleSlotBlock(supabase, {
+        date,
+        slot_time: slotTime,
+        action: "unblock",
+      });
+
+      if (!result.success) {
+        return NextResponse.json({ success: false, error: result.error }, { status: 400 });
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: "Slot/Date successfully unblocked",
+      });
     }
-
-    const result = await toggleSlotBlock(supabase, {
-      date,
-      slot_time: slotTime,
-      reason,
-      action,
-    });
-
-    if (!result.success) {
-      return NextResponse.json({ success: false, error: result.error }, { status: 400 });
-    }
-
-    return NextResponse.json({
-      success: true,
-      message: action === "block" ? "Slot/Date successfully blocked" : "Slot/Date successfully unblocked",
-    });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to toggle slot block";
     return NextResponse.json({ success: false, error: message }, { status: 500 });
