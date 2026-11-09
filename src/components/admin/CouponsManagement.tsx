@@ -72,6 +72,7 @@ export interface RedemptionItem {
   coupon_id: string;
   coupon_code_snapshot: string;
   student_id: string | null;
+  studentId?: string | null;
   student_name: string | null;
   student_email: string | null;
   studentName?: string | null;
@@ -1766,6 +1767,7 @@ export default function CouponsManagement() {
                         <thead className="bg-muted/40 border-b border-border/60 text-[10px] font-bold text-muted-foreground uppercase">
                           <tr>
                             <th className="py-2.5 px-3">Student</th>
+                            <th className="py-2.5 px-3">Student ID</th>
                             <th className="py-2.5 px-3">Batch</th>
                             <th className="py-2.5 px-3">Paid</th>
                             <th className="py-2.5 px-3">Payment ID</th>
@@ -1773,41 +1775,56 @@ export default function CouponsManagement() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border/40">
-                          {redemptions.map((redemption) => (
-                            <tr key={redemption.id} className="hover:bg-muted/30">
-                              <td className="py-3 px-3 font-semibold text-foreground">
-                                <div>
-                                  {(() => {
-                                    const raw = redemption.student_name || redemption.studentName;
-                                    if (raw && !raw.includes("@")) {
-                                      return raw;
-                                    }
-                                    return "Student";
-                                  })()}
-                                </div>
-                                <div className="text-[10px] text-muted-foreground font-normal">
-                                  {redemption.student_email || redemption.studentEmail || "-"}
-                                </div>
-                              </td>
-                              <td className="py-3 px-3">
-                                <span className="px-2 py-0.5 rounded bg-muted text-[10px] font-medium">
-                                  {batchMap.get(redemption.batch_id) || redemption.batchName || "Batch"}
-                                </span>
-                              </td>
-                              <td className="py-3 px-3 font-bold text-emerald-600">
-                                ₹{formatRupees(redemption.final_amount)}
-                                <span className="text-[10px] text-muted-foreground line-through ml-1">
-                                  ₹{formatRupees(redemption.original_amount)}
-                                </span>
-                              </td>
-                              <td className="py-3 px-3 font-mono text-[10px] text-muted-foreground">
-                                {redemption.razorpay_payment_id}
-                              </td>
-                              <td className="py-3 px-3 text-right text-[10px] text-muted-foreground">
-                                {new Date(redemption.redeemed_at).toLocaleDateString()}
-                              </td>
-                            </tr>
-                          ))}
+                          {redemptions.map((redemption) => {
+                            const rawId = redemption.studentId || redemption.student_id;
+                            const isUuid = rawId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawId);
+                            const validStudentId = rawId && !isUuid ? rawId : null;
+
+                            return (
+                              <tr key={redemption.id} className="hover:bg-muted/30">
+                                <td className="py-3 px-3 font-semibold text-foreground">
+                                  <div>
+                                    {(() => {
+                                      const raw = redemption.student_name || redemption.studentName;
+                                      if (raw && !raw.includes("@")) {
+                                        return raw;
+                                      }
+                                      return "Student";
+                                    })()}
+                                  </div>
+                                  <div className="text-[10px] text-muted-foreground font-normal">
+                                    {redemption.student_email || redemption.studentEmail || "—"}
+                                  </div>
+                                </td>
+                                <td className="py-3 px-3 font-mono font-bold">
+                                  {validStudentId ? (
+                                    <span className="px-2 py-0.5 rounded bg-muted text-[11px] text-foreground border border-border/50">
+                                      {validStudentId}
+                                    </span>
+                                  ) : (
+                                    <span className="text-muted-foreground text-xs">—</span>
+                                  )}
+                                </td>
+                                <td className="py-3 px-3">
+                                  <span className="px-2 py-0.5 rounded bg-muted text-[10px] font-medium">
+                                    {batchMap.get(redemption.batch_id) || redemption.batchName || "Batch"}
+                                  </span>
+                                </td>
+                                <td className="py-3 px-3 font-bold text-emerald-600">
+                                  ₹{formatRupees(redemption.final_amount)}
+                                  <span className="text-[10px] text-muted-foreground line-through ml-1">
+                                    ₹{formatRupees(redemption.original_amount)}
+                                  </span>
+                                </td>
+                                <td className="py-3 px-3 font-mono text-[10px] text-muted-foreground">
+                                  {redemption.razorpay_payment_id}
+                                </td>
+                                <td className="py-3 px-3 text-right text-[10px] text-muted-foreground">
+                                  {new Date(redemption.redeemed_at).toLocaleDateString()}
+                                </td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>

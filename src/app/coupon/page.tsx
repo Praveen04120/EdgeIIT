@@ -87,8 +87,6 @@ export default function ReferralPortalPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [courseFilter, setCourseFilter] = useState("all");
   const [batchFilter, setBatchFilter] = useState("all");
-  const [paymentStatusFilter, setPaymentStatusFilter] = useState("all");
-  const [enrollmentStatusFilter, setEnrollmentStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
@@ -132,8 +130,6 @@ export default function ReferralPortalPage() {
         search: searchQuery,
         course: courseFilter,
         batch: batchFilter,
-        paymentStatus: paymentStatusFilter,
-        enrollmentStatus: enrollmentStatusFilter,
         page: String(page),
         pageSize: String(pageSize),
         _t: String(Date.now()),
@@ -168,8 +164,6 @@ export default function ReferralPortalPage() {
     searchQuery,
     courseFilter,
     batchFilter,
-    paymentStatusFilter,
-    enrollmentStatusFilter,
     page,
     pageSize,
   ]);
@@ -700,46 +694,13 @@ export default function ReferralPortalPage() {
               </select>
             )}
 
-            {/* Payment Status Filter */}
-            <select
-              value={paymentStatusFilter}
-              onChange={(e) => {
-                setPaymentStatusFilter(e.target.value);
-                setPage(1);
-              }}
-              className="px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 font-semibold focus:outline-none cursor-pointer"
-            >
-              <option value="all">All Payment Statuses</option>
-              <option value="Paid">Paid / Captured</option>
-              <option value="Pending">Pending</option>
-              <option value="Refunded">Refunded</option>
-              <option value="Failed">Failed</option>
-            </select>
-
-            {/* Enrollment Status Filter */}
-            <select
-              value={enrollmentStatusFilter}
-              onChange={(e) => {
-                setEnrollmentStatusFilter(e.target.value);
-                setPage(1);
-              }}
-              className="px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 font-semibold focus:outline-none cursor-pointer"
-            >
-              <option value="all">All Enrollments</option>
-              <option value="Active">Active</option>
-              <option value="Pending">Pending</option>
-              <option value="Suspended">Suspended</option>
-            </select>
-
             {/* Clear Filters Button */}
-            {(searchQuery || courseFilter !== "all" || batchFilter !== "all" || paymentStatusFilter !== "all" || enrollmentStatusFilter !== "all") && (
+            {(searchQuery || courseFilter !== "all" || batchFilter !== "all") && (
               <button
                 onClick={() => {
                   setSearchQuery("");
                   setCourseFilter("all");
                   setBatchFilter("all");
-                  setPaymentStatusFilter("all");
-                  setEnrollmentStatusFilter("all");
                   setPage(1);
                 }}
                 className="px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-[#173F7A] hover:bg-[#173F7A]/10 transition-colors"
@@ -1017,7 +978,7 @@ export default function ReferralPortalPage() {
                 <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
                   <div className="text-[10px] text-slate-500 font-bold uppercase">EdgeIIT Student ID</div>
                   <div className="font-mono font-bold text-sm text-[#102A54]">
-                    {selectedStudent.studentId || "Onboarding Pending"}
+                    {selectedStudent.studentId || "—"}
                   </div>
                 </div>
 

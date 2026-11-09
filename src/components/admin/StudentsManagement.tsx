@@ -30,6 +30,7 @@ import {
   Lock,
   Eye,
   EyeOff,
+  Download,
 } from "lucide-react";
 
 interface Batch {
@@ -72,6 +73,8 @@ export default function StudentsManagement() {
   const [examFilter, setExamFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [paymentFilter, setPaymentFilter] = useState("ALL");
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   // Modals state
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -186,6 +189,42 @@ export default function StudentsManagement() {
       }
     } catch (err) {
       console.error("Error fetching batches:", err);
+    }
+  };
+
+  const handleDownloadExcel = async () => {
+    if (isExporting) return;
+    setIsExporting(true);
+    setExportError(null);
+
+    try {
+      const params = new URLSearchParams();
+      if (search) params.set("search", search);
+      if (examFilter !== "ALL") params.set("target_exam", examFilter);
+      if (statusFilter !== "ALL") params.set("status", statusFilter);
+      if (paymentFilter !== "ALL") params.set("payment", paymentFilter);
+
+      const res = await fetch(`/api/admin/students/export?${params.toString()}`);
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => null);
+        throw new Error(errJson?.error || "Failed to download student records.");
+      }
+
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const dateStr = new Date().toISOString().split("T")[0];
+      a.download = `EdgeIIT_Student_Access_${dateStr}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (err: any) {
+      console.error("Excel export error:", err);
+      setExportError(err.message || "Failed to download Excel file. Please try again.");
+    } finally {
+      setIsExporting(false);
     }
   };
 
@@ -616,14 +655,53 @@ export default function StudentsManagement() {
           </p>
         </div>
 
-        <button
-          onClick={() => setCreateModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] text-xs sm:text-sm font-bold transition-all shadow-md active:scale-98"
-        >
-          <UserPlus className="w-4 h-4 text-[#E5CBA9]" />
-          <span>Register New Student</span>
-        </button>
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <button
+            type="button"
+            disabled={isExporting}
+            onClick={handleDownloadExcel}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold transition-all shadow-xs active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            title="Download student roster as an Excel (.xlsx) file"
+          >
+            {isExporting ? (
+              <>
+                <RefreshCw className="w-4 h-4 animate-spin text-[#173F7A]" />
+                <span>Generating Excel...</span>
+              </>
+            ) : (
+              <>
+                <Download className="w-4 h-4 text-[#173F7A]" />
+                <span>Download Excel</span>
+              </>
+            )}
+          </button>
+
+          <button
+            onClick={() => setCreateModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] text-xs sm:text-sm font-bold transition-all shadow-md active:scale-98 cursor-pointer"
+          >
+            <UserPlus className="w-4 h-4 text-[#E5CBA9]" />
+            <span>Register New Student</span>
+          </button>
+        </div>
       </div>
+
+      {/* Export Error Alert Banner */}
+      {exportError && (
+        <div className="bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-2xl flex items-center justify-between shadow-xs animate-fadeIn">
+          <div className="flex items-center gap-2.5">
+            <XCircle className="w-5 h-5 text-rose-600 shrink-0" />
+            <span className="text-sm font-semibold">{exportError}</span>
+          </div>
+          <button
+            onClick={() => setExportError(null)}
+            className="text-rose-700 hover:text-rose-900 p-1 rounded-lg"
+            title="Dismiss"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* Success Notification Banner */}
       {successBanner && (

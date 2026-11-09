@@ -1549,6 +1549,7 @@ export async function getCouponRedemptions(couponId: string): Promise<{
   redemptions: (CouponRedemption & {
     studentName: string;
     studentEmail: string;
+    studentId?: string | null;
     batchName: string;
   })[];
   coupon: Coupon | null;
@@ -1566,7 +1567,7 @@ export async function getCouponRedemptions(couponId: string): Promise<{
   const { data: bData } = await supabase.from("batches").select("id, name");
   const batchMap = new Map((bData || []).map((b) => [b.id, b.name]));
 
-  // 2. Fetch all registered students to resolve authentic student full names
+  // 2. Fetch all registered students to resolve authentic student full names and Student IDs
   const studentIdsToQuery = Array.from(
     new Set(rawRedemptions.map((r) => r.student_id).filter(Boolean) as string[])
   );
@@ -1591,9 +1592,9 @@ export async function getCouponRedemptions(couponId: string): Promise<{
     console.warn("[getCouponRedemptions student query warning]:", stErr);
   }
 
-  // 3. Fetch audit logs related to payments and enrollments for fallback authentic name resolution
+  // 3. Fetch audit logs related to payments and enrollments for fallback authentic name & ID resolution
   const paymentIds = Array.from(new Set(rawRedemptions.map((r) => r.razorpay_payment_id).filter(Boolean)));
-  const auditEnrollmentMap = new Map<string, { full_name?: string; email?: string }>();
+  const auditEnrollmentMap = new Map<string, { full_name?: string; email?: string; student_id?: string; entity_id?: string }>();
 
   if (paymentIds.length > 0) {
     try {
@@ -1608,6 +1609,8 @@ export async function getCouponRedemptions(couponId: string): Promise<{
           auditEnrollmentMap.set(details.payment_id, {
             full_name: details.full_name,
             email: details.email,
+            student_id: details.student_id,
+            entity_id: row.entity_id,
           });
         }
       });
@@ -1637,6 +1640,21 @@ export async function getCouponRedemptions(couponId: string): Promise<{
 
     const authenticEmail = r.student_email || stById?.email || stByEmail?.email || auditInfo?.email || "—";
 
+    // Resolve authoritative Student ID (e.g. EDGE-2026-0002)
+    // Never show raw UUID or email as student ID
+    let authenticStudentId: string | null = null;
+    if (stById?.student_id) {
+      authenticStudentId = stById.student_id;
+    } else if (stByEmail?.student_id) {
+      authenticStudentId = stByEmail.student_id;
+    } else if (auditInfo?.student_id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(auditInfo.student_id)) {
+      authenticStudentId = auditInfo.student_id;
+    } else if (auditInfo?.entity_id && studentByIdMap.get(auditInfo.entity_id)?.student_id) {
+      authenticStudentId = studentByIdMap.get(auditInfo.entity_id)!.student_id;
+    } else if (r.student_id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(r.student_id)) {
+      authenticStudentId = r.student_id;
+    }
+
     // Currency normalization: final_amount and original_amount are in INR rupees (e.g. 1, 750)
     // If stored in paise (> 5000), normalize to integer rupees
     const finalAmountInr = (r.final_amount && r.final_amount > 5000) ? Math.round(r.final_amount / 100) : (r.final_amount ?? 0);
@@ -1645,6 +1663,8 @@ export async function getCouponRedemptions(couponId: string): Promise<{
 
     return {
       ...r,
+      student_id: authenticStudentId,
+      studentId: authenticStudentId,
       student_name: authenticName,
       student_email: authenticEmail,
       studentName: authenticName,
@@ -1833,47 +1853,61 @@ export async function getReferralDashboardData(params: {
     }
   }
 
-  // 4. Fetch students by student_id or email
-  const studentIdsToQuery = Array.from(
-    new Set(
-      [
-        ...redemptions.map((r) => r.student_id).filter(Boolean),
-        ...Array.from(enrollmentAuditMap.values()).map((e) => e.student_id).filter(Boolean),
-      ] as string[]
-    )
-  );
+  // 4. Fetch registered students to map authoritative student details & Student IDs
+  const studentByIdMap = new Map<string, any>();
+  const studentByEmailMap = new Map<string, any>();
 
-  if (studentIdsToQuery.length > 0) {
-    try {
-      const { data: stData } = await supabase
-        .from("students")
-        .select("id, student_id, full_name, email, phone, is_active");
+  try {
+    const { data: stData } = await supabase
+      .from("students")
+      .select("id, student_id, full_name, email, phone, is_active");
 
-      (stData || []).forEach((st) => {
-        if (st.student_id) studentMap.set(st.student_id, st);
-        if (st.id) studentMap.set(st.id, st);
-      });
-    } catch (stErr) {
-      console.warn("[Referral Dashboard Students Fetch Warning]:", stErr);
-    }
+    (stData || []).forEach((st) => {
+      if (st.student_id) studentByIdMap.set(st.student_id, st);
+      if (st.id) studentByIdMap.set(st.id, st);
+      if (st.email) studentByEmailMap.set(st.email.toLowerCase().trim(), st);
+    });
+  } catch (stErr) {
+    console.warn("[Referral Dashboard Students Fetch Warning]:", stErr);
   }
 
   // 5. Construct full referral student records
   const allRecords: ReferralStudentRecord[] = redemptions.map((r) => {
     const payAudit = paymentAuditMap.get(r.razorpay_payment_id) || {};
     const enrollAudit = enrollmentAuditMap.get(r.razorpay_payment_id) || {};
+
+    const stById = r.student_id ? studentByIdMap.get(r.student_id) : undefined;
+    const stByEmail = r.student_email ? studentByEmailMap.get(r.student_email.toLowerCase().trim()) : undefined;
+    const stByEnrollAuditId = enrollAudit.student_id ? studentByIdMap.get(enrollAudit.student_id) : undefined;
+    const stByEnrollAuditEntity = enrollAudit.entity_id ? studentByIdMap.get(enrollAudit.entity_id) : undefined;
+    const stByEnrollAuditEmail = enrollAudit.email ? studentByEmailMap.get(enrollAudit.email.toLowerCase().trim()) : undefined;
+    const stByPayAuditEmail = payAudit.customer_email ? studentByEmailMap.get(payAudit.customer_email.toLowerCase().trim()) : undefined;
+
     const student =
-      (r.student_id ? studentMap.get(r.student_id) : null) ||
-      (enrollAudit.student_id ? studentMap.get(enrollAudit.student_id) : null);
+      stById ||
+      stByEmail ||
+      stByEnrollAuditId ||
+      stByEnrollAuditEntity ||
+      stByEnrollAuditEmail ||
+      stByPayAuditEmail ||
+      null;
 
     const studentName =
-      student?.full_name ||
-      enrollAudit.full_name ||
-      payAudit.customer_name ||
-      r.student_name ||
+      (student?.full_name && !student.full_name.includes("@")) ? student.full_name :
+      (enrollAudit.full_name && !enrollAudit.full_name.includes("@")) ? enrollAudit.full_name :
+      (payAudit.customer_name && !payAudit.customer_name.includes("@")) ? payAudit.customer_name :
+      (r.student_name && !r.student_name.includes("@") && r.student_name !== r.student_email) ? r.student_name :
       "EdgeIIT Student";
 
-    const studentId = student?.student_id || enrollAudit.student_id || r.student_id || null;
+    // Authoritative Student ID (e.g. EDGE-2026-0002) - never raw UUID or email
+    let studentId: string | null = null;
+    if (student?.student_id) {
+      studentId = student.student_id;
+    } else if (enrollAudit.student_id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(enrollAudit.student_id)) {
+      studentId = enrollAudit.student_id;
+    } else if (r.student_id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(r.student_id)) {
+      studentId = r.student_id;
+    }
 
     const rawMobile = student?.phone || enrollAudit.phone || payAudit.customer_phone || (r as any).student_phone || "";
     const cleanMobile = rawMobile ? String(rawMobile).replace(/\D/g, "").slice(-10) : "—";
