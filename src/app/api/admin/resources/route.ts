@@ -178,18 +178,19 @@ export async function PUT(request: NextRequest) {
     }
 
     const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
-    if (body.title) updates.title = body.title.trim();
+    if (body.title) updates.title = String(body.title).trim();
     if (body.resource_type) updates.resource_type = body.resource_type;
+    if (body.exam_category) updates.exam_category = String(body.exam_category).trim().toUpperCase();
     if (body.google_drive_url) {
       if (!isValidDriveUrl(body.google_drive_url)) {
         return NextResponse.json({ success: false, error: "Invalid Google Drive URL" }, { status: 400 });
       }
       updates.google_drive_url = body.google_drive_url.trim();
     }
-    if (body.subject) updates.subject = body.subject.trim();
-    if (body.chapter) updates.chapter = body.chapter.trim();
-    if (body.folder_id !== undefined) updates.folder_id = body.folder_id;
-    if (body.description !== undefined) updates.description = body.description.trim();
+    if (body.subject) updates.subject = String(body.subject).trim();
+    if (body.chapter) updates.chapter = String(body.chapter).trim();
+    if (body.folder_id !== undefined) updates.folder_id = body.folder_id || null;
+    if (body.description !== undefined) updates.description = String(body.description || "").trim() || null;
     if (body.is_active !== undefined) updates.is_active = Boolean(body.is_active);
 
     const { data: updatedResource, error } = await supabase

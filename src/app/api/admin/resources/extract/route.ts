@@ -2,14 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import {
-  getResourceFolderMemberships,
   getResourceIdsForFolders,
-  addResourceToFolderMembership,
+  addResourcesToFolderMembership,
 } from "@/lib/mindMapFolders";
 
 /**
- * GET /api/admin/resources/extract?batch_id=...
- * Fetches all mind maps assigned to a specific source batch (via folder assignments or direct resource assignments).
+ * GET /api/admin/resources/extract?folder_id=...&destination_folder_id=...
+ * Fetches every active mind map belonging to a source folder regardless of subject.
  */
 export async function GET(request: NextRequest) {
   const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
@@ -23,70 +22,47 @@ export async function GET(request: NextRequest) {
   }
 
   const { searchParams } = new URL(request.url);
-  const batchId = searchParams.get("batch_id")?.trim();
+  const folderId = searchParams.get("folder_id")?.trim();
+  const destinationFolderId = searchParams.get("destination_folder_id")?.trim();
 
-  if (!batchId) {
+  if (!folderId) {
     return NextResponse.json(
-      { success: false, error: "Source batch ID is required." },
+      { success: false, error: "Source folder ID is required." },
+      { status: 400 }
+    );
+  }
+
+  if (destinationFolderId && destinationFolderId === folderId) {
+    return NextResponse.json(
+      { success: false, error: "Source and destination folders cannot be the same." },
       { status: 400 }
     );
   }
 
   try {
-    // 1. Verify batch exists
-    const { data: batch, error: bErr } = await supabase
-      .from("batches")
-      .select("id, name, academic_year")
-      .eq("id", batchId)
+    // 1. Verify source folder exists
+    const { data: sourceFolder, error: fErr } = await supabase
+      .from("resource_folders")
+      .select("id, name, exam_category, subject, is_active")
+      .eq("id", folderId)
       .maybeSingle();
 
-    if (bErr || !batch) {
-      return NextResponse.json({ success: false, error: "Source batch not found." }, { status: 404 });
+    if (fErr || !sourceFolder) {
+      return NextResponse.json({ success: false, error: "Source folder not found." }, { status: 404 });
     }
 
-    // 2. Fetch active resource assignments for this batch
-    const { data: assignments, error: aErr } = await supabase
-      .from("resource_assignments")
-      .select("id, assignment_type, folder_id, resource_id, status")
-      .eq("target_type", "BATCH")
-      .eq("batch_id", batchId)
-      .eq("status", "active");
+    // 2. Fetch all resource IDs belonging to this folder (direct folder_id + extracted memberships)
+    const sourceResourceIds = await getResourceIdsForFolders(supabase, [folderId]);
 
-    if (aErr) {
-      return NextResponse.json({ success: false, error: aErr.message }, { status: 500 });
-    }
-
-    const folderIds = (assignments || [])
-      .filter((a) => a.assignment_type === "FOLDER" && a.folder_id)
-      .map((a) => a.folder_id as string);
-
-    const directResourceIds = (assignments || [])
-      .filter((a) => a.assignment_type === "RESOURCE" && a.resource_id)
-      .map((a) => a.resource_id as string);
-
-    // Also get membership resource IDs for any assigned folders
-    const membershipResourceIds = await getResourceIdsForFolders(supabase, folderIds);
-
-    const allAllowedResourceIds = Array.from(
-      new Set([...directResourceIds, ...membershipResourceIds])
-    );
-
-    const conditions: string[] = [];
-    if (folderIds.length > 0) {
-      conditions.push(`folder_id.in.(${folderIds.join(",")})`);
-    }
-    if (allAllowedResourceIds.length > 0) {
-      conditions.push(`id.in.(${allAllowedResourceIds.join(",")})`);
-    }
-
-    if (conditions.length === 0) {
+    if (sourceResourceIds.length === 0) {
       return NextResponse.json({
         success: true,
-        batch,
+        sourceFolder,
         mindMaps: [],
       });
     }
 
+    // 3. Fetch every active MIND_MAP in the source folder across all subjects (no subject restriction)
     const { data: resources, error: rErr } = await supabase
       .from("study_resources")
       .select(
@@ -108,20 +84,37 @@ export async function GET(request: NextRequest) {
         )
       `
       )
+      .in("id", sourceResourceIds)
       .eq("resource_type", "MIND_MAP")
       .eq("is_active", true)
-      .or(conditions.join(","))
       .order("subject", { ascending: true })
-      .order("chapter", { ascending: true });
+      .order("chapter", { ascending: true })
+      .order("title", { ascending: true });
 
     if (rErr) {
       return NextResponse.json({ success: false, error: rErr.message }, { status: 500 });
     }
 
+    // Optionally annotate items already present in destination folder
+    let destResourceSet = new Set<string>();
+    if (destinationFolderId) {
+      const destIds = await getResourceIdsForFolders(supabase, [destinationFolderId]);
+      destResourceSet = new Set(destIds);
+    }
+
+    const enrichedMindMaps = (resources || []).map((r) => {
+      const rf = r.resource_folders as { id?: string; name?: string } | null;
+      return {
+        ...r,
+        folder_name: rf?.name || sourceFolder.name,
+        already_in_destination: destinationFolderId ? destResourceSet.has(r.id) : false,
+      };
+    });
+
     return NextResponse.json({
       success: true,
-      batch,
-      mindMaps: resources || [],
+      sourceFolder,
+      mindMaps: enrichedMindMaps,
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Internal error";
@@ -131,8 +124,8 @@ export async function GET(request: NextRequest) {
 
 /**
  * POST /api/admin/resources/extract
- * Copies / extracts selected mind maps from a source batch into a destination folder.
- * Preserves all original source resources, original folders, and source assignments (copy, not move).
+ * Safely copies/links selected mind maps from a source folder into a destination folder.
+ * Preserves original resource IDs, Google Drive URLs, subjects, original folders, and assignments.
  */
 export async function POST(request: NextRequest) {
   const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
@@ -147,142 +140,119 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const sourceBatchId = String(body.sourceBatchId || "").trim();
+    const sourceFolderId = String(body.sourceFolderId || "").trim();
     const destinationFolderId = String(body.destinationFolderId || "").trim();
     const resourceIds: string[] = Array.isArray(body.resourceIds)
       ? Array.from(new Set(body.resourceIds.map((id: unknown) => String(id).trim()).filter(Boolean)))
       : [];
 
-    if (!sourceBatchId) {
-      return NextResponse.json({ success: false, error: "Source batch is required." }, { status: 400 });
+    if (!sourceFolderId) {
+      return NextResponse.json({ success: false, error: "Source folder is required." }, { status: 400 });
     }
 
     if (!destinationFolderId) {
       return NextResponse.json({ success: false, error: "Destination folder is required." }, { status: 400 });
     }
 
-    if (resourceIds.length === 0) {
-      return NextResponse.json({ success: false, error: "Please select at least one mind map to extract." }, { status: 400 });
+    if (sourceFolderId === destinationFolderId) {
+      return NextResponse.json(
+        { success: false, error: "Source and destination folders cannot be the same." },
+        { status: 400 }
+      );
     }
 
-    // 1. Verify Destination Folder exists
-    const { data: destFolder, error: dfErr } = await supabase
-      .from("resource_folders")
-      .select("id, name, exam_category, subject")
-      .eq("id", destinationFolderId)
-      .maybeSingle();
+    if (resourceIds.length === 0) {
+      return NextResponse.json(
+        { success: false, error: "Please select at least one mind map to extract." },
+        { status: 400 }
+      );
+    }
 
-    if (dfErr || !destFolder) {
+    // 1. Verify both folders exist
+    const [srcRes, dstRes] = await Promise.all([
+      supabase
+        .from("resource_folders")
+        .select("id, name, exam_category, subject")
+        .eq("id", sourceFolderId)
+        .maybeSingle(),
+      supabase
+        .from("resource_folders")
+        .select("id, name, exam_category, subject")
+        .eq("id", destinationFolderId)
+        .maybeSingle(),
+    ]);
+
+    if (srcRes.error || !srcRes.data) {
+      return NextResponse.json({ success: false, error: "Source folder not found." }, { status: 404 });
+    }
+
+    if (dstRes.error || !dstRes.data) {
       return NextResponse.json({ success: false, error: "Destination folder not found." }, { status: 404 });
     }
 
-    // 2. Verify Source Batch exists
-    const { data: sourceBatch, error: sbErr } = await supabase
-      .from("batches")
-      .select("id, name")
-      .eq("id", sourceBatchId)
-      .maybeSingle();
+    const sourceFolder = srcRes.data;
+    const destFolder = dstRes.data;
 
-    if (sbErr || !sourceBatch) {
-      return NextResponse.json({ success: false, error: "Source batch not found." }, { status: 404 });
+    // 2. Verify selected resources are active mind maps belonging to sourceFolderId
+    const [sourceMemberIds, queriedResourcesRes] = await Promise.all([
+      getResourceIdsForFolders(supabase, [sourceFolderId]),
+      supabase
+        .from("study_resources")
+        .select("id, title, subject, chapter, google_drive_url, folder_id, resource_type, is_active")
+        .in("id", resourceIds)
+        .eq("resource_type", "MIND_MAP")
+        .eq("is_active", true),
+    ]);
+
+    if (queriedResourcesRes.error) {
+      return NextResponse.json({ success: false, error: queriedResourcesRes.error.message }, { status: 500 });
     }
 
-    // 3. Find if destination folder is assigned to a batch
-    const { data: destAssignments } = await supabase
-      .from("resource_assignments")
-      .select("batch_id, batches(id, name)")
-      .eq("assignment_type", "FOLDER")
-      .eq("folder_id", destinationFolderId)
-      .eq("status", "active")
-      .maybeSingle();
+    const sourceMemberSet = new Set(sourceMemberIds);
+    const validResources = (queriedResourcesRes.data || []).filter(
+      (res) => res.folder_id === sourceFolderId || sourceMemberSet.has(res.id)
+    );
 
-    const destinationBatchId = destAssignments?.batch_id || null;
-    const destinationBatchName = (destAssignments?.batches as any)?.name || "Folder Assignment";
-
-    // 4. Fetch the selected resources from database to ensure they are valid
-    const { data: validResources, error: vrErr } = await supabase
-      .from("study_resources")
-      .select("id, title, subject, chapter, google_drive_url, folder_id")
-      .in("id", resourceIds);
-
-    if (vrErr || !validResources || validResources.length === 0) {
-      return NextResponse.json({ success: false, error: "No valid mind maps found for the provided IDs." }, { status: 400 });
+    if (validResources.length === 0) {
+      return NextResponse.json(
+        { success: false, error: "No valid active mind maps found in the selected source folder." },
+        { status: 400 }
+      );
     }
 
-    let addedCount = 0;
-    let alreadyPresentCount = 0;
-    let failedCount = 0;
+    const invalidOrMissingCount = resourceIds.length - validResources.length;
 
-    for (const res of validResources) {
-      try {
-        // Check if resource is already a member of destination folder
-        const existingFolderMemberships = await getResourceFolderMemberships(supabase, res.id);
-        const isAlreadyInFolder = existingFolderMemberships.includes(destinationFolderId);
+    // 3. Add non-destructive destination folder membership (idempotent + batched)
+    const batchResult = await addResourcesToFolderMembership(
+      supabase,
+      validResources,
+      destinationFolderId
+    );
 
-        // Check if resource is already directly assigned to destination batch
-        let isAlreadyAssignedToBatch = false;
-        if (destinationBatchId) {
-          const { data: dupAssoc } = await supabase
-            .from("resource_assignments")
-            .select("id")
-            .eq("target_type", "BATCH")
-            .eq("batch_id", destinationBatchId)
-            .eq("resource_id", res.id)
-            .eq("status", "active")
-            .maybeSingle();
-
-          if (dupAssoc?.id) {
-            isAlreadyAssignedToBatch = true;
-          }
-        }
-
-        if (isAlreadyInFolder && (isAlreadyAssignedToBatch || !destinationBatchId)) {
-          alreadyPresentCount++;
-          continue;
-        }
-
-        // Add resource to destination folder membership (preserves original folder)
-        if (!isAlreadyInFolder) {
-          await addResourceToFolderMembership(supabase, res.id, destinationFolderId);
-        }
-
-        // If destination folder has an active batch, add direct assignment for seamless student portal access
-        if (destinationBatchId && !isAlreadyAssignedToBatch) {
-          await supabase.from("resource_assignments").insert({
-            assignment_type: "RESOURCE",
-            target_type: "BATCH",
-            folder_id: null,
-            resource_id: res.id,
-            batch_id: destinationBatchId,
-            status: "active",
-            notes: `Extracted from batch '${sourceBatch.name}' into folder '${destFolder.name}'`,
-          });
-        }
-
-        addedCount++;
-      } catch (itemErr) {
-        console.error(`Failed to extract resource ${res.id}:`, itemErr);
-        failedCount++;
-      }
+    if (batchResult.addedCount === 0 && batchResult.failedCount > 0) {
+      return NextResponse.json(
+        { success: false, error: batchResult.error || "Failed to extract selected mind maps." },
+        { status: 500 }
+      );
     }
 
-    // 5. Audit Log
+    const totalFailed = batchResult.failedCount + invalidOrMissingCount;
+
+    // 4. Audit log
     try {
       await supabase.from("admin_audit_logs").insert({
         action: "EXTRACT_MIND_MAPS",
         entity_type: "resource_folders",
         entity_id: destinationFolderId,
         details: {
-          source_batch_id: sourceBatchId,
-          source_batch_name: sourceBatch.name,
+          source_folder_id: sourceFolderId,
+          source_folder_name: sourceFolder.name,
           destination_folder_id: destinationFolderId,
           destination_folder_name: destFolder.name,
-          destination_batch_id: destinationBatchId,
-          destination_batch_name: destinationBatchName,
           selected_count: resourceIds.length,
-          added_count: addedCount,
-          already_present_count: alreadyPresentCount,
-          failed_count: failedCount,
+          added_count: batchResult.addedCount,
+          already_present_count: batchResult.alreadyPresentCount,
+          failed_count: totalFailed,
           extracted_at: new Date().toISOString(),
         },
       });
@@ -292,13 +262,12 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      sourceBatchName: sourceBatch.name,
+      sourceFolderName: sourceFolder.name,
       destinationFolderName: destFolder.name,
-      destinationBatchName,
       selectedCount: resourceIds.length,
-      addedCount,
-      alreadyPresentCount,
-      failedCount,
+      addedCount: batchResult.addedCount,
+      alreadyPresentCount: batchResult.alreadyPresentCount,
+      failedCount: totalFailed,
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Internal error";

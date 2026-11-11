@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
+import { getAllResourceFolderMemberships } from "@/lib/mindMapFolders";
 
 export async function GET(request: NextRequest) {
   const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
@@ -14,47 +15,86 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const { data: folders, error } = await supabase
-      .from("resource_folders")
-      .select(
-        `
-        id,
-        name,
-        description,
-        exam_category,
-        subject,
-        is_active,
-        display_order,
-        created_at,
-        study_resources (
+    const [foldersRes, resourcesRes, assignmentsRes, membershipMap] = await Promise.all([
+      supabase
+        .from("resource_folders")
+        .select(
+          `
           id,
-          is_active
+          name,
+          description,
+          exam_category,
+          subject,
+          is_active,
+          display_order,
+          created_at
+        `
         )
-      `
-      )
-      .order("display_order", { ascending: true })
-      .order("created_at", { ascending: false });
+        .order("display_order", { ascending: true })
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("study_resources")
+        .select("id, folder_id")
+        .eq("resource_type", "MIND_MAP")
+        .eq("is_active", true),
+      supabase
+        .from("resource_assignments")
+        .select("folder_id, batch_id, batches(id, name)")
+        .eq("assignment_type", "FOLDER")
+        .eq("status", "active"),
+      getAllResourceFolderMemberships(supabase),
+    ]);
 
-    if (error) {
-      return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    if (foldersRes.error) {
+      return NextResponse.json({ success: false, error: foldersRes.error.message }, { status: 500 });
+    }
+    if (resourcesRes.error) {
+      return NextResponse.json({ success: false, error: resourcesRes.error.message }, { status: 500 });
     }
 
-    // Fetch active assignments for these folders to show assigned batch
-    const { data: assignments } = await supabase
-      .from("resource_assignments")
-      .select("folder_id, batch_id, batches(id, name)")
-      .eq("assignment_type", "FOLDER")
-      .eq("status", "active");
+    // Build deduplicated active mind map ID set per folder (direct FK + extracted memberships)
+    const folderResourceIdSets = new Map<string, Set<string>>();
+    const addToFolderSet = (folderId: string, resourceId: string) => {
+      if (!folderId || !resourceId) return;
+      let set = folderResourceIdSets.get(folderId);
+      if (!set) {
+        set = new Set<string>();
+        folderResourceIdSets.set(folderId, set);
+      }
+      set.add(resourceId);
+    };
 
-    const formatted = (folders || []).map((f) => {
-      const match = (assignments || []).find((a) => a.folder_id === f.id);
-      const batchName = (match?.batches as any)?.name || null;
-      const batchId = match?.batch_id || null;
+    for (const res of resourcesRes.data || []) {
+      if (res.folder_id) {
+        addToFolderSet(res.folder_id, res.id);
+      }
+      const memberFolderIds = membershipMap.get(res.id) || [];
+      for (const mFolderId of memberFolderIds) {
+        addToFolderSet(mFolderId, res.id);
+      }
+    }
+
+    const assignments = assignmentsRes.data || [];
+
+    const formatted = (foldersRes.data || []).map((f) => {
+      const folderMatches = assignments.filter((a) => a.folder_id === f.id);
+      const batchIds = Array.from(
+        new Set(folderMatches.map((a) => a.batch_id).filter(Boolean) as string[])
+      );
+      const batchNames = Array.from(
+        new Set(
+          folderMatches
+            .map((a) => (a.batches as { name?: string } | null)?.name)
+            .filter(Boolean) as string[]
+        )
+      );
+
       return {
         ...f,
-        batch_id: batchId,
-        batch_name: batchName,
-        resource_count: f.study_resources?.filter((r: { is_active: boolean }) => r.is_active).length || 0,
+        batch_id: batchIds[0] || null,
+        batch_ids: batchIds,
+        batch_name: batchNames.length > 0 ? batchNames.join(", ") : null,
+        resource_count: folderResourceIdSets.get(f.id)?.size || 0,
       };
     });
 
@@ -80,7 +120,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const name = String(body.name || "").trim();
     const description = String(body.description || "").trim();
-    const examCategory = String(body.examCategory || "JEE").toUpperCase();
+    const examCategory = String(body.examCategory || body.exam_category || "JEE").trim().toUpperCase();
     const subject = String(body.subject || "").trim();
 
     if (!name) {
@@ -107,7 +147,7 @@ export async function POST(request: NextRequest) {
       action: "CREATE_RESOURCE_FOLDER",
       entity_type: "resource_folders",
       entity_id: newFolder.id,
-      details: { name, exam_category: examCategory },
+      details: { name, exam_category: examCategory, subject: subject || null },
     });
 
     return NextResponse.json({ success: true, folder: newFolder });
@@ -136,10 +176,11 @@ export async function PUT(request: NextRequest) {
     }
 
     const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
-    if (body.name) updates.name = body.name.trim();
-    if (body.description !== undefined) updates.description = body.description.trim();
-    if (body.exam_category) updates.exam_category = body.exam_category;
-    if (body.subject !== undefined) updates.subject = body.subject.trim();
+    if (body.name) updates.name = String(body.name).trim();
+    if (body.description !== undefined) updates.description = String(body.description || "").trim();
+    const incomingCategory = body.exam_category || body.examCategory;
+    if (incomingCategory) updates.exam_category = String(incomingCategory).trim().toUpperCase();
+    if (body.subject !== undefined) updates.subject = String(body.subject || "").trim() || null;
     if (body.is_active !== undefined) updates.is_active = Boolean(body.is_active);
 
     const { data: updatedFolder, error } = await supabase
