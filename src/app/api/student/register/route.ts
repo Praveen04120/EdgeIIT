@@ -7,12 +7,18 @@ import {
   STUDENT_SESSION_MAX_AGE_SECONDS,
   createStudentSessionToken,
   generateSecureTempPassword,
-  generateUniqueStudentId,
   hashStudentPassword,
+  insertStudentWithIdRetry,
   verifyRegistrationToken,
 } from "@/lib/studentAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import { syncStudentWithCouponRedemption } from "@/lib/coupons";
+import {
+  STUDENT_DUPLICATE_MOBILE_ERROR,
+  buildPhoneOrFilter,
+  isUniqueMobileViolation,
+  normalizeStudentMobile,
+} from "@/lib/phone";
 
 export async function POST(request: NextRequest) {
   try {
@@ -28,8 +34,8 @@ export async function POST(request: NextRequest) {
 
     const token = String(body.token || body.registrationToken || "").trim();
     const fullName = String(body.fullName || "").trim();
-    const rawPhone = String(body.phone || "").trim();
-    const cleanPhone = rawPhone.replace(/\D/g, "").slice(-10); // Standard 10-digit Indian mobile
+    const phoneNorm = normalizeStudentMobile(body.phone);
+    const cleanPhone = phoneNorm.ok ? phoneNorm.normalized : "";
     const userEmail = String(body.email || "").trim().toLowerCase();
 
     // 1. Validate Registration Token
@@ -63,9 +69,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!cleanPhone || cleanPhone.length !== 10) {
+    if (!phoneNorm.ok) {
       return NextResponse.json(
-        { success: false, error: "Please enter a valid 10-digit mobile number." },
+        { success: false, error: phoneNorm.error },
         { status: 400 }
       );
     }
@@ -129,7 +135,30 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 4. Resolve Target Batch in Supabase
+    // 4. Enforce global mobile uniqueness BEFORE creating a new student account
+    const { data: existingPhoneOwner, error: phoneCheckError } = await supabase
+      .from("students")
+      .select("id")
+      .or(buildPhoneOrFilter(cleanPhone))
+      .limit(1)
+      .maybeSingle();
+
+    if (phoneCheckError) {
+      console.error("[Student Register Phone Check Error]:", phoneCheckError);
+      return NextResponse.json(
+        { success: false, error: "Unable to verify registration details. Please try again." },
+        { status: 500 }
+      );
+    }
+
+    if (existingPhoneOwner) {
+      return NextResponse.json(
+        { success: false, error: STUDENT_DUPLICATE_MOBILE_ERROR },
+        { status: 409 }
+      );
+    }
+
+    // 5. Resolve Target Batch in Supabase
     let targetBatchId: string | null = null;
     const { data: batchData } = await supabase
       .from("batches")
@@ -151,7 +180,7 @@ export async function POST(request: NextRequest) {
       targetBatchId = anyBatch?.id || null;
     }
 
-    // 5. Handle password setup: student preferred password (new flow) or generated temporary (fallback)
+    // 6. Handle password setup: student preferred password (new flow) or generated temporary (fallback)
     const rawCustomPassword = String(body.preferredPassword || body.password || "").trim();
     let tempPassword: string | undefined = undefined;
     let passwordHash = "";
@@ -169,45 +198,61 @@ export async function POST(request: NextRequest) {
       passwordHash = hashStudentPassword(tempPassword);
     }
 
-    const studentId = await generateUniqueStudentId();
-
-    // Determine unique email to safely satisfy database schema constraints without collisions
-    let finalEmail = userEmail || payload.customerEmail || "";
-    if (finalEmail && finalEmail.includes("@")) {
+    // Determine base email & whether unique alias suffixing is needed
+    const rawCandidateEmail = userEmail || payload.customerEmail || "";
+    let needsEmailAlias = false;
+    if (rawCandidateEmail && rawCandidateEmail.includes("@")) {
       const { data: existingWithEmail } = await supabase
         .from("students")
         .select("id")
-        .eq("email", finalEmail)
+        .eq("email", rawCandidateEmail)
         .maybeSingle();
-
-      if (existingWithEmail) {
-        const [localPart, domain] = finalEmail.split("@");
-        const studentSuffix = studentId.toLowerCase().replace(/[^a-z0-9]/g, "");
-        finalEmail = `${localPart}+${studentSuffix}@${domain}`;
-      }
-    } else {
-      const studentSuffix = studentId.toLowerCase().replace(/[^a-z0-9]/g, "");
-      finalEmail = `${cleanPhone}.${studentSuffix}@student.edgeiit.in`;
+      needsEmailAlias = Boolean(existingWithEmail);
     }
 
-    // 6. Insert new Student record in Supabase
-    const { data: createdStudent, error: createError } = await supabase
-      .from("students")
-      .insert({
-        student_id: studentId,
-        full_name: fullName,
-        email: finalEmail,
-        phone: cleanPhone,
-        target_exam: payload.examCategory || "JEE",
-        target_year: new Date().getFullYear(),
-        is_active: true,
-        password_hash: passwordHash,
-      })
-      .select("id, student_id, full_name, email")
-      .single();
+    // 7. Insert new Student record in Supabase (retries automatically if sequential student_id races)
+    const { data: createdStudent, error: createError } = await insertStudentWithIdRetry<{
+      id: string;
+      student_id: string;
+      full_name: string;
+      email: string;
+    }>(
+      supabase,
+      (candidateStudentId) => {
+        const studentSuffix = candidateStudentId.toLowerCase().replace(/[^a-z0-9]/g, "");
+        let resolvedEmail = rawCandidateEmail;
+        if (resolvedEmail && resolvedEmail.includes("@")) {
+          if (needsEmailAlias) {
+            const [localPart, domain] = resolvedEmail.split("@");
+            resolvedEmail = `${localPart}+${studentSuffix}@${domain}`;
+          }
+        } else {
+          resolvedEmail = `${cleanPhone}.${studentSuffix}@student.edgeiit.in`;
+        }
+
+        return {
+          student_id: candidateStudentId,
+          full_name: fullName,
+          email: resolvedEmail,
+          phone: phoneNorm.display,
+          normalized_phone: cleanPhone,
+          target_exam: payload.examCategory || "JEE",
+          target_year: new Date().getFullYear(),
+          is_active: true,
+          password_hash: passwordHash,
+        };
+      },
+      "id, student_id, full_name, email"
+    );
 
     if (createError || !createdStudent) {
       console.error("[Student Registration Create Error]:", createError);
+      if (isUniqueMobileViolation(createError)) {
+        return NextResponse.json(
+          { success: false, error: STUDENT_DUPLICATE_MOBILE_ERROR },
+          { status: 409 }
+        );
+      }
       return NextResponse.json(
         {
           success: false,
@@ -217,6 +262,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const studentId = createdStudent.student_id;
+    const finalEmail = createdStudent.email;
     const studentDbId = createdStudent.id;
 
     // 7. Assign Course Enrollment in Supabase

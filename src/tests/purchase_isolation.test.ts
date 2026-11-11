@@ -173,7 +173,31 @@ async function runPurchaseIsolationTests() {
   assert(token2Parsed.payload?.paymentId === payId2, "Token 2 is strictly associated with payment 2");
   assert(token2Parsed.payload?.courseId === "neet-11", "Token 2 is associated with NEET 11");
 
-  // Now register Student B using the SAME phone number and SAME email on the same device!
+  // 1) Duplicate mobile protection: trying to register a second account with Student A's phone must be rejected!
+  const dupMobileReq = new NextRequest("http://localhost:3000/api/student/register", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Cookie: `edgeiit_student_session=${studentASessionCookie}`,
+    },
+    body: JSON.stringify({
+      token: verifyData2.registrationToken,
+      fullName: "Student Two Duplicate Phone",
+      phone: "9876543210", // Same mobile number as Student A
+      email: `student1_${testRunId}@example.com`,
+    }),
+  });
+
+  const dupMobileRes = await registerHandler(dupMobileReq);
+  const dupMobileData = await dupMobileRes.json();
+
+  assert(dupMobileRes.status === 409, "Second registration with duplicate mobile number is rejected with HTTP 409");
+  assert(
+    dupMobileData.error === "This mobile number is already in use. Please use different mobile number or login.",
+    "Duplicate mobile rejection returns exact privacy-safe error message"
+  );
+
+  // 2) Now register Student B using a DISTINCT phone number and same device/email!
   const regReq2 = new NextRequest("http://localhost:3000/api/student/register", {
     method: "POST",
     headers: {
@@ -182,8 +206,8 @@ async function runPurchaseIsolationTests() {
     },
     body: JSON.stringify({
       token: verifyData2.registrationToken,
-      fullName: "Student Two Test (Same Parent)",
-      phone: "9876543210", // Same phone number
+      fullName: "Student Two Test (Distinct Mobile)",
+      phone: "9876543212", // Distinct mobile number
       email: `student1_${testRunId}@example.com`, // Same email
     }),
   });
@@ -191,7 +215,7 @@ async function runPurchaseIsolationTests() {
   const regRes2 = await registerHandler(regReq2);
   const regData2 = await regRes2.json();
 
-  assert(regRes2.status === 200, "Second registration succeeds with same phone/email");
+  assert(regRes2.status === 200, "Second registration succeeds with distinct mobile number on same device");
   assert(regData2.success === true, "Student B created successfully");
   assert(Boolean(regData2.studentId && regData2.studentId.startsWith("EDGE-2026-")), `Student B generated unique ID: ${regData2.studentId}`);
   assert(regData2.studentId !== studentAId, `Student B ID (${regData2.studentId}) is DIFFERENT from Student A ID (${studentAId})`);

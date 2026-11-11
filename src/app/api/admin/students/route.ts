@@ -4,8 +4,15 @@ import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import {
   generateSecureTempPassword,
   hashStudentPassword,
-  generateUniqueStudentId,
+  insertStudentWithIdRetry,
 } from "@/lib/studentAuth";
+import {
+  ADMIN_DUPLICATE_MOBILE_ERROR,
+  buildPhoneOrFilter,
+  isUniqueEmailViolation,
+  isUniqueMobileViolation,
+  normalizeStudentMobile,
+} from "@/lib/phone";
 
 // GET: List and filter students
 export async function GET(request: NextRequest) {
@@ -35,6 +42,7 @@ export async function GET(request: NextRequest) {
         full_name,
         email,
         phone,
+        normalized_phone,
         parent_phone,
         target_exam,
         target_year,
@@ -57,9 +65,17 @@ export async function GET(request: NextRequest) {
       .order("created_at", { ascending: false });
 
     if (search) {
-      query = query.or(
-        `full_name.ilike.%${search}%,student_id.ilike.%${search}%,email.ilike.%${search}%,phone.ilike.%${search}%`
-      );
+      const searchDigits = search.replace(/\D/g, "");
+      const searchClauses = [
+        `full_name.ilike.%${search}%`,
+        `student_id.ilike.%${search}%`,
+        `email.ilike.%${search}%`,
+        `phone.ilike.%${search}%`,
+      ];
+      if (searchDigits.length >= 3) {
+        searchClauses.push(`normalized_phone.ilike.%${searchDigits}%`);
+      }
+      query = query.or(searchClauses.join(","));
     }
 
     if (targetExam) {
@@ -119,7 +135,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const fullName = String(body.fullName || "").trim();
     const email = String(body.email || "").trim().toLowerCase();
-    const phone = String(body.phone || "").trim();
+    const rawPhone = String(body.phone || "").trim();
     const parentPhone = String(body.parentPhone || "").trim();
     const targetExam = String(body.targetExam || "JEE").toUpperCase();
     const targetYear = parseInt(body.targetYear, 10) || new Date().getFullYear();
@@ -132,37 +148,102 @@ export async function POST(request: NextRequest) {
     if (!email || !email.includes("@")) {
       return NextResponse.json({ success: false, error: "Valid email is required" }, { status: 400 });
     }
-    if (!phone || phone.length < 10) {
-      return NextResponse.json({ success: false, error: "Valid 10-digit phone number is required" }, { status: 400 });
+
+    const phoneNorm = normalizeStudentMobile(rawPhone);
+    if (!phoneNorm.ok) {
+      return NextResponse.json({ success: false, error: phoneNorm.error }, { status: 400 });
     }
 
-    // 1. Generate unique Student ID
-    const studentId = await generateUniqueStudentId();
+    // Application-level uniqueness check on canonical normalized mobile number
+    const { data: existingPhoneOwner, error: phoneCheckError } = await supabase
+      .from("students")
+      .select("id")
+      .or(buildPhoneOrFilter(phoneNorm.normalized))
+      .limit(1)
+      .maybeSingle();
 
-    // 2. Generate secure temporary password & hash it
+    if (phoneCheckError) {
+      console.error("[Admin Student Create Phone Check Error]:", phoneCheckError);
+      return NextResponse.json(
+        { success: false, error: "Unable to verify mobile number uniqueness. Please try again." },
+        { status: 500 }
+      );
+    }
+
+    if (existingPhoneOwner) {
+      return NextResponse.json(
+        { success: false, error: ADMIN_DUPLICATE_MOBILE_ERROR },
+        { status: 409 }
+      );
+    }
+
+    // Application-level uniqueness check on email
+    const { data: existingEmailOwner, error: emailCheckError } = await supabase
+      .from("students")
+      .select("id")
+      .eq("email", email)
+      .limit(1)
+      .maybeSingle();
+
+    if (emailCheckError) {
+      console.error("[Admin Student Create Email Check Error]:", emailCheckError);
+      return NextResponse.json(
+        { success: false, error: "Unable to verify email uniqueness. Please try again." },
+        { status: 500 }
+      );
+    }
+
+    if (existingEmailOwner) {
+      return NextResponse.json(
+        { success: false, error: "This email address is already registered with another student." },
+        { status: 409 }
+      );
+    }
+
+    // 1. Generate secure temporary password & hash it
     const temporaryPassword = generateSecureTempPassword(10);
     const passwordHash = hashStudentPassword(temporaryPassword);
 
-    // 3. Insert student record
-    const { data: newStudent, error: studentError } = await supabase
-      .from("students")
-      .insert({
-        student_id: studentId,
+    // 2. Insert student record with concurrent sequential Student ID retry safety
+    const {
+      data: newStudent,
+      error: studentError,
+      studentId,
+    } = await insertStudentWithIdRetry<any>(
+      supabase,
+      (candidateStudentId) => ({
+        student_id: candidateStudentId,
         full_name: fullName,
         email,
-        phone,
+        phone: phoneNorm.display,
+        normalized_phone: phoneNorm.normalized,
         parent_phone: parentPhone || null,
         target_exam: targetExam,
         target_year: targetYear,
         is_active: true,
         password_hash: passwordHash,
-      })
-      .select()
-      .single();
+      }),
+      "*"
+    );
 
-    if (studentError) {
+    if (studentError || !newStudent) {
       console.error("[Student Insert Error]:", studentError);
-      return NextResponse.json({ success: false, error: studentError.message }, { status: 400 });
+      if (isUniqueMobileViolation(studentError)) {
+        return NextResponse.json(
+          { success: false, error: ADMIN_DUPLICATE_MOBILE_ERROR },
+          { status: 409 }
+        );
+      }
+      if (isUniqueEmailViolation(studentError)) {
+        return NextResponse.json(
+          { success: false, error: "This email address is already registered with another student." },
+          { status: 409 }
+        );
+      }
+      return NextResponse.json(
+        { success: false, error: studentError?.message || "Failed to create student." },
+        { status: 400 }
+      );
     }
 
     // 4. Enroll in batch if selected
@@ -338,14 +419,38 @@ export async function PUT(request: NextRequest) {
       updatePayload.email = email;
     }
 
-    // Mobile number validation
+    // Mobile number validation & uniqueness enforcement (exclude own record ID)
     if (body.phone !== undefined) {
-      const rawPhone = String(body.phone).trim();
-      const digitsOnly = rawPhone.replace(/\D/g, "");
-      if (digitsOnly.length < 10 || digitsOnly.length > 15) {
-        return NextResponse.json({ success: false, error: "Please provide a valid 10-15 digit mobile number." }, { status: 400 });
+      const phoneNorm = normalizeStudentMobile(body.phone);
+      if (!phoneNorm.ok) {
+        return NextResponse.json({ success: false, error: phoneNorm.error }, { status: 400 });
       }
-      updatePayload.phone = rawPhone;
+
+      const { data: conflictingStudent, error: phoneCheckError } = await supabase
+        .from("students")
+        .select("id")
+        .or(buildPhoneOrFilter(phoneNorm.normalized))
+        .neq("id", id)
+        .limit(1)
+        .maybeSingle();
+
+      if (phoneCheckError) {
+        console.error("[Admin Student Update Phone Check Error]:", phoneCheckError);
+        return NextResponse.json(
+          { success: false, error: "Unable to verify mobile number uniqueness. Please try again." },
+          { status: 500 }
+        );
+      }
+
+      if (conflictingStudent) {
+        return NextResponse.json(
+          { success: false, error: ADMIN_DUPLICATE_MOBILE_ERROR },
+          { status: 409 }
+        );
+      }
+
+      updatePayload.phone = phoneNorm.display;
+      updatePayload.normalized_phone = phoneNorm.normalized;
     }
 
     // Parent phone validation
@@ -376,15 +481,10 @@ export async function PUT(request: NextRequest) {
     }
 
     // Account access status
+    let requestedActiveStatus: boolean | undefined = undefined;
     if (body.is_active !== undefined) {
-      const active = Boolean(body.is_active);
-      updatePayload.is_active = active;
-
-      // Keep active enrollments status in sync
-      await supabase
-        .from("student_enrollments")
-        .update({ status: active ? "active" : "suspended" })
-        .eq("student_id", id);
+      requestedActiveStatus = Boolean(body.is_active);
+      updatePayload.is_active = requestedActiveStatus;
     }
 
     // Update students table
@@ -395,7 +495,27 @@ export async function PUT(request: NextRequest) {
 
     if (studentUpdateError) {
       console.error("[Student update error]:", studentUpdateError);
+      if (isUniqueMobileViolation(studentUpdateError)) {
+        return NextResponse.json(
+          { success: false, error: ADMIN_DUPLICATE_MOBILE_ERROR },
+          { status: 409 }
+        );
+      }
+      if (isUniqueEmailViolation(studentUpdateError)) {
+        return NextResponse.json(
+          { success: false, error: "This email address is already registered with another student." },
+          { status: 409 }
+        );
+      }
       return NextResponse.json({ success: false, error: studentUpdateError.message }, { status: 500 });
+    }
+
+    // Keep active enrollments status in sync only after student record update succeeds
+    if (requestedActiveStatus !== undefined) {
+      await supabase
+        .from("student_enrollments")
+        .update({ status: requestedActiveStatus ? "active" : "suspended" })
+        .eq("student_id", id);
     }
 
     // Handle batch assignment / transfer and payment status in student_enrollments

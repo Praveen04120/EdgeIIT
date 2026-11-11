@@ -3,12 +3,18 @@ import Razorpay from "razorpay";
 import { NextRequest } from "next/server";
 import { getSupabaseServerClient } from "./supabaseServer";
 import {
-  generateUniqueStudentId,
   generateSecureTempPassword,
   hashStudentPassword,
+  insertStudentWithIdRetry,
   getAuthenticatedStudent,
   AuthenticatedStudentData,
 } from "./studentAuth";
+import {
+  STUDENT_DUPLICATE_MOBILE_ERROR,
+  buildPhoneOrFilter,
+  isUniqueMobileViolation,
+  normalizeStudentMobile,
+} from "./phone";
 
 /**
  * Fixed Product & Pricing Constants (Strictly Enforced Server-Side)
@@ -391,57 +397,124 @@ export async function enrollStudentAfterVerifiedPayment(
       email = authenticatedStudent.email;
     } else {
       const cleanEmail = (params.email || "").trim().toLowerCase();
-      const cleanPhone = (params.phone || "").replace(/\D/g, "");
+      const phoneNorm = normalizeStudentMobile(params.phone);
       const cleanName = (params.fullName || "").trim();
+
+      // Reject missing or invalid mobile numbers; never fall back to placeholder "0000000000"
+      if (!phoneNorm.ok) {
+        return {
+          ...fallbackResult,
+          success: false,
+          studentId: "",
+          studentDbId: "",
+          fullName: "",
+          email: "",
+          error: phoneNorm.error,
+        };
+      }
+
+      // Enforce global mobile uniqueness: never create a second student or expose existing student account
+      const { data: existingPhoneOwner, error: phoneCheckError } = await supabase
+        .from("students")
+        .select("id")
+        .or(buildPhoneOrFilter(phoneNorm.normalized))
+        .limit(1)
+        .maybeSingle();
+
+      if (phoneCheckError) {
+        console.error("[Webhook Enrollment Phone Check Error]:", phoneCheckError);
+        return {
+          ...fallbackResult,
+          success: false,
+          studentId: "",
+          studentDbId: "",
+          fullName: "",
+          email: "",
+          error: "Unable to verify mobile number uniqueness during enrollment.",
+        };
+      }
+
+      if (existingPhoneOwner) {
+        return {
+          ...fallbackResult,
+          success: false,
+          studentId: "",
+          studentDbId: "",
+          fullName: "",
+          email: "",
+          error: STUDENT_DUPLICATE_MOBILE_ERROR,
+        };
+      }
 
       // Register brand new student for distinct purchase
       isNewStudent = true;
-      studentId = await generateUniqueStudentId();
       tempPassword = generateSecureTempPassword(10);
       const passwordHash = hashStudentPassword(tempPassword);
       fullName = cleanName || "EdgeIIT Aspirant";
 
-      let finalEmail = cleanEmail;
-      if (finalEmail && finalEmail.includes("@")) {
+      let needsEmailAlias = false;
+      if (cleanEmail && cleanEmail.includes("@")) {
         const { data: emailExists } = await supabase
           .from("students")
           .select("id")
-          .eq("email", finalEmail)
+          .eq("email", cleanEmail)
           .maybeSingle();
-
-        if (emailExists) {
-          const [localPart, domain] = finalEmail.split("@");
-          const studentSuffix = studentId.toLowerCase().replace(/[^a-z0-9]/g, "");
-          finalEmail = `${localPart}+${studentSuffix}@${domain}`;
-        }
-      } else {
-        const studentSuffix = studentId.toLowerCase().replace(/[^a-z0-9]/g, "");
-        finalEmail = `${cleanPhone || "student"}.${studentSuffix}@student.edgeiit.in`;
+        needsEmailAlias = Boolean(emailExists);
       }
-      email = finalEmail;
 
-      const { data: newStudent, error: studentError } = await supabase
-        .from("students")
-        .insert({
-          student_id: studentId,
-          full_name: fullName,
-          email: finalEmail,
-          phone: cleanPhone || "0000000000",
-          target_exam: courseItem.examCategory,
-          target_year: params.targetYear || currentYear,
-          is_active: true,
-          password_hash: passwordHash,
-        })
-        .select("id, student_id, full_name, email")
-        .single();
+      const { data: newStudent, error: studentError } = await insertStudentWithIdRetry<{
+        id: string;
+        student_id: string;
+        full_name: string;
+        email: string;
+      }>(
+        supabase,
+        (candidateStudentId) => {
+          const studentSuffix = candidateStudentId.toLowerCase().replace(/[^a-z0-9]/g, "");
+          let resolvedEmail = cleanEmail;
+          if (resolvedEmail && resolvedEmail.includes("@")) {
+            if (needsEmailAlias) {
+              const [localPart, domain] = resolvedEmail.split("@");
+              resolvedEmail = `${localPart}+${studentSuffix}@${domain}`;
+            }
+          } else {
+            resolvedEmail = `${phoneNorm.normalized}.${studentSuffix}@student.edgeiit.in`;
+          }
+
+          return {
+            student_id: candidateStudentId,
+            full_name: fullName,
+            email: resolvedEmail,
+            phone: phoneNorm.display,
+            normalized_phone: phoneNorm.normalized,
+            target_exam: courseItem.examCategory,
+            target_year: params.targetYear || currentYear,
+            is_active: true,
+            password_hash: passwordHash,
+          };
+        },
+        "id, student_id, full_name, email"
+      );
 
       if (studentError || !newStudent) {
         console.error("[Enrollment Student Creation Error]:", studentError);
+        if (isUniqueMobileViolation(studentError)) {
+          return {
+            ...fallbackResult,
+            success: false,
+            studentId: "",
+            studentDbId: "",
+            fullName: "",
+            email: "",
+            error: STUDENT_DUPLICATE_MOBILE_ERROR,
+          };
+        }
         throw new Error(studentError?.message || "Failed to create student account.");
       }
 
       studentDbId = newStudent.id;
       studentId = newStudent.student_id;
+      email = newStudent.email;
     }
 
     // 3. Assign / Update Enrollment (Idempotent)

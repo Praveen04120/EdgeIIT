@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { NextRequest } from "next/server";
 import { getSupabaseServerClient } from "./supabaseServer";
+import { isUniqueStudentIdViolation } from "./phone";
 
 export const STUDENT_COOKIE_NAME = "edgeiit_student_session";
 export const STUDENT_SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -161,6 +162,53 @@ export async function generateUniqueStudentId(): Promise<string> {
     const rand = crypto.randomInt(1000, 9999);
     return `${prefix}${rand}`;
   }
+}
+
+/**
+ * Inserts a new student record with automatic retry when concurrent requests allocate
+ * the same sequential `student_id`. Ensures DB-level unique constraints on other columns
+ * (such as `normalized_phone` or `email`) are still evaluated directly instead of masked
+ * by an ephemeral `students_student_id_key` race collision.
+ */
+export async function insertStudentWithIdRetry<T = Record<string, unknown>>(
+  supabase: NonNullable<ReturnType<typeof getSupabaseServerClient>>,
+  buildPayload: (studentId: string) => Record<string, unknown>,
+  selectColumns = "id, student_id, full_name, email",
+  maxAttempts = 6
+): Promise<{
+  data: T | null;
+  error: { code?: string; message?: string; details?: string; constraint?: string } | null;
+  studentId: string;
+}> {
+  let lastError: { code?: string; message?: string; details?: string; constraint?: string } | null = null;
+  let lastStudentId = "";
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    if (attempt > 0) {
+      await new Promise((resolve) => setTimeout(resolve, 15 + crypto.randomInt(0, 35)));
+    }
+
+    const studentId = await generateUniqueStudentId();
+    lastStudentId = studentId;
+    const row = buildPayload(studentId);
+
+    const { data, error } = await supabase
+      .from("students")
+      .insert(row)
+      .select(selectColumns)
+      .single();
+
+    if (!error && data) {
+      return { data: data as T, error: null, studentId };
+    }
+
+    lastError = error;
+    if (!isUniqueStudentIdViolation(error)) {
+      return { data: null, error, studentId };
+    }
+  }
+
+  return { data: null, error: lastError, studentId: lastStudentId };
 }
 
 /**

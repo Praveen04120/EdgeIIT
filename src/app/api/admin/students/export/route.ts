@@ -72,9 +72,17 @@ export async function GET(request: NextRequest) {
         .range(from, from + chunkSize - 1);
 
       if (search) {
-        query = query.or(
-          `full_name.ilike.%${search}%,student_id.ilike.%${search}%,email.ilike.%${search}%,phone.ilike.%${search}%`
-        );
+        const searchDigits = search.replace(/\D/g, "");
+        const searchClauses = [
+          `full_name.ilike.%${search}%`,
+          `student_id.ilike.%${search}%`,
+          `email.ilike.%${search}%`,
+          `phone.ilike.%${search}%`,
+        ];
+        if (searchDigits.length >= 3) {
+          searchClauses.push(`normalized_phone.ilike.%${searchDigits}%`);
+        }
+        query = query.or(searchClauses.join(","));
       }
 
       if (targetExam && targetExam !== "ALL") {

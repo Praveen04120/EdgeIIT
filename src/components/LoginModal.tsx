@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { X, Lock, AlertCircle, Info, ShieldCheck, KeyRound, Phone, Mail, User } from "lucide-react";
 import { CONTACT_PHONE, CONTACT_PHONE_TEL, CONTACT_EMAIL } from "@/data/config";
+import { normalizeStudentMobile } from "@/lib/phone";
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -59,9 +60,9 @@ export default function LoginModal({
         return;
       }
     } else {
-      const clean = phone.replace(/\D/g, "");
-      if (!clean || clean.length !== 10) {
-        setError("Please enter a valid 10-digit mobile number.");
+      const phoneNorm = normalizeStudentMobile(phone);
+      if (!phoneNorm.ok) {
+        setError(phoneNorm.error);
         setStatusNotice(null);
         return;
       }
@@ -77,10 +78,17 @@ export default function LoginModal({
     setIsSubmitting(true);
 
     try {
+      const normalizedLoginPhone =
+        loginMode === "phone"
+          ? (() => {
+              const res = normalizeStudentMobile(phone);
+              return res.ok ? res.normalized : phone.replace(/\D/g, "");
+            })()
+          : "";
       const payload =
         loginMode === "studentId"
           ? { studentId: studentId.trim().toUpperCase(), password: password.trim() }
-          : { phone: phone.replace(/\D/g, "").slice(-10), password: password.trim() };
+          : { phone: normalizedLoginPhone, password: password.trim() };
 
       const res = await fetch("/api/student/login", {
         method: "POST",
@@ -181,9 +189,16 @@ export default function LoginModal({
                 </label>
                 <input
                   type="tel"
-                  maxLength={10}
+                  maxLength={18}
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                  onChange={(e) => {
+                    const norm = normalizeStudentMobile(e.target.value);
+                    if (norm.ok) {
+                      setPhone(norm.normalized);
+                      return;
+                    }
+                    setPhone(e.target.value.replace(/\D/g, "").slice(0, 10));
+                  }}
                   placeholder="Enter your mobile number"
                   className="w-full px-4 py-2.5 rounded-xl border border-[#315C96]/30 text-sm text-[#202124] focus:border-[#315C96] focus:ring-2 focus:ring-[#E5CBA9]/40 focus:outline-none transition-all bg-white font-mono"
                 />

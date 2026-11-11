@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ShieldCheck, AlertCircle, Phone, ArrowLeft, KeyRound, User } from "lucide-react";
+import { normalizeStudentMobile } from "@/lib/phone";
 
 interface StudentLoginGateProps {
   onLoginSuccess?: (student?: any) => void;
@@ -26,9 +27,9 @@ export default function StudentLoginGate({ onLoginSuccess }: StudentLoginGatePro
         return;
       }
     } else {
-      const clean = phone.replace(/\D/g, "");
-      if (!clean || clean.length !== 10) {
-        setError("Please enter a valid 10-digit mobile number.");
+      const phoneNorm = normalizeStudentMobile(phone);
+      if (!phoneNorm.ok) {
+        setError(phoneNorm.error);
         return;
       }
       if (!password.trim()) {
@@ -41,10 +42,17 @@ export default function StudentLoginGate({ onLoginSuccess }: StudentLoginGatePro
     setIsSubmitting(true);
 
     try {
+      const normalizedLoginPhone =
+        loginMode === "phone"
+          ? (() => {
+              const res = normalizeStudentMobile(phone);
+              return res.ok ? res.normalized : phone.replace(/\D/g, "");
+            })()
+          : "";
       const payload =
         loginMode === "studentId"
           ? { studentId: studentId.trim().toUpperCase(), password: password.trim() }
-          : { phone: phone.replace(/\D/g, "").slice(-10), password: password.trim() };
+          : { phone: normalizedLoginPhone, password: password.trim() };
 
       const res = await fetch("/api/student/login", {
         method: "POST",
@@ -160,9 +168,16 @@ export default function StudentLoginGate({ onLoginSuccess }: StudentLoginGatePro
                       type="tel"
                       required
                       autoComplete="tel"
-                      maxLength={10}
+                      maxLength={18}
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                      onChange={(e) => {
+                        const norm = normalizeStudentMobile(e.target.value);
+                        if (norm.ok) {
+                          setPhone(norm.normalized);
+                          return;
+                        }
+                        setPhone(e.target.value.replace(/\D/g, "").slice(0, 10));
+                      }}
                       placeholder="Enter your mobile number"
                       className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] transition-all"
                     />

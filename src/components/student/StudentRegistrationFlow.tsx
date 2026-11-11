@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { normalizeStudentMobile } from "@/lib/phone";
 import {
   ShieldCheck,
   CheckCircle2,
@@ -84,7 +85,14 @@ export default function StudentRegistrationFlow({
               batchName: data.batchName || "Standard Cohort",
             });
           }
-          if (data.prefillPhone) setMobileNumber(data.prefillPhone.replace(/\D/g, "").slice(-10));
+          if (data.prefillPhone) {
+            const norm = normalizeStudentMobile(data.prefillPhone);
+            if (norm.ok) {
+              setMobileNumber(norm.normalized);
+            } else {
+              setMobileNumber(data.prefillPhone.replace(/\D/g, "").slice(-10));
+            }
+          }
           if (data.prefillEmail) setEmail(data.prefillEmail);
         } else {
           setVerifyingError(
@@ -131,15 +139,15 @@ export default function StudentRegistrationFlow({
     e.preventDefault();
     setFormError(null);
 
-    const cleanPhone = mobileNumber.replace(/\D/g, "");
+    const phoneNorm = normalizeStudentMobile(mobileNumber);
 
     if (!fullName.trim() || fullName.trim().length < 2) {
       setFormError("Please enter your complete legal name (minimum 2 characters).");
       return;
     }
 
-    if (cleanPhone.length !== 10) {
-      setFormError("Please enter a valid 10-digit Indian mobile number.");
+    if (!phoneNorm.ok) {
+      setFormError(phoneNorm.error);
       return;
     }
 
@@ -148,6 +156,7 @@ export default function StudentRegistrationFlow({
       return;
     }
 
+    setMobileNumber(phoneNorm.normalized);
     setCurrentStep(2);
   };
 
@@ -166,7 +175,11 @@ export default function StudentRegistrationFlow({
       return;
     }
 
-    const cleanPhone = mobileNumber.replace(/\D/g, "");
+    const phoneNorm = normalizeStudentMobile(mobileNumber);
+    if (!phoneNorm.ok) {
+      setFormError(phoneNorm.error);
+      return;
+    }
     setIsSubmitting(true);
 
     try {
@@ -176,7 +189,7 @@ export default function StudentRegistrationFlow({
         body: JSON.stringify({
           token,
           fullName: fullName.trim(),
-          phone: cleanPhone,
+          phone: phoneNorm.normalized,
           email: email.trim() || undefined,
           preferredPassword: password.trim(),
         }),
@@ -505,9 +518,16 @@ export default function StudentRegistrationFlow({
                       id="reg-mobile"
                       type="tel"
                       required
-                      maxLength={10}
+                      maxLength={18}
                       value={mobileNumber}
-                      onChange={(e) => setMobileNumber(e.target.value.replace(/\D/g, ""))}
+                      onChange={(e) => {
+                        const norm = normalizeStudentMobile(e.target.value);
+                        if (norm.ok) {
+                          setMobileNumber(norm.normalized);
+                          return;
+                        }
+                        setMobileNumber(e.target.value.replace(/\D/g, "").slice(0, 10));
+                      }}
                       placeholder="9876543210"
                       className="w-full pl-12 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] transition-all font-mono font-medium"
                     />

@@ -9,6 +9,7 @@ import {
   createStudentSessionToken,
 } from "@/lib/studentAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
+import { buildPhoneOrFilter, normalizeStudentMobile } from "@/lib/phone";
 
 export async function POST(request: NextRequest) {
   // 1. Rate Limiting Check
@@ -48,13 +49,14 @@ export async function POST(request: NextRequest) {
 
     if (isPhoneLogin) {
       // 2A. Phone number login mode
-      const cleanPhone = rawPhone.replace(/\D/g, "").slice(-10);
-      if (!cleanPhone || cleanPhone.length !== 10) {
+      const phoneNorm = normalizeStudentMobile(rawPhone);
+      if (!phoneNorm.ok) {
         return NextResponse.json(
-          { success: false, error: "Please enter a valid 10-digit mobile number." },
+          { success: false, error: phoneNorm.error },
           { status: 400 }
         );
       }
+      const cleanPhone = phoneNorm.normalized;
       if (!password) {
         return NextResponse.json(
           { success: false, error: "Please enter your password." },
@@ -96,7 +98,7 @@ export async function POST(request: NextRequest) {
           )
         `
         )
-        .or(`phone.eq.${cleanPhone},phone.eq.+91${cleanPhone},phone.eq.91${cleanPhone}`);
+        .or(buildPhoneOrFilter(cleanPhone));
 
       if (sErr || !matchingStudents || matchingStudents.length === 0) {
         recordStudentFailedAttempt(clientIp);

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useMemo } from "react";
 import { STUDENT_PORTAL_URL, formatStudentCredentialsText } from "@/data/config";
+import { normalizeStudentMobile } from "@/lib/phone";
 import {
   Users,
   UserPlus,
@@ -47,6 +48,7 @@ interface Student {
   full_name: string;
   email: string;
   phone: string;
+  normalized_phone?: string;
   parent_phone?: string;
   target_exam: string;
   target_year: number;
@@ -238,12 +240,14 @@ export default function StudentsManagement() {
   const filteredStudents = useMemo(() => {
     return students.filter((s) => {
       const q = search.toLowerCase();
+      const qDigits = q.replace(/\D/g, "");
       const matchesSearch =
         !search ||
         s.full_name.toLowerCase().includes(q) ||
         s.student_id.toLowerCase().includes(q) ||
         s.email.toLowerCase().includes(q) ||
-        s.phone.includes(q);
+        s.phone.includes(q) ||
+        (Boolean(qDigits) && Boolean(s.normalized_phone?.includes(qDigits)));
 
       const matchesExam = examFilter === "ALL" || s.target_exam === examFilter;
       const matchesStatus =
@@ -262,14 +266,24 @@ export default function StudentsManagement() {
   // Handle student creation
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitting(true);
     setFormError(null);
+
+    const phoneNorm = normalizeStudentMobile(formData.phone);
+    if (!phoneNorm.ok) {
+      setFormError(phoneNorm.error);
+      return;
+    }
+
+    setSubmitting(true);
 
     try {
       const res = await fetch("/api/admin/students", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          phone: phoneNorm.display,
+        }),
       });
 
       const data = await res.json();
@@ -358,9 +372,9 @@ export default function StudentsManagement() {
     }
 
     const rawPhone = editFormData.phone.trim();
-    const phoneDigits = rawPhone.replace(/\D/g, "");
-    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
-      setEditError("Please enter a valid mobile number (10-15 digits).");
+    const phoneNorm = normalizeStudentMobile(rawPhone);
+    if (!phoneNorm.ok) {
+      setEditError(phoneNorm.error);
       return;
     }
 
