@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, Lock, AlertCircle, Info, ShieldCheck, KeyRound, Phone, Mail } from "lucide-react";
+import { X, Lock, AlertCircle, Info, ShieldCheck, KeyRound, Phone, Mail, User } from "lucide-react";
 import { CONTACT_PHONE, CONTACT_PHONE_TEL, CONTACT_EMAIL } from "@/data/config";
 
 interface LoginModalProps {
@@ -13,7 +13,9 @@ export default function LoginModal({
   isOpen,
   onClose,
 }: LoginModalProps) {
+  const [loginMode, setLoginMode] = useState<"studentId" | "phone">("studentId");
   const [studentId, setStudentId] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
@@ -49,10 +51,25 @@ export default function LoginModal({
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!studentId.trim() || !password.trim()) {
-      setError("Please enter both your Student ID and your Password.");
-      setStatusNotice(null);
-      return;
+
+    if (loginMode === "studentId") {
+      if (!studentId.trim() || !password.trim()) {
+        setError("Please enter both your Student ID and your Password.");
+        setStatusNotice(null);
+        return;
+      }
+    } else {
+      const clean = phone.replace(/\D/g, "");
+      if (!clean || clean.length !== 10) {
+        setError("Please enter a valid 10-digit mobile number.");
+        setStatusNotice(null);
+        return;
+      }
+      if (!password.trim()) {
+        setError("Please enter your password.");
+        setStatusNotice(null);
+        return;
+      }
     }
 
     setError("");
@@ -60,13 +77,15 @@ export default function LoginModal({
     setIsSubmitting(true);
 
     try {
+      const payload =
+        loginMode === "studentId"
+          ? { studentId: studentId.trim().toUpperCase(), password: password.trim() }
+          : { phone: phone.replace(/\D/g, "").slice(-10), password: password.trim() };
+
       const res = await fetch("/api/student/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          studentId: studentId.trim().toUpperCase(),
-          password: password.trim(),
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
@@ -76,7 +95,7 @@ export default function LoginModal({
       } else {
         setStatusNotice(
           data.error ||
-            "The Student ID or password could not be verified, or your account could not be found. Please check your credentials or contact EdgeIIT for assistance."
+            "The credentials could not be verified, or your account could not be found. Please check your details or contact EdgeIIT for assistance."
         );
       }
     } catch {
@@ -133,24 +152,46 @@ export default function LoginModal({
                 For Enrolled Students
               </span>
               <p className="leading-relaxed text-[#202124]/80">
-                Sign in using the Student ID and Password provided upon your enrollment confirmation.
+                Sign in using your Student ID or registered 10-digit mobile number and password provided upon enrollment.
               </p>
             </div>
           </div>
 
           <form onSubmit={handleLoginSubmit} className="space-y-4 pt-1">
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#173F7A] mb-1">
-                Student ID
-              </label>
-              <input
-                type="text"
-                value={studentId}
-                onChange={(e) => setStudentId(e.target.value)}
-                placeholder="e.g. EDGE-2026-XXXX"
-                className="w-full px-4 py-2.5 rounded-xl border border-[#315C96]/30 text-sm text-[#202124] focus:border-[#315C96] focus:ring-2 focus:ring-[#E5CBA9]/40 focus:outline-none transition-all bg-white"
-              />
-            </div>
+            {loginMode === "studentId" ? (
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#173F7A] mb-1">
+                  Student ID
+                </label>
+                <input
+                  type="text"
+                  value={studentId}
+                  onChange={(e) => setStudentId(e.target.value)}
+                  placeholder="e.g. EDGE-2026-0001"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#315C96]/30 text-sm text-[#202124] focus:border-[#315C96] focus:ring-2 focus:ring-[#E5CBA9]/40 focus:outline-none transition-all bg-white font-mono uppercase"
+                />
+                <span className="text-[10px] text-slate-500 mt-1 block">
+                  Provided in your enrollment confirmation.
+                </span>
+              </div>
+            ) : (
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#173F7A] mb-1">
+                  Enter your mobile number
+                </label>
+                <input
+                  type="tel"
+                  maxLength={10}
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                  placeholder="Enter your mobile number"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#315C96]/30 text-sm text-[#202124] focus:border-[#315C96] focus:ring-2 focus:ring-[#E5CBA9]/40 focus:outline-none transition-all bg-white font-mono"
+                />
+                <span className="text-[10px] text-slate-500 mt-1 block">
+                  10-digit mobile number entered during course enrollment.
+                </span>
+              </div>
+            )}
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#173F7A] mb-1">
@@ -170,7 +211,7 @@ export default function LoginModal({
 
             {error && (
               <p className="text-xs text-red-500 flex items-center gap-1.5">
-                <AlertCircle className="w-4 h-4" /> {error}
+                <AlertCircle className="w-4 h-4 shrink-0" /> <span>{error}</span>
               </p>
             )}
 
@@ -209,6 +250,34 @@ export default function LoginModal({
               <ShieldCheck className="w-4 h-4" />
               <span>{isSubmitting ? "Verifying Credentials..." : "Verify & Access Student Portal"}</span>
             </button>
+
+            <div className="text-center pt-0.5">
+              {loginMode === "studentId" ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginMode("phone");
+                    setError("");
+                    setStatusNotice(null);
+                  }}
+                  className="text-xs font-semibold text-[#173F7A] hover:text-[#315C96] hover:underline transition-colors py-1 inline-block"
+                >
+                  → Login with phone number
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginMode("studentId");
+                    setError("");
+                    setStatusNotice(null);
+                  }}
+                  className="text-xs font-semibold text-[#173F7A] hover:text-[#315C96] hover:underline transition-colors py-1 inline-block"
+                >
+                  ← Login with Student ID
+                </button>
+              )}
+            </div>
           </form>
 
           <div className="pt-2 border-t border-[#315C96]/15 text-center space-y-1">

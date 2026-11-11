@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "1-on-1 IITian Mentorship for JEE & NEET | EdgeIIT",
     description:
-      "Direct personalized academic mentorship from IIT Delhi alumni. Weekly roadmaps, backlog elimination, and score improvement plans for ₹999/month.",
+      "Direct personalized academic mentorship from IIT Delhi alumni. Weekly roadmaps, backlog elimination, and score improvement plans. One-time enrollment fee of ₹999.",
     url: `${SITE_URL}/iitian-mentorship`,
     siteName: "EdgeIIT",
     locale: "en_IN",
@@ -179,7 +179,7 @@ export default function IitianMentorshipPage() {
               href="/#programs"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#FFFDF9] hover:bg-[#F1E4D2] text-[#173F7A] font-bold text-sm border border-[#315C96]/40 transition-all"
             >
-              <span>Explore Programs (₹999/mo)</span>
+              <span>Explore Programs (₹999)</span>
               <ArrowRight className="w-4 h-4 text-[#315C96]" />
             </Link>
           </div>

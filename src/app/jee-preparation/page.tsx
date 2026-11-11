@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "JEE Preparation with IITian Mentors | EdgeIIT",
     description:
-      "Structured JEE Main and Advanced preparation with 1-on-1 IITian mentorship, full-syllabus CBT mock tests, and visual mind maps. Enroll for ₹999/month.",
+      "Structured JEE Main and Advanced preparation with 1-on-1 IITian mentorship, full-syllabus CBT mock tests, and visual mind maps. One-time enrollment fee of ₹999.",
     url: `${SITE_URL}/jee-preparation`,
     siteName: "EdgeIIT",
     locale: "en_IN",
@@ -106,7 +106,7 @@ const pageSchema = {
           name: "What JEE batches are currently available on EdgeIIT?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "EdgeIIT offers three specialized JEE batches: Class 11 Foundation & Rigor Batch, Class 12 Boards & JEE Synergy Batch, and the Dropper Focused Revision Batch. All programs are priced at an accessible fee of ₹999/month.",
+            text: "EdgeIIT offers three specialized JEE batches: Class 11 Foundation & Rigor Batch (optimized for 2028), Class 12 Boards & JEE Synergy Batch (optimized for 2027), and the Dropper Focused Revision Batch (optimized for 2027). All programs feature a one-time enrollment fee of ₹999 with access valid through April 2027.",
           },
         },
         {
@@ -181,7 +181,7 @@ export default function JeePreparationPage() {
               href="/#programs"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-sm shadow-md transition-all"
             >
-              <span>Explore JEE Batches (₹999/mo)</span>
+              <span>Explore JEE Batches (₹999)</span>
               <ArrowRight className="w-4 h-4 text-[#E5CBA9]" />
             </Link>
             <a
@@ -218,10 +218,10 @@ export default function JeePreparationPage() {
                 <Compass className="w-6 h-6" />
               </div>
               <h3 className="text-xl font-bold text-[#173F7A]">
-                1-on-1 Mentorship from IIT Delhi Alumni
+                100+ Hours with an IITian Every Month
               </h3>
               <p className="text-sm text-slate-700 leading-relaxed">
-                Connect directly with IITian mentors who conquered JEE Advanced. Your mentor audits your study schedule weekly, helps clear concept backlogs, designs custom revision milestones, and prevents pre-exam burnout.
+                Connect directly with verified mentors who graduated from premier IITs (including IIT Delhi). Your mentor audits your study schedule, helps prioritize backlogs, designs custom preparation milestones, and guides your exam strategy.
               </p>
             </div>
 
@@ -254,10 +254,10 @@ export default function JeePreparationPage() {
                 <BarChart3 className="w-6 h-6" />
               </div>
               <h3 className="text-xl font-bold text-[#173F7A]">
-                Diagnostic Scorecards & Mistake Analysis
+                Estimated Percentile &amp; Rank Projections
               </h3>
               <p className="text-sm text-slate-700 leading-relaxed">
-                Receive instant post-exam analytics breaking down accuracy by subject, time spent per question, negative marking traps, and step-by-step solutions with detailed diagrams for every problem.
+                Receive instant post-exam analytics featuring calibrated statistical percentile and overall All India Rank estimates derived from 5-year empirical JEE Main shift trends, subject breakdown, and step-by-step solutions.
               </p>
             </div>
           </div>
@@ -272,24 +272,34 @@ export default function JeePreparationPage() {
               Choose Your JEE Batch
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
-              All batches include full IITian mentorship, mock test series, and study materials for an accessible monthly price of ₹999.
+              All batches include full IITian mentorship, CBT mock test series with percentile and rank predictions, and chapter-wise mind maps for a one-time enrollment fee of ₹999 (discounted from ₹1,499).
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="p-6 rounded-3xl bg-[#FFFDF9] border border-[#315C96]/20 shadow-xs flex flex-col justify-between">
               <div className="space-y-3">
-                <span className="px-3 py-1 rounded-full bg-[#173F7A]/10 text-[#173F7A] text-xs font-bold uppercase tracking-wider inline-block">
-                  Class 11 Aspirants
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="px-3 py-1 rounded-full bg-[#173F7A]/10 text-[#173F7A] text-xs font-bold uppercase tracking-wider inline-block">
+                    Class 11 Aspirants
+                  </span>
+                  <span className="text-[10px] font-bold text-[#173F7A] bg-[#E5CBA9]/30 px-2 py-0.5 rounded-md">
+                    Optimized for 2028
+                  </span>
+                </div>
                 <h3 className="text-lg font-bold text-[#173F7A]">
-                  Class 11 Foundation & Rigor
+                  Class 11 Foundation &amp; Rigor
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-600">
                   Build unbreakable fundamentals in Mechanics, Chemical Bonding, and Algebra with early exam-pattern habit formation.
                 </p>
-                <div className="text-2xl font-black text-[#173F7A] pt-2">
-                  ₹999 <span className="text-xs font-normal text-slate-500">/ month</span>
+                <div className="pt-2">
+                  <div className="text-2xl font-black text-[#173F7A]">
+                    ₹999 <span className="text-xs font-normal text-slate-500 line-through">₹1,499</span>
+                  </div>
+                  <span className="text-[11px] font-semibold text-slate-500 block">
+                    One-time enrollment · Expires: April 2027
+                  </span>
                 </div>
               </div>
               <Link
@@ -305,17 +315,27 @@ export default function JeePreparationPage() {
                 POPULAR
               </div>
               <div className="space-y-3">
-                <span className="px-3 py-1 rounded-full bg-[#173F7A]/10 text-[#173F7A] text-xs font-bold uppercase tracking-wider inline-block">
-                  Class 12 Aspirants
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="px-3 py-1 rounded-full bg-[#173F7A]/10 text-[#173F7A] text-xs font-bold uppercase tracking-wider inline-block">
+                    Class 12 Aspirants
+                  </span>
+                  <span className="text-[10px] font-bold text-[#173F7A] bg-[#E5CBA9]/30 px-2 py-0.5 rounded-md">
+                    Optimized for 2027
+                  </span>
+                </div>
                 <h3 className="text-lg font-bold text-[#173F7A]">
-                  Class 12 Boards & JEE Synergy
+                  Class 12 Boards &amp; JEE Synergy
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-600">
                   Balance high-weightage CBSE/State Board preparation alongside rigorous JEE Main full-syllabus test practice.
                 </p>
-                <div className="text-2xl font-black text-[#173F7A] pt-2">
-                  ₹999 <span className="text-xs font-normal text-slate-500">/ month</span>
+                <div className="pt-2">
+                  <div className="text-2xl font-black text-[#173F7A]">
+                    ₹999 <span className="text-xs font-normal text-slate-500 line-through">₹1,499</span>
+                  </div>
+                  <span className="text-[11px] font-semibold text-slate-500 block">
+                    One-time enrollment · Expires: April 2027
+                  </span>
                 </div>
               </div>
               <Link
@@ -328,17 +348,27 @@ export default function JeePreparationPage() {
 
             <div className="p-6 rounded-3xl bg-[#FFFDF9] border border-[#315C96]/20 shadow-xs flex flex-col justify-between">
               <div className="space-y-3">
-                <span className="px-3 py-1 rounded-full bg-[#173F7A]/10 text-[#173F7A] text-xs font-bold uppercase tracking-wider inline-block">
-                  Dropper / Repeat
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="px-3 py-1 rounded-full bg-[#173F7A]/10 text-[#173F7A] text-xs font-bold uppercase tracking-wider inline-block">
+                    Dropper / Repeat
+                  </span>
+                  <span className="text-[10px] font-bold text-[#173F7A] bg-[#E5CBA9]/30 px-2 py-0.5 rounded-md">
+                    Optimized for 2027
+                  </span>
+                </div>
                 <h3 className="text-lg font-bold text-[#173F7A]">
                   Dropper Focused Revision
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-600">
                   Targeted backlog elimination, high-frequency full-length mock tests, and time-management strategy for your repeat attempt.
                 </p>
-                <div className="text-2xl font-black text-[#173F7A] pt-2">
-                  ₹999 <span className="text-xs font-normal text-slate-500">/ month</span>
+                <div className="pt-2">
+                  <div className="text-2xl font-black text-[#173F7A]">
+                    ₹999 <span className="text-xs font-normal text-slate-500 line-through">₹1,499</span>
+                  </div>
+                  <span className="text-[11px] font-semibold text-slate-500 block">
+                    One-time enrollment · Expires: April 2027
+                  </span>
                 </div>
               </div>
               <Link
@@ -368,7 +398,7 @@ export default function JeePreparationPage() {
                 How does 1-on-1 IITian mentorship work?
               </h3>
               <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                After enrolling, your assigned IITian mentor connects with you to assess your current syllabus completion, previous test scores, and daily study routine. You receive weekly personalized study plans, revision targets, and direct guidance on mastering difficult concepts.
+                After enrolling, your assigned IITian mentor connects with you to assess your current syllabus completion, previous test scores, and daily study routine. You receive weekly personalized study plans, backlog prioritization, and direct guidance on mastering difficult concepts.
               </p>
             </div>
 
@@ -377,16 +407,16 @@ export default function JeePreparationPage() {
                 Is the mock test interface similar to NTA JEE Main?
               </h3>
               <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                Yes. EdgeIIT provides an authentic Computer-Based Test (CBT) engine styled directly after the official NTA JEE Main interface, complete with a question palette (Answered, Not Answered, Marked for Review), subject tabs, countdown timer, and negative-marking evaluation.
+                Yes. EdgeIIT provides an authentic Computer-Based Test (CBT) engine styled directly after the official NTA JEE Main interface, complete with a question palette (Answered, Not Answered, Marked for Review), subject tabs, countdown timer, negative-marking evaluation, and estimated percentile &amp; overall rank prediction.
               </p>
             </div>
 
             <div className="p-5 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/20">
               <h3 className="text-sm sm:text-base font-bold text-[#173F7A] mb-2">
-                Can I cancel or renew my subscription?
+                What is the course fee structure and access period?
               </h3>
               <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                EdgeIIT programs are offered at a flat, transparent ₹999 monthly subscription with no hidden lock-ins. You can renew month by month according to your preparation schedule.
+                EdgeIIT programs feature a transparent, one-time enrollment fee of ₹999 (discounted from ₹1,499) with full access valid through April 2027. There are no recurring monthly subscription charges or hidden fees.
               </p>
             </div>
           </div>

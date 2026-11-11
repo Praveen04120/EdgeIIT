@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "NEET Preparation & Mock Test Series | EdgeIIT",
     description:
-      "Structured NEET UG preparation featuring authentic exam-pattern mock tests, NCERT-focused mind maps, and personalized study mentorship for ₹999/month.",
+      "Structured NEET UG preparation featuring authentic exam-pattern mock tests, NCERT-focused mind maps, and personalized study mentorship. One-time enrollment fee of ₹999.",
     url: `${SITE_URL}/neet-preparation`,
     siteName: "EdgeIIT",
     locale: "en_IN",
@@ -95,7 +95,7 @@ const pageSchema = {
           name: "Which batches are offered for NEET aspirants?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "EdgeIIT offers three specialized NEET batches: Class 11 Concept Retention Batch, Class 12 Comprehensive Coverage Batch, and Dropper Targeted Mastery Batch, each priced at ₹999/month.",
+            text: "EdgeIIT offers three specialized NEET batches: Class 11 Concept Retention Batch (optimized for 2028), Class 12 Comprehensive Coverage Batch (optimized for 2027), and Dropper Targeted Mastery Batch (optimized for 2027), each available for a one-time enrollment fee of ₹999 with access valid through May 2027.",
           },
         },
         {
@@ -170,7 +170,7 @@ export default function NeetPreparationPage() {
               href="/#programs"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-sm shadow-md transition-all"
             >
-              <span>Explore NEET Batches (₹999/mo)</span>
+              <span>Explore NEET Batches (₹999)</span>
               <ArrowRight className="w-4 h-4 text-[#E5CBA9]" />
             </Link>
             <a
@@ -231,10 +231,10 @@ export default function NeetPreparationPage() {
                 <Compass className="w-6 h-6" />
               </div>
               <h3 className="text-xl font-bold text-[#173F7A]">
-                Time-Allocation Strategy Sessions
+                100+ Hours of Mentorship Every Month
               </h3>
               <p className="text-sm text-slate-700 leading-relaxed">
-                Work with mentors to master the 3-hour exam strategy: completing Biology in 45 minutes, tackling Chemistry in 45 minutes, and saving 80 minutes to solve Physics with high accuracy.
+                Work directly with experienced IITian mentors to master the 3-hour exam strategy: completing Biology in 45 minutes, tackling Chemistry in 45 minutes, and saving 80 minutes to solve Physics with high accuracy.
               </p>
             </div>
 
@@ -243,10 +243,10 @@ export default function NeetPreparationPage() {
                 <BarChart3 className="w-6 h-6" />
               </div>
               <h3 className="text-xl font-bold text-[#173F7A]">
-                Negative Marking & Trap Detection
+                Estimated Percentile &amp; AIR Projections
               </h3>
               <p className="text-sm text-slate-700 leading-relaxed">
-                Analyze why negative marks happen — misreading &quot;incorrect statement&quot; options, dimensional mismatches in Physics, or rushing through assertion-reason questions.
+                Instant post-test performance analysis featuring estimated percentile and All India Rank ranges calibrated against 10-year empirical NEET distributions, negative marking trap analysis, and question solutions.
               </p>
             </div>
           </div>
@@ -261,24 +261,34 @@ export default function NeetPreparationPage() {
               NEET Batches on EdgeIIT
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
-              Enroll today for ₹999/month and get instant access to mock tests, visual mind maps, and mentor support.
+              Enroll today for a one-time fee of ₹999 (discounted from ₹1,499) and get complete access valid through May 2027.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="p-6 rounded-3xl bg-[#FFFDF9] border border-[#315C96]/20 shadow-xs flex flex-col justify-between">
               <div className="space-y-3">
-                <span className="px-3 py-1 rounded-full bg-[#173F7A]/10 text-[#173F7A] text-xs font-bold uppercase tracking-wider inline-block">
-                  Class 11 Medical
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="px-3 py-1 rounded-full bg-[#173F7A]/10 text-[#173F7A] text-xs font-bold uppercase tracking-wider inline-block">
+                    Class 11 Medical
+                  </span>
+                  <span className="text-[10px] font-bold text-[#173F7A] bg-[#E5CBA9]/30 px-2 py-0.5 rounded-md">
+                    Optimized for 2028
+                  </span>
+                </div>
                 <h3 className="text-lg font-bold text-[#173F7A]">
                   Class 11 Concept Retention
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-600">
-                  Ideal for medical aspirants who want to build early NCERT mastery in Plant & Animal Kingdom, Cell Biology, and Kinematics.
+                  Ideal for medical aspirants who want to build early NCERT mastery in Plant &amp; Animal Kingdom, Cell Biology, and Kinematics.
                 </p>
-                <div className="text-2xl font-black text-[#173F7A] pt-2">
-                  ₹999 <span className="text-xs font-normal text-slate-500">/ month</span>
+                <div className="pt-2">
+                  <div className="text-2xl font-black text-[#173F7A]">
+                    ₹999 <span className="text-xs font-normal text-slate-500 line-through">₹1,499</span>
+                  </div>
+                  <span className="text-[11px] font-semibold text-slate-500 block">
+                    One-time enrollment · Expires: May 2027
+                  </span>
                 </div>
               </div>
               <Link
@@ -294,17 +304,27 @@ export default function NeetPreparationPage() {
                 POPULAR
               </div>
               <div className="space-y-3">
-                <span className="px-3 py-1 rounded-full bg-[#173F7A]/10 text-[#173F7A] text-xs font-bold uppercase tracking-wider inline-block">
-                  Class 12 Medical
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="px-3 py-1 rounded-full bg-[#173F7A]/10 text-[#173F7A] text-xs font-bold uppercase tracking-wider inline-block">
+                    Class 12 Medical
+                  </span>
+                  <span className="text-[10px] font-bold text-[#173F7A] bg-[#E5CBA9]/30 px-2 py-0.5 rounded-md">
+                    Optimized for 2027
+                  </span>
+                </div>
                 <h3 className="text-lg font-bold text-[#173F7A]">
                   Class 12 Comprehensive Coverage
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-600">
                   Comprehensive preparation balancing CBSE board examinations with high-frequency NEET mock practice and genetics mastery.
                 </p>
-                <div className="text-2xl font-black text-[#173F7A] pt-2">
-                  ₹999 <span className="text-xs font-normal text-slate-500">/ month</span>
+                <div className="pt-2">
+                  <div className="text-2xl font-black text-[#173F7A]">
+                    ₹999 <span className="text-xs font-normal text-slate-500 line-through">₹1,499</span>
+                  </div>
+                  <span className="text-[11px] font-semibold text-slate-500 block">
+                    One-time enrollment · Expires: May 2027
+                  </span>
                 </div>
               </div>
               <Link
@@ -317,17 +337,27 @@ export default function NeetPreparationPage() {
 
             <div className="p-6 rounded-3xl bg-[#FFFDF9] border border-[#315C96]/20 shadow-xs flex flex-col justify-between">
               <div className="space-y-3">
-                <span className="px-3 py-1 rounded-full bg-[#173F7A]/10 text-[#173F7A] text-xs font-bold uppercase tracking-wider inline-block">
-                  Repeat Aspirants
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="px-3 py-1 rounded-full bg-[#173F7A]/10 text-[#173F7A] text-xs font-bold uppercase tracking-wider inline-block">
+                    Repeat Aspirants
+                  </span>
+                  <span className="text-[10px] font-bold text-[#173F7A] bg-[#E5CBA9]/30 px-2 py-0.5 rounded-md">
+                    Optimized for 2027
+                  </span>
+                </div>
                 <h3 className="text-lg font-bold text-[#173F7A]">
                   Dropper Targeted Mastery
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-600">
                   Targeted backlog recovery, high-density full-syllabus testing, and personalized mentor sessions to secure your dream medical seat.
                 </p>
-                <div className="text-2xl font-black text-[#173F7A] pt-2">
-                  ₹999 <span className="text-xs font-normal text-slate-500">/ month</span>
+                <div className="pt-2">
+                  <div className="text-2xl font-black text-[#173F7A]">
+                    ₹999 <span className="text-xs font-normal text-slate-500 line-through">₹1,499</span>
+                  </div>
+                  <span className="text-[11px] font-semibold text-slate-500 block">
+                    One-time enrollment · Expires: May 2027
+                  </span>
                 </div>
               </div>
               <Link
@@ -366,7 +396,16 @@ export default function NeetPreparationPage() {
                 How often can I attempt mock tests on the student portal?
               </h3>
               <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                Once enrolled, assigned mock tests are available in your student portal. You can take them under standard exam timing conditions, and review the detailed answer explanations immediately after submission.
+                Once enrolled, assigned mock tests are available in your student portal. You can take them under standard exam timing conditions, and review the detailed answer explanations along with estimated percentile and rank projections immediately after submission.
+              </p>
+            </div>
+
+            <div className="p-5 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/20">
+              <h3 className="text-sm sm:text-base font-bold text-[#173F7A] mb-2">
+                What is the fee structure for NEET batches?
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                EdgeIIT NEET batches are offered at a flat one-time enrollment fee of ₹999 (discounted from ₹1,499) with full access valid through May 2027. There are no monthly renewal charges or hidden fees.
               </p>
             </div>
           </div>

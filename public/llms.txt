@@ -1,35 +1,37 @@
 # EdgeIIT
 
-> EdgeIIT (Edge IIT) is a premier JEE and NEET preparation platform offering exam-focused mock tests, chapter-wise mind maps and 1-on-1 IITian mentorship.
+> EdgeIIT is an online JEE and NEET preparation platform offering mentorship from IITian mentors, structured CBT mock tests, and chapter-wise mind maps.
 
-## Overview
-EdgeIIT is an educational platform dedicated to engineering (JEE Main & JEE Advanced) and medical (NEET UG) entrance examination preparation. The official website is https://edgeiit.in.
+## Canonical Identity & Domain
+- Brand: EdgeIIT (also referred to as Edge IIT)
+- Canonical URL: https://edgeiit.in
+- Nature: Independent competitive examination preparation platform for JEE (Engineering) and NEET (Medical) aspirants.
+- Independence Notice: EdgeIIT is an independent educational platform and is not an official department of any IIT, nor is it affiliated with the National Testing Agency (NTA).
 
-## Key Offerings
-- **1-on-1 IITian Mentorship**: 100+ hours with an IITian mentor every month from IIT Delhi alumni for backlog prioritization, daily study scheduling, and exam-day composure.
-- **CBT Mock Test Series**: Computer-based full-syllabus mock assessments simulating authentic NTA examination conditions with scheduled 24-hour availability windows and question-level analytics.
-- **Chapter-Wise Mind Maps**: Curated visual revision diagrams condensing high-yield formulas and concept hierarchies in Physics, Chemistry, and Mathematics/Biology.
+## Core Offerings
+1. **100+ Hours of IITian Mentorship Every Month**: Direct personalized academic mentorship from verified IIT alumni (notably IIT Delhi) for study planning, backlog prioritization, exam temperament, and strategy guidance.
+2. **Structured CBT Mock Test Series**: Full-syllabus mock tests strictly adhering to authentic NTA computer-based test formats, featuring timed examination environments, negative marking evaluation, question palettes, step-by-step solutions, and statistical estimated percentile & overall rank projections.
+3. **Chapter-Wise Visual Mind Maps**: High-retention spatial diagrams condensing high-yield formulas, reaction mechanisms, and biological pathways for rapid pre-exam revision.
+4. **Dedicated Student Portal**: Secure student portal accessible via unique Student ID or registered 10-digit mobile number, delivering assigned mock tests, test history, performance scorecards, and counselling booking.
 
-## Batches & Programs
-- JEE Class 11: Foundation & Rigor Batch
-- JEE Class 12: Boards & JEE Synergy Batch
-- JEE Dropper: Focused Revision Batch
-- NEET Class 11: Concept Retention Batch
-- NEET Class 12: Comprehensive Coverage Batch
-- NEET Dropper: Targeted Mastery Batch
+## Course Batches & Enrollment
+- **JEE Batches**: Class 11 Foundation & Rigor (optimized for January attempt 2028), Class 12 Boards & JEE Synergy (optimized for January attempt 2027), Dropper Focused Revision (optimized for January attempt 2027). Access valid through April 2027.
+- **NEET Batches**: Class 11 Concept Retention (optimized for NEET 2028), Class 12 Comprehensive Coverage (optimized for NEET 2027), Dropper Targeted Mastery (optimized for NEET 2027). Access valid through May 2027.
+- **Fee Structure**: Transparent one-time enrollment fee of ₹999 per course batch (discounted from ₹1,499). No recurring monthly subscription deductions.
 
 ## Official Public Pages
-- Official Website: https://edgeiit.in
+- Homepage: https://edgeiit.in
 - About EdgeIIT: https://edgeiit.in/about
 - JEE Preparation: https://edgeiit.in/jee-preparation
 - NEET Preparation: https://edgeiit.in/neet-preparation
 - IITian Mentorship: https://edgeiit.in/iitian-mentorship
-- JEE Test Series: https://edgeiit.in/jee-test-series
-- NEET Test Series: https://edgeiit.in/neet-test-series
-- Mind Maps: https://edgeiit.in/mind-maps-formula-sheets
+- JEE Mock Test Series: https://edgeiit.in/jee-test-series
+- NEET Mock Test Series: https://edgeiit.in/neet-test-series
+- Chapter Mind Maps: https://edgeiit.in/mind-maps-formula-sheets
+- Privacy Policy: https://edgeiit.in/privacy-policy
+- Terms & Conditions: https://edgeiit.in/terms-and-conditions
 
-## Official Contact
-- Phone: +91 78368 29289
+## Official Verified Contact Information
+- Helpline / Phone: +91 78368 29289
 - Email: contact@EdgeIIT.in
-- Official URL: https://edgeiit.in
-
+- Free Counselling Link: https://calendly.com/edgeiit/iitian-couselling-edgeiit

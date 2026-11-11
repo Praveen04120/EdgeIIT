@@ -272,7 +272,7 @@ export default function AboutPage() {
               </div>
               <h3 className="font-bold text-base text-[#173F7A]">Chapter-Wise Mind Maps</h3>
               <p className="text-xs text-[#202124]/80 leading-relaxed">
-                Visual memory aids and formula summaries condensing complex derivations across Physics, Chemistry, and Mathematics/Biology for rapid exam revision.
+                Visual memory aids and concept summaries condensing complex derivations across Physics, Chemistry, and Mathematics/Biology for rapid exam revision.
               </p>
             </div>
           </div>
