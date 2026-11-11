@@ -39,62 +39,147 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const studentId = String(body.studentId || "").trim().toUpperCase();
+    const rawPhone = String(body.phone || body.mobile || "").trim();
     const password = String(body.password || "").trim();
 
-    if (!studentId || !password) {
-      return NextResponse.json(
-        { success: false, error: "Please enter your Student ID and Password." },
-        { status: 400 }
-      );
-    }
+    const isPhoneLogin = Boolean(!studentId && rawPhone);
 
-    // 2. Fetch student by student_id
-    const { data: student, error } = await supabase
-      .from("students")
-      .select(
-        `
-        id,
-        student_id,
-        full_name,
-        email,
-        phone,
-        password_hash,
-        is_active,
-        target_exam,
-        target_year,
-        student_enrollments (
+    let student: any = null;
+
+    if (isPhoneLogin) {
+      // 2A. Phone number login mode
+      const cleanPhone = rawPhone.replace(/\D/g, "").slice(-10);
+      if (!cleanPhone || cleanPhone.length !== 10) {
+        return NextResponse.json(
+          { success: false, error: "Please enter a valid 10-digit mobile number." },
+          { status: 400 }
+        );
+      }
+      if (!password) {
+        return NextResponse.json(
+          { success: false, error: "Please enter your password." },
+          { status: 400 }
+        );
+      }
+
+      const { data: matchingStudents, error: sErr } = await supabase
+        .from("students")
+        .select(
+          `
           id,
-          batch_id,
-          status,
-          payment_status,
-          batches (
+          student_id,
+          full_name,
+          email,
+          phone,
+          password_hash,
+          is_active,
+          target_exam,
+          target_year,
+          student_enrollments (
             id,
-            name,
-            academic_year,
-            calendly_link,
-            is_active,
-            courses (
+            batch_id,
+            status,
+            payment_status,
+            batches (
               id,
-              code,
               name,
-              exam_category
+              academic_year,
+              calendly_link,
+              is_active,
+              courses (
+                id,
+                code,
+                name,
+                exam_category
+              )
             )
           )
+        `
         )
-      `
-      )
-      .eq("student_id", studentId)
-      .single();
+        .or(`phone.eq.${cleanPhone},phone.eq.+91${cleanPhone},phone.eq.91${cleanPhone}`);
 
-    if (error || !student) {
-      recordStudentFailedAttempt(clientIp);
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Invalid Student ID or Password. Please check your credentials.",
-        },
-        { status: 401 }
-      );
+      if (sErr || !matchingStudents || matchingStudents.length === 0) {
+        recordStudentFailedAttempt(clientIp);
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Invalid mobile number or password. Please check your credentials.",
+          },
+          { status: 401 }
+        );
+      }
+
+      // Duplicate phone-number check: ambiguous account protection
+      if (matchingStudents.length > 1) {
+        console.warn(`[Student Auth] Multiple accounts detected for phone ending in ...${cleanPhone.slice(-4)}`);
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Multiple student accounts are associated with this mobile number. Please sign in using your unique Student ID.",
+          },
+          { status: 409 }
+        );
+      }
+
+      student = matchingStudents[0];
+    } else {
+      // 2B. Default Student ID login mode
+      if (!studentId || !password) {
+        return NextResponse.json(
+          { success: false, error: "Please enter both your Student ID and Password." },
+          { status: 400 }
+        );
+      }
+
+      const { data: foundStudent, error } = await supabase
+        .from("students")
+        .select(
+          `
+          id,
+          student_id,
+          full_name,
+          email,
+          phone,
+          password_hash,
+          is_active,
+          target_exam,
+          target_year,
+          student_enrollments (
+            id,
+            batch_id,
+            status,
+            payment_status,
+            batches (
+              id,
+              name,
+              academic_year,
+              calendly_link,
+              is_active,
+              courses (
+                id,
+                code,
+                name,
+                exam_category
+              )
+            )
+          )
+        `
+        )
+        .eq("student_id", studentId)
+        .maybeSingle();
+
+      if (error || !foundStudent) {
+        recordStudentFailedAttempt(clientIp);
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Invalid Student ID or Password. Please check your credentials.",
+          },
+          { status: 401 }
+        );
+      }
+
+      student = foundStudent;
     }
 
     // 3. Verify Account Status
@@ -124,7 +209,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          error: "Invalid Student ID or Password. Please check your credentials.",
+          error: isPhoneLogin
+            ? "Invalid mobile number or password. Please check your credentials."
+            : "Invalid Student ID or Password. Please check your credentials.",
         },
         { status: 401 }
       );

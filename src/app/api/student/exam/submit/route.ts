@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedStudent } from "@/lib/studentAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
+import { predictMockTestPerformance } from "@/lib/predictionEngine";
 
 export async function POST(request: NextRequest) {
   const student = await getAuthenticatedStudent(request);
@@ -36,6 +37,16 @@ export async function POST(request: NextRequest) {
 
     // If already completed, return existing score
     if (attempt.status === "completed") {
+      const existingSnapshot = (attempt.marking_snapshot as Record<string, any>) || {};
+      const prediction =
+        existingSnapshot.prediction ||
+        predictMockTestPerformance({
+          examType: attempt.tests?.exam_type || "JEE",
+          totalScore: attempt.total_score,
+          maxMarks: attempt.max_marks,
+          subjectBreakdown: attempt.subject_breakdown,
+        });
+
       return NextResponse.json({
         success: true,
         message: "Attempt already submitted",
@@ -51,6 +62,7 @@ export async function POST(request: NextRequest) {
           totalQuestions: attempt.total_questions,
           timeSpentSeconds: attempt.time_spent_seconds,
           subjectBreakdown: attempt.subject_breakdown,
+          prediction,
         },
       });
     }
@@ -260,7 +272,20 @@ export async function POST(request: NextRequest) {
     const timeSpentSeconds = Math.max(0, Math.round((now.getTime() - startedAt.getTime()) / 1000));
     const percentage = maxMarks > 0 ? Math.max(0, parseFloat(((totalScore / maxMarks) * 100).toFixed(2))) : 0;
 
-    // 7. Finalize Attempt
+    // 7. Calculate Percentile & Rank Projections
+    const prediction = predictMockTestPerformance({
+      examType: test?.exam_type || "JEE",
+      totalScore,
+      maxMarks,
+      subjectBreakdown: subjectStats,
+    });
+
+    const updatedSnapshot = {
+      ...((attempt.marking_snapshot as Record<string, any>) || {}),
+      prediction,
+    };
+
+    // 8. Finalize Attempt
     const { error: finalErr } = await supabase
       .from("exam_attempts")
       .update({
@@ -275,6 +300,7 @@ export async function POST(request: NextRequest) {
         incorrect_count: incorrectCount,
         unanswered_count: unansweredCount,
         subject_breakdown: subjectStats,
+        marking_snapshot: updatedSnapshot,
         updated_at: now.toISOString(),
       })
       .eq("id", attemptId);
@@ -298,6 +324,7 @@ export async function POST(request: NextRequest) {
         totalQuestions: testQuestions.length,
         timeSpentSeconds,
         subjectBreakdown: subjectStats,
+        prediction,
       },
     });
   } catch (err: unknown) {

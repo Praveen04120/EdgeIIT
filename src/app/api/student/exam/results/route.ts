@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedStudent } from "@/lib/studentAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
+import { predictMockTestPerformance } from "@/lib/predictionEngine";
 
 export async function GET(request: NextRequest) {
   const student = await getAuthenticatedStudent(request);
@@ -162,6 +163,16 @@ export async function GET(request: NextRequest) {
     const isTerminated = attempt.status === "terminated" || Boolean(snapshot.isTerminated);
     const terminationReason = attempt.termination_reason || snapshot.terminationReason || null;
 
+    let prediction = snapshot.prediction;
+    if (!prediction) {
+      prediction = predictMockTestPerformance({
+        examType: test?.exam_type || "JEE",
+        totalScore: attempt.total_score,
+        maxMarks: attempt.max_marks,
+        subjectBreakdown: attempt.subject_breakdown,
+      });
+    }
+
     return NextResponse.json({
       success: true,
       scorecard: {
@@ -180,6 +191,7 @@ export async function GET(request: NextRequest) {
         incorrectCount: attempt.incorrect_count,
         unansweredCount: attempt.unanswered_count,
         subjectBreakdown: attempt.subject_breakdown,
+        prediction,
         isTerminated,
         terminationReason,
       },

@@ -12,6 +12,7 @@ import ProgramsSection from "@/components/ProgramsSection";
 import dynamic from "next/dynamic";
 import ScrollObserver from "@/components/ScrollObserver";
 
+const GuaranteePromoSection = dynamic(() => import("@/components/GuaranteePromoSection"));
 const MentorshipSection = dynamic(() => import("@/components/MentorshipSection"));
 const WhyScoreGrade = dynamic(() => import("@/components/WhyScoreGrade"));
 const HowItWorks = dynamic(() => import("@/components/HowItWorks"));
@@ -35,6 +36,7 @@ declare global {
 
 export default function Home() {
   const [loginModalOpen, setLoginModalOpen] = useState(false);
+  const [activeExam, setActiveExam] = useState<"JEE" | "NEET">("JEE");
 
   // Buy Now payment state
   const [purchasingProgramId, setPurchasingProgramId] = useState<string | null>(null);
@@ -282,6 +284,19 @@ export default function Home() {
         <ProgramsSection
           onBuyNow={handleBuyNow}
           purchasingProgramId={purchasingProgramId}
+          activeExam={activeExam}
+          onTabChange={setActiveExam}
+        />
+
+        {/* SECTION H.2 — Guarantee Promotion Section (JEE / NEET) */}
+        <GuaranteePromoSection
+          exam={activeExam}
+          onSelectBatch={(batchId) => {
+            const el = document.getElementById(batchId);
+            if (el) {
+              el.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+          }}
         />
 
         {/* SECTION I — Mentorship and student support */}

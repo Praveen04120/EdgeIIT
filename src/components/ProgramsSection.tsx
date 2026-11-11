@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Check, ArrowRight, Loader2 } from "lucide-react";
+import { Check, ArrowRight, Loader2, Sparkles } from "lucide-react";
 
 interface ProgramsSectionProps {
   onBuyNow: (programId: string, programName: string, pricing?: CoursePricingCardInfo) => void;
   purchasingProgramId?: string | null;
+  activeExam?: "JEE" | "NEET";
+  onTabChange?: (tab: "JEE" | "NEET") => void;
 }
 
 interface CoursePricingCardInfo {
@@ -16,10 +18,21 @@ interface CoursePricingCardInfo {
   sellingPrice: number;
 }
 
-export default function ProgramsSection({ onBuyNow, purchasingProgramId }: ProgramsSectionProps) {
-  const [activeTab, setActiveTab] = useState<"JEE" | "NEET">("JEE");
+export default function ProgramsSection({
+  onBuyNow,
+  purchasingProgramId,
+  activeExam,
+  onTabChange,
+}: ProgramsSectionProps) {
+  const [internalTab, setInternalTab] = useState<"JEE" | "NEET">("JEE");
+  const activeTab = activeExam || internalTab;
   const [highlightedBatch, setHighlightedBatch] = useState<string | null>(null);
   const [pricingMap, setPricingMap] = useState<Record<string, CoursePricingCardInfo>>({});
+
+  const handleTabSwitch = (tab: "JEE" | "NEET") => {
+    setInternalTab(tab);
+    if (onTabChange) onTabChange(tab);
+  };
 
   useEffect(() => {
     // Fetch live course pricing from Supabase
@@ -73,7 +86,7 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
       }
 
       if (exam) {
-        setActiveTab(exam);
+        handleTabSwitch(exam);
       }
 
       if (batch) {
@@ -113,20 +126,21 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
     };
   }, []);
 
-
   const jeePrograms = [
     {
       id: "jee-11",
       name: "JEE — Class 11 Batch",
       audience: "For Class 11 Engineering Aspirants",
       badge: "Foundation & Rigor",
-      validity: "Valid till April 2027",
+      optimizedFor: "Optimized for January attempt 2028",
+      expiryLabel: "Expires: April 2027",
       description:
         "Built for Class 11 students who want to start JEE prep the right way — with IITian guidance on study discipline, strong concept foundations, and regular exam-pattern practice.",
       features: [
         "Dedicated IITian Mentorship / 100+ hours with an IITian every month",
         "6 full-syllabus mock tests covering the Class 11 JEE syllabus",
         "Chapter-wise Mind Maps for Every Chapter",
+        "Expected section-wise percentile and overall rank prediction with every mock test",
       ],
       tagColor: "border-blue-200 bg-blue-50/50 text-blue-700",
     },
@@ -135,13 +149,15 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
       name: "JEE — Class 12 Batch",
       audience: "For Class 12 Board & JEE Aspirants",
       badge: "Boards & JEE Synergy",
-      validity: "Valid till April 2027",
+      optimizedFor: "Optimized for January attempt 2027",
+      expiryLabel: "Expires: April 2027",
       description:
         "Designed for Class 12 students juggling board exams and JEE prep. IITian mentors help you prioritize intelligently and test your readiness across the full syllabus.",
       features: [
         "Dedicated IITian Mentorship / 100+ hours with an IITian every month",
         "6 full-syllabus mock tests covering the complete JEE syllabus",
         "Chapter-wise Mind Maps for Every Chapter",
+        "Expected section-wise percentile and overall rank prediction with every mock test",
       ],
       tagColor: "border-score-royal-300 bg-score-royal-50 text-score-royal-700 ring-2 ring-score-royal-100",
       isPopular: true,
@@ -151,13 +167,15 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
       name: "JEE — Dropper Batch",
       audience: "For Dedicated Repeat Aspirants",
       badge: "Focused Revision",
-      validity: "Valid till April 2027",
+      optimizedFor: "Optimized for January attempt 2027",
+      expiryLabel: "Expires: April 2027",
       description:
         "Made for droppers who need to eliminate backlogs and sharpen accuracy. Your IITian mentor helps you build a realistic, structured plan to make this attempt count.",
       features: [
         "Dedicated IITian Mentorship / 100+ hours with an IITian every month",
         "6 full-syllabus mock tests covering the complete JEE syllabus",
         "Chapter-wise Mind Maps for Every Chapter",
+        "Expected section-wise percentile and overall rank prediction with every mock test",
       ],
       tagColor: "border-slate-200 bg-slate-50 text-slate-700",
     },
@@ -169,13 +187,15 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
       name: "NEET — Class 11 Batch",
       audience: "For Class 11 Medical Aspirants",
       badge: "Concept Retention",
-      validity: "Valid till May 2027",
+      optimizedFor: "Optimized for NEET 2028",
+      expiryLabel: "Expires: May 2027",
       description:
         "Ideal for Class 11 medical aspirants building a strong NEET foundation. IITian mentors guide you on retention strategies and structured study habits from the very start.",
       features: [
         "Dedicated IITian Mentorship / 100+ hours with an IITian every month",
         "6 full-syllabus mock tests covering the Class 11 NEET syllabus",
         "Chapter-wise Mind Maps for Every Chapter",
+        "Expected section-wise percentile and overall rank prediction with every mock test",
       ],
       tagColor: "border-emerald-200 bg-emerald-50/50 text-emerald-700",
     },
@@ -184,13 +204,15 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
       name: "NEET — Class 12 Batch",
       audience: "For Class 12 Board & NEET Aspirants",
       badge: "Comprehensive Coverage",
-      validity: "Valid till May 2027",
+      optimizedFor: "Optimized for NEET 2027",
+      expiryLabel: "Expires: May 2027",
       description:
         "For Class 12 students who need to ace both board exams and NEET. Your IITian mentor ensures you cover high-yield topics and build the accuracy the exam demands.",
       features: [
         "Dedicated IITian Mentorship / 100+ hours with an IITian every month",
         "6 full-syllabus mock tests covering the complete NEET syllabus",
         "Chapter-wise Mind Maps for Every Chapter",
+        "Expected section-wise percentile and overall rank prediction with every mock test",
       ],
       tagColor: "border-teal-300 bg-teal-50 text-teal-800 ring-2 ring-teal-100",
       isPopular: true,
@@ -200,13 +222,15 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
       name: "NEET — Dropper Batch",
       audience: "For Focused Repeat Aspirants",
       badge: "Targeted Mastery",
-      validity: "Valid till May 2027",
+      optimizedFor: "Optimized for NEET 2027",
+      expiryLabel: "Expires: May 2027",
       description:
         "For repeat medical aspirants who need to eliminate weak areas and practice NCERT-strict full-length tests with expert guidance on time allocation.",
       features: [
         "Dedicated IITian Mentorship / 100+ hours with an IITian every month",
         "6 full-syllabus mock tests covering the complete NEET syllabus",
         "Chapter-wise Mind Maps for Every Chapter",
+        "Expected section-wise percentile and overall rank prediction with every mock test",
       ],
       tagColor: "border-slate-200 bg-slate-50 text-slate-700",
     },
@@ -235,7 +259,7 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
           <div className="pt-4 flex justify-center">
             <div className="bg-[#FFFDF9] p-1.5 rounded-full inline-flex items-center border border-[#315C96]/30 shadow-xs">
               <button
-                onClick={() => setActiveTab("JEE")}
+                onClick={() => handleTabSwitch("JEE")}
                 className={`px-6 sm:px-8 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all ${
                   activeTab === "JEE"
                     ? "bg-[#173F7A] text-[#FFFDF9] shadow-sm"
@@ -245,7 +269,7 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
                 JEE (Engineering)
               </button>
               <button
-                onClick={() => setActiveTab("NEET")}
+                onClick={() => handleTabSwitch("NEET")}
                 className={`px-6 sm:px-8 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all ${
                   activeTab === "NEET"
                     ? "bg-[#173F7A] text-[#FFFDF9] shadow-sm"
@@ -282,15 +306,16 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
               )}
 
               <div>
-                {/* Badge */}
-                <div className="flex items-center justify-between mb-4">
+                {/* Badges Header with batch-specific "Optimized for..." line */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                   <span
-                    className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border border-[#315C96]/25 bg-[#F1E4D2] text-[#173F7A]"
+                    className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border border-[#315C96]/25 bg-[#F1E4D2] text-[#173F7A] w-fit"
                   >
                     {prog.badge}
                   </span>
-                  <span className="text-[11px] font-semibold text-[#202124]/80 whitespace-nowrap">
-                    {prog.validity}
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-[#173F7A]/10 text-[#173F7A] border border-[#173F7A]/20 shadow-2xs w-fit">
+                    <Sparkles className="w-3 h-3 text-[#315C96]" />
+                    <span>{prog.optimizedFor}</span>
                   </span>
                 </div>
 
@@ -328,7 +353,7 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
                 </div>
 
                 {/* Feature checklist */}
-                <div className="space-y-2.5 mb-6">
+                <div className="space-y-2.5 mb-5">
                   <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#173F7A]/75 block mb-2">
                     Included with Enrollment:
                   </span>
@@ -343,10 +368,18 @@ export default function ProgramsSection({ onBuyNow, purchasingProgramId }: Progr
                     </div>
                   ))}
                 </div>
+
+                {/* Expiry information placed immediately above Buy Now */}
+                <div className="mb-4 pt-3 border-t border-[#315C96]/15 flex items-center justify-between text-xs text-slate-600 font-semibold">
+                  <span className="text-slate-500 font-medium">Course Access:</span>
+                  <span className="text-[#173F7A] font-bold">
+                    {prog.expiryLabel}
+                  </span>
+                </div>
               </div>
 
               {/* Buy Now Action Button (Direct Razorpay Checkout) */}
-              <div className="pt-3 border-t border-[#315C96]/15">
+              <div className="pt-2">
                 <button
                   id={`buy-now-${prog.id}`}
                   disabled={purchasingProgramId === prog.id}

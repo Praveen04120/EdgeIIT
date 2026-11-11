@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { PredictionResult } from "@/lib/predictionEngine";
 import {
   Award,
   CheckCircle2,
@@ -18,6 +19,9 @@ import {
   BookOpen,
   Filter,
   Check,
+  Target,
+  TrendingUp,
+  Info,
 } from "lucide-react";
 
 interface ReviewItem {
@@ -60,6 +64,7 @@ interface ScorecardData {
   unansweredCount: number;
   isTerminated?: boolean;
   terminationReason?: string | null;
+  prediction?: PredictionResult;
   subjectBreakdown: Record<
     string,
     {
@@ -300,6 +305,148 @@ export default function ExamResultView({ scorecard, review }: ExamResultViewProp
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {/* Expected Percentile & Rank Projections */}
+      {scorecard.prediction && (
+        <div className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-[#173F7A]/10 text-[#173F7A] flex items-center justify-center">
+                <Target className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="font-bold text-base font-display text-[#173F7A]">
+                  Expected Percentile & Rank Projections
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Calibrated statistical projections based on historical multi-year shift difficulty distributions.
+                </p>
+              </div>
+            </div>
+            {scorecard.prediction.isApplicable && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-auto">
+                <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                Calibrated Model {scorecard.prediction.modelVersion}
+              </span>
+            )}
+          </div>
+
+          {scorecard.prediction.isApplicable ? (
+            <div className="space-y-6">
+              {/* Primary Cards: Overall Percentile & Overall Rank Range */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Overall Estimated Percentile */}
+                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#173F7A] to-[#122B52] text-white p-5 shadow-xs flex flex-col justify-between">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-blue-200">
+                      Estimated Percentile
+                    </span>
+                    <TrendingUp className="w-5 h-5 text-amber-400" />
+                  </div>
+                  <div className="my-4">
+                    <div className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white font-display">
+                      {scorecard.prediction.overallPercentile.toFixed(2)}
+                      <span className="text-xl sm:text-2xl font-bold text-blue-200 ml-1">%ile</span>
+                    </div>
+                    <p className="text-xs text-blue-200/90 mt-1">
+                      Calculated based on your total score of{" "}
+                      <strong className="text-white">{scorecard.totalScore}</strong> / {scorecard.maxMarks} against{" "}
+                      {scorecard.examType === "NEET" ? "10-year empirical NEET" : "5-year empirical JEE Main shift"} data.
+                    </p>
+                  </div>
+                  <div className="text-[11px] text-blue-200/75 border-t border-white/10 pt-2 flex items-center justify-between">
+                    <span>Baseline Difficulty: Moderately accessible (3/5)</span>
+                    <span className="font-mono">v{scorecard.prediction.modelVersion}</span>
+                  </div>
+                </div>
+
+                {/* Overall Estimated Rank Range */}
+                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-500 to-amber-600 text-white p-5 shadow-xs flex flex-col justify-between">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-amber-100">
+                      {scorecard.examType === "NEET" ? "Estimated All India Rank Range" : "Estimated Overall Rank Range"}
+                    </span>
+                    <Award className="w-5 h-5 text-amber-200" />
+                  </div>
+                  <div className="my-4">
+                    <div className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-display">
+                      {scorecard.prediction.overallRankRange.display}
+                    </div>
+                    <p className="text-xs text-amber-100/90 mt-1">
+                      Projected AIR bracket among{" "}
+                      {scorecard.examType === "NEET" ? "~24 lakh annual NEET candidates" : "~15 lakh annual JEE Main candidates"}.
+                    </p>
+                  </div>
+                  <div className="text-[11px] text-amber-100/80 border-t border-white/15 pt-2 flex items-center justify-between">
+                    <span>Rank Projection: Non-linear empirical band</span>
+                    <span className="font-mono">{scorecard.prediction.datasetVersion}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Subject-Wise Estimated Percentiles Grid */}
+              {Object.keys(scorecard.prediction.subjectPercentiles || {}).length > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                      Subject-Wise Estimated Percentiles
+                    </h4>
+                    <span className="text-[11px] text-slate-500">
+                      Independent per-subject calibration
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {Object.entries(scorecard.prediction.subjectPercentiles).map(([subj, data]) => (
+                      <div
+                        key={subj}
+                        className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition-colors"
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-xs font-bold text-[#173F7A]">{subj}</span>
+                          <span className="text-xs font-semibold text-slate-600 font-mono">
+                            {data.score} / {data.maxMarks}
+                          </span>
+                        </div>
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-xl font-extrabold text-slate-900 font-display">
+                            {data.percentile.toFixed(2)}
+                            <span className="text-xs font-semibold text-slate-500 ml-1">%ile</span>
+                          </span>
+                          <span className="text-[11px] text-slate-500">
+                            Estimated Percentile
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Prominent Disclaimer Card */}
+              <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80 text-amber-900 text-xs leading-relaxed flex items-start gap-3">
+                <Info className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <strong className="font-bold text-amber-950 block mb-0.5">Disclaimer & Assessment Note:</strong>
+                  {scorecard.prediction.disclaimer}
+                </div>
+              </div>
+            </div>
+          ) : (
+            /* Friendly informative message when not applicable */
+            <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-2">
+              <Info className="w-6 h-6 text-slate-400 mx-auto" />
+              <h4 className="text-sm font-bold text-slate-800">
+                Pattern-Specific Calibrated Feature
+              </h4>
+              <p className="text-xs text-slate-600 max-w-xl mx-auto">
+                {scorecard.prediction.statusMessage ||
+                  "Percentile & rank predictions are calibrated specifically for full-syllabus JEE Main (300 marks) and NEET (720 marks) test patterns. This test follows a custom pattern."}
+              </p>
+            </div>
+          )}
         </div>
       )}
 

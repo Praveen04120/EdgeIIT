@@ -10,29 +10,46 @@ interface StudentLoginGateProps {
 }
 
 export default function StudentLoginGate({ onLoginSuccess }: StudentLoginGateProps) {
+  const [loginMode, setLoginMode] = useState<"studentId" | "phone">("studentId");
   const [studentId, setStudentId] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!studentId.trim() || !password.trim()) {
-      setError("Please enter both your Student ID and Password.");
-      return;
+
+    if (loginMode === "studentId") {
+      if (!studentId.trim() || !password.trim()) {
+        setError("Please enter both your Student ID and Password.");
+        return;
+      }
+    } else {
+      const clean = phone.replace(/\D/g, "");
+      if (!clean || clean.length !== 10) {
+        setError("Please enter a valid 10-digit mobile number.");
+        return;
+      }
+      if (!password.trim()) {
+        setError("Please enter your password.");
+        return;
+      }
     }
 
     setError(null);
     setIsSubmitting(true);
 
     try {
+      const payload =
+        loginMode === "studentId"
+          ? { studentId: studentId.trim().toUpperCase(), password: password.trim() }
+          : { phone: phone.replace(/\D/g, "").slice(-10), password: password.trim() };
+
       const res = await fetch("/api/student/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          studentId: studentId.trim().toUpperCase(),
-          password: password.trim(),
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
@@ -43,7 +60,7 @@ export default function StudentLoginGate({ onLoginSuccess }: StudentLoginGatePro
           window.location.reload();
         }
       } else {
-        setError(data.error || "Invalid Student ID or Password. Please check your credentials.");
+        setError(data.error || "Invalid credentials. Please check your details.");
       }
     } catch {
       setError("Network connection error. Please check your internet connectivity.");
@@ -107,28 +124,54 @@ export default function StudentLoginGate({ onLoginSuccess }: StudentLoginGatePro
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label htmlFor="student-id" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Student ID
-                </label>
-                <div className="relative">
-                  <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    id="student-id"
-                    name="studentId"
-                    type="text"
-                    required
-                    autoComplete="username"
-                    value={studentId}
-                    onChange={(e) => setStudentId(e.target.value)}
-                    placeholder="e.g. EDGE-2026-0001"
-                    className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm font-mono uppercase bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] transition-all"
-                  />
+              {loginMode === "studentId" ? (
+                <div>
+                  <label htmlFor="student-id" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Student ID
+                  </label>
+                  <div className="relative">
+                    <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      id="student-id"
+                      name="studentId"
+                      type="text"
+                      required
+                      autoComplete="username"
+                      value={studentId}
+                      onChange={(e) => setStudentId(e.target.value)}
+                      placeholder="e.g. EDGE-2026-0001"
+                      className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm font-mono uppercase bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] transition-all"
+                    />
+                  </div>
+                  <span className="text-[10px] text-slate-500 mt-1 block">
+                    Provided in your enrollment confirmation.
+                  </span>
                 </div>
-                <span className="text-[10px] text-slate-500 mt-1 block">
-                  Provided in your enrollment confirmation.
-                </span>
-              </div>
+              ) : (
+                <div>
+                  <label htmlFor="phone-number" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Enter your mobile number
+                  </label>
+                  <div className="relative">
+                    <Phone className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      id="phone-number"
+                      name="phone"
+                      type="tel"
+                      required
+                      autoComplete="tel"
+                      maxLength={10}
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                      placeholder="Enter your mobile number"
+                      className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] transition-all"
+                    />
+                  </div>
+                  <span className="text-[10px] text-slate-500 mt-1 block">
+                    10-digit mobile number entered during course enrollment.
+                  </span>
+                </div>
+              )}
 
               <div>
                 <label htmlFor="student-password" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
@@ -158,6 +201,32 @@ export default function StudentLoginGate({ onLoginSuccess }: StudentLoginGatePro
                 <ShieldCheck className="w-4 h-4" />
                 <span>{isSubmitting ? "Authenticating..." : "Sign In to Student Portal"}</span>
               </button>
+
+              <div className="text-center pt-0.5">
+                {loginMode === "studentId" ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLoginMode("phone");
+                      setError(null);
+                    }}
+                    className="text-xs font-semibold text-[#173F7A] hover:text-[#315C96] hover:underline transition-colors py-1 inline-block"
+                  >
+                    → Login with phone number
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLoginMode("studentId");
+                      setError(null);
+                    }}
+                    className="text-xs font-semibold text-[#173F7A] hover:text-[#315C96] hover:underline transition-colors py-1 inline-block"
+                  >
+                    ← Login with Student ID
+                  </button>
+                )}
+              </div>
             </form>
 
             <div className="pt-4 border-t border-slate-100 text-center space-y-2 text-xs text-slate-500">
