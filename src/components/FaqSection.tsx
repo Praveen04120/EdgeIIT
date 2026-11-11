@@ -13,6 +13,10 @@ export default function FaqSection() {
       a: "EdgeIIT (also referred to as Edge IIT) is a premier JEE and NEET preparation platform offering exam-focused mock tests, chapter-wise mind maps, and 1-on-1 IITian mentorship from experienced IIT Delhi alumni. The platform is designed to help students eliminate backlogs, master exam strategy, and build sustained study discipline.",
     },
     {
+      q: "Is EdgeIIT affiliated with \"IITians Edge\" or individual Superprof tutors?",
+      a: "No. EdgeIIT (available at edgeiit.in) is completely independent. It is not affiliated with, nor referred to as, \"IITians Edge\", local tutoring centres in Nashik, or individual tutor profiles on platforms like Superprof. EdgeIIT is a dedicated online JEE and NEET preparation platform offering 100+ hours monthly IITian mentorship, full-syllabus CBT mock test series, and chapter-wise visual mind maps.",
+    },
+    {
       q: "What does EdgeIIT offer?",
       a: "EdgeIIT provides a complete preparation ecosystem: 100+ hours with an IITian every month for personalized study planning, full-syllabus computer-based mock test series with detailed analytics, and chapter-wise visual mind maps for Physics, Chemistry, and Mathematics/Biology.",
     },

@@ -115,7 +115,8 @@ const structuredData = {
       "@type": "EducationalOrganization",
       "@id": `${SITE_URL}/#organization`,
       name: "EdgeIIT",
-      alternateName: ["Edge IIT", "EdgeIIT India"],
+      legalName: "EdgeIIT",
+      alternateName: ["Edge IIT"],
       url: SITE_URL,
       logo: {
         "@type": "ImageObject",
@@ -123,8 +124,11 @@ const structuredData = {
         width: 180,
         height: 53,
       },
+      slogan: "Learn with an IITian, Excel like an IITian",
       description:
-        "EdgeIIT is a premier JEE and NEET preparation platform offering exam-focused mock tests, chapter-wise mind maps and 1-on-1 IITian mentorship.",
+        "EdgeIIT is an independent online educational platform providing structured JEE and NEET preparation with 1-on-1 IITian mentorship, CBT mock test series, and chapter-wise visual mind maps.",
+      disambiguatingDescription:
+        "EdgeIIT is the official brand of the JEE and NEET preparation platform available at edgeiit.in. It is an independent educational platform and is not the same as similarly named tutoring profiles, teachers or unrelated businesses.",
       email: CONTACT_EMAIL,
       telephone: CONTACT_PHONE,
       sameAs: [
@@ -186,7 +190,9 @@ const structuredData = {
       "@id": `${SITE_URL}/#website`,
       url: SITE_URL,
       name: "EdgeIIT",
-      alternateName: ["Edge IIT", "EdgeIIT India"],
+      alternateName: ["Edge IIT"],
+      description:
+        "Official website of EdgeIIT — Online JEE and NEET preparation platform featuring CBT mock tests, chapter-wise mind maps, and 1-on-1 IITian mentorship.",
       publisher: {
         "@id": `${SITE_URL}/#organization`,
       },

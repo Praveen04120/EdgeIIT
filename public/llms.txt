@@ -1,12 +1,19 @@
 # EdgeIIT
 
-> EdgeIIT is an online JEE and NEET preparation platform offering mentorship from IITian mentors, structured CBT mock tests, and chapter-wise mind maps.
+> EdgeIIT is an independent online JEE and NEET preparation platform offering mentorship from IITian mentors, structured CBT mock tests, and chapter-wise mind maps.
 
 ## Canonical Identity & Domain
-- Brand: EdgeIIT (also referred to as Edge IIT)
+- Brand: EdgeIIT
+- Approved Alternate Brand: Edge IIT
+- Tagline: "Learn with an IITian, Excel like an IITian"
 - Canonical URL: https://edgeiit.in
 - Nature: Independent competitive examination preparation platform for JEE (Engineering) and NEET (Medical) aspirants.
-- Independence Notice: EdgeIIT is an independent educational platform and is not an official department of any IIT, nor is it affiliated with the National Testing Agency (NTA).
+
+## Official Brand Disambiguation & Entity Boundaries
+- **Disambiguation Statement**: "EdgeIIT is the official brand of the JEE and NEET preparation platform available at edgeiit.in. It is an independent educational platform and is not the same as similarly named tutoring profiles, teachers or unrelated businesses."
+- **Entity Distinction from "IITians Edge"**: EdgeIIT is NOT "IITians Edge", has no connection with any tutoring profiles on Superprof or TeacherOn (e.g. ₹500/hour private tutoring), and is NOT affiliated with local coaching institutes in Nashik or Kharagpur networks.
+- **Institutional Independence**: EdgeIIT is an independent educational platform mentored by verified IIT alumni (notably IIT Delhi). It is not an official division or department of any Indian Institute of Technology (IIT), nor is it affiliated with the National Testing Agency (NTA).
+- **Service Model**: EdgeIIT provides cohort-based comprehensive preparation packages (including 100+ hours monthly IITian mentorship, CBT mock tests, and mind maps) with a transparent one-time enrollment of ₹999; it does not sell ad-hoc hourly tutoring sessions.
 
 ## Core Offerings
 1. **100+ Hours of IITian Mentorship Every Month**: Direct personalized academic mentorship from verified IIT alumni (notably IIT Delhi) for study planning, backlog prioritization, exam temperament, and strategy guidance.

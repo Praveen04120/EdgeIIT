@@ -74,9 +74,13 @@ const aboutPageSchema = {
         "@type": "EducationalOrganization",
         "@id": `${SITE_URL}/#organization`,
         name: "EdgeIIT",
-        alternateName: ["Edge IIT", "EdgeIIT India"],
+        legalName: "EdgeIIT",
+        alternateName: ["Edge IIT"],
         url: SITE_URL,
         logo: `${SITE_URL}/images/logo.png`,
+        slogan: "Learn with an IITian, Excel like an IITian",
+        disambiguatingDescription:
+          "EdgeIIT is the official brand of the JEE and NEET preparation platform available at edgeiit.in. It is an independent educational platform and is not the same as similarly named tutoring profiles, teachers or unrelated businesses.",
         email: CONTACT_EMAIL,
         telephone: CONTACT_PHONE,
       },
@@ -181,6 +185,52 @@ export default function AboutPage() {
                   <span><strong>Transparent excellence:</strong> Grounded preparation without artificial score or rank claims.</span>
                 </li>
               </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* Section: Official Brand Identity & Disambiguation */}
+        <section className="py-10 sm:py-14 bg-white border-y border-[#315C96]/15">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            <div className="p-6 sm:p-8 rounded-3xl bg-[#F1E4D2]/30 border-2 border-[#173F7A]/20 shadow-sm space-y-5">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-xl bg-[#173F7A] text-[#FFFDF9]">
+                  <ShieldCheck className="w-5 h-5 text-[#E5CBA9]" />
+                </div>
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-widest text-[#315C96] block">
+                    OFFICIAL BRAND IDENTITY &amp; DISAMBIGUATION
+                  </span>
+                  <h3 className="font-extrabold text-lg sm:text-xl text-[#173F7A]">
+                    Independent Education Platform Notice
+                  </h3>
+                </div>
+              </div>
+
+              <blockquote className="p-4 sm:p-5 rounded-2xl bg-[#FFFDF9] border-l-4 border-[#173F7A] text-sm sm:text-base font-medium text-[#173F7A] leading-relaxed shadow-xs">
+                &ldquo;EdgeIIT is the official brand of the JEE and NEET preparation platform available at edgeiit.in. It is an independent educational platform and is not the same as similarly named tutoring profiles, teachers or unrelated businesses.&rdquo;
+              </blockquote>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+                <div className="space-y-1.5 p-3.5 rounded-xl bg-[#FFFDF9] border border-[#315C96]/15">
+                  <h4 className="font-bold text-xs uppercase tracking-wider text-[#173F7A]">Official Domain Only</h4>
+                  <p className="text-xs text-[#202124]/80 leading-relaxed">
+                    EdgeIIT operates exclusively from <strong>https://edgeiit.in</strong>. We do not operate via third-party tutoring platforms, unverified social profiles, or unofficial web mirrors.
+                  </p>
+                </div>
+                <div className="space-y-1.5 p-3.5 rounded-xl bg-[#FFFDF9] border border-[#315C96]/15">
+                  <h4 className="font-bold text-xs uppercase tracking-wider text-[#173F7A]">Distinct Entity</h4>
+                  <p className="text-xs text-[#202124]/80 leading-relaxed">
+                    EdgeIIT is not affiliated with similarly named private tutoring profiles (such as &ldquo;IITians Edge&rdquo; on Superprof or local tutoring centres in Nashik or Kharagpur).
+                  </p>
+                </div>
+                <div className="space-y-1.5 p-3.5 rounded-xl bg-[#FFFDF9] border border-[#315C96]/15">
+                  <h4 className="font-bold text-xs uppercase tracking-wider text-[#173F7A]">Institutional Independence</h4>
+                  <p className="text-xs text-[#202124]/80 leading-relaxed">
+                    EdgeIIT is an independent mentorship platform guided by verified IIT alumni (including IIT Delhi). It is not an official branch of the Indian Institutes of Technology or the NTA.
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </section>
