@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
-import { SITE_URL } from "@/data/config";
+import { getCanonicalSiteUrl } from "@/data/config";
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || SITE_URL;
+  const baseUrl = getCanonicalSiteUrl();
   const host = new URL(baseUrl).host;
 
   return {

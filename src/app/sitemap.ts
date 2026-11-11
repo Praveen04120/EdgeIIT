@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
-import { SITE_URL } from "@/data/config";
+import { getCanonicalSiteUrl } from "@/data/config";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || SITE_URL;
+  const baseUrl = getCanonicalSiteUrl();
   // High-fidelity timestamp reflecting current production content release
   const lastUpdated = new Date("2026-11-11T16:50:00.000Z");
 

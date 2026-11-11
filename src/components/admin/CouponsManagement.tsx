@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { COUPON_PORTAL_URL } from "@/data/config";
 import {
   TicketPercent,
   Plus,
@@ -1735,7 +1736,7 @@ export default function CouponsManagement() {
                   </p>
                 )}
                 <p className="text-[11px] text-muted-foreground">
-                  Coaching centre URL: <span className="font-mono text-foreground font-semibold">https://edgeiit.in/coupon</span>
+                  Coaching centre URL: <span className="font-mono text-foreground font-semibold">{COUPON_PORTAL_URL}</span>
                 </p>
               </div>
 

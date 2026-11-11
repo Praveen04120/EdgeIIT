@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useMemo } from "react";
+import { STUDENT_PORTAL_URL, formatStudentCredentialsText } from "@/data/config";
 import {
   Users,
   UserPlus,
@@ -1445,7 +1446,7 @@ export default function StudentsManagement() {
 
               <div className="flex items-center justify-between pt-1">
                 <span className="text-slate-500 font-sans font-bold">Student Portal:</span>
-                <span className="text-slate-700 font-sans text-[11px]">/student</span>
+                <span className="text-slate-700 font-mono text-[11px]">{STUDENT_PORTAL_URL}</span>
               </div>
             </div>
 
@@ -1458,7 +1459,11 @@ export default function StudentsManagement() {
               <button
                 type="button"
                 onClick={() => {
-                  const formatted = `EdgeIIT Student Portal Credentials\nStudent Name: ${credentialModal.fullName}\nStudent ID: ${credentialModal.studentId}\nPassword: ${credentialModal.tempPassword || ""}\nPortal URL: https://edgeiit.vercel.app/student`;
+                  const formatted = formatStudentCredentialsText({
+                    fullName: credentialModal.fullName,
+                    studentId: credentialModal.studentId,
+                    password: credentialModal.tempPassword,
+                  });
                   copyToClipboard(formatted, "modal_all");
                 }}
                 className="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#173F7A] font-bold text-xs flex items-center justify-center gap-2 transition-colors"
