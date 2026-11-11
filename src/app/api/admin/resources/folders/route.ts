@@ -39,10 +39,24 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: error.message }, { status: 500 });
     }
 
-    const formatted = (folders || []).map((f) => ({
-      ...f,
-      resource_count: f.study_resources?.filter((r: { is_active: boolean }) => r.is_active).length || 0,
-    }));
+    // Fetch active assignments for these folders to show assigned batch
+    const { data: assignments } = await supabase
+      .from("resource_assignments")
+      .select("folder_id, batch_id, batches(id, name)")
+      .eq("assignment_type", "FOLDER")
+      .eq("status", "active");
+
+    const formatted = (folders || []).map((f) => {
+      const match = (assignments || []).find((a) => a.folder_id === f.id);
+      const batchName = (match?.batches as any)?.name || null;
+      const batchId = match?.batch_id || null;
+      return {
+        ...f,
+        batch_id: batchId,
+        batch_name: batchName,
+        resource_count: f.study_resources?.filter((r: { is_active: boolean }) => r.is_active).length || 0,
+      };
+    });
 
     return NextResponse.json({ success: true, folders: formatted });
   } catch (err: unknown) {

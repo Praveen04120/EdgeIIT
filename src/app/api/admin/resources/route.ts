@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
+import { getResourceIdsForFolders } from "@/lib/mindMapFolders";
 
 function isValidDriveUrl(url: string): boolean {
   if (!url || typeof url !== "string") return false;
@@ -58,7 +59,14 @@ export async function GET(request: NextRequest) {
       )
       .order("created_at", { ascending: false });
 
-    if (folderId) query = query.eq("folder_id", folderId);
+    if (folderId) {
+      const memberResourceIds = await getResourceIdsForFolders(supabase, [folderId]);
+      if (memberResourceIds.length > 0) {
+        query = query.or(`folder_id.eq.${folderId},id.in.(${memberResourceIds.join(",")})`);
+      } else {
+        query = query.eq("folder_id", folderId);
+      }
+    }
     if (resourceType) query = query.eq("resource_type", resourceType);
     if (examCategory) query = query.eq("exam_category", examCategory);
     if (subject) query = query.eq("subject", subject);
