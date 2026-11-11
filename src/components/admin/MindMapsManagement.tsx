@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   BrainCircuit,
   FolderPlus,
@@ -62,7 +62,7 @@ interface MindMapResource {
 }
 
 export default function MindMapsManagement() {
-  const [activeTab, setActiveTab] = useState<"resources" | "folders">("resources");
+  const [activeTab, setActiveTab] = useState<"resources" | "folders">("folders");
   const [folders, setFolders] = useState<ResourceFolder[]>([]);
   const [resources, setResources] = useState<MindMapResource[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -71,6 +71,8 @@ export default function MindMapsManagement() {
 
   // Dedicated Open Folder View
   const [openedFolder, setOpenedFolder] = useState<ResourceFolder | null>(null);
+  const openedFolderRef = useRef<ResourceFolder | null>(null);
+  openedFolderRef.current = openedFolder;
   const [folderSearch, setFolderSearch] = useState("");
   const [folderSubjectFilter, setFolderSubjectFilter] = useState("all");
 
@@ -170,9 +172,13 @@ export default function MindMapsManagement() {
 
       if (fData.success) {
         setFolders(fData.folders || []);
-        if (openedFolder) {
-          const updated = (fData.folders || []).find((f: ResourceFolder) => f.id === openedFolder.id);
-          if (updated) setOpenedFolder(updated);
+        // Safely update opened folder details only if that specific folder is still currently opened
+        const currentOpen = openedFolderRef.current;
+        if (currentOpen) {
+          const updated = (fData.folders || []).find((f: ResourceFolder) => f.id === currentOpen.id);
+          if (updated && openedFolderRef.current?.id === currentOpen.id) {
+            setOpenedFolder(updated);
+          }
         }
       } else {
         setError(fData.error || "Failed to load mind map folders");
@@ -192,7 +198,7 @@ export default function MindMapsManagement() {
     } finally {
       setIsLoading(false);
     }
-  }, [openedFolder]);
+  }, []); // Empty dependencies: stable callback, avoids re-running when openedFolder changes
 
   const handleSelectSourceBatch = async (batchId: string) => {
     setSelectedSourceBatchId(batchId);
@@ -286,7 +292,7 @@ export default function MindMapsManagement() {
     try {
       const res = await fetch(`/api/admin/resources?folder_id=${encodeURIComponent(folderId)}&resource_type=MIND_MAP`);
       const data = await res.json();
-      if (data.success) {
+      if (data.success && openedFolderRef.current?.id === folderId) {
         setFolderResources(data.resources || []);
       }
     } catch {
@@ -297,11 +303,21 @@ export default function MindMapsManagement() {
   }, []);
 
   const handleOpenFolder = (folder: ResourceFolder) => {
+    openedFolderRef.current = folder;
     setOpenedFolder(folder);
     setFolderSearch("");
     setFolderSubjectFilter("all");
     fetchFolderResources(folder.id);
   };
+
+  const handleBackToAllFolders = useCallback(() => {
+    openedFolderRef.current = null;
+    setOpenedFolder(null);
+    setActiveTab("folders");
+    setFolderSearch("");
+    setFolderSubjectFilter("all");
+    setFolderResources([]);
+  }, []);
 
   useEffect(() => {
     fetchData();
@@ -547,7 +563,11 @@ export default function MindMapsManagement() {
           deleting: false,
           error: null,
         });
-        if (openedFolder) fetchFolderResources(openedFolder.id);
+        if (openedFolder && openedFolder.id === deleteFolderModal.folder.id) {
+          handleBackToAllFolders();
+        } else if (openedFolder) {
+          fetchFolderResources(openedFolder.id);
+        }
         fetchData();
       } else {
         setDeleteFolderModal((prev) => ({
@@ -609,7 +629,7 @@ export default function MindMapsManagement() {
         <div className="space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <button
-              onClick={() => setOpenedFolder(null)}
+              onClick={handleBackToAllFolders}
               className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-xl border border-border/60 hover:bg-muted/40 transition-colors self-start"
             >
               <ArrowLeft className="w-4 h-4" />

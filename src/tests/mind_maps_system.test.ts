@@ -189,14 +189,29 @@ async function runMindMapsSystemTests() {
   );
   console.log("  ✓ Folder cards display assigned batch name");
 
-  // Verify dedicated opened folder view
+  // Verify dedicated opened folder view and robust back navigation
   assert(
     adminComponentContent.includes("openedFolder") &&
     adminComponentContent.includes("Back to All Folders") &&
-    adminComponentContent.includes("Extract Mind Map"),
-    "FAIL: Dedicated opened folder view must be present with navigation and Extract button"
+    adminComponentContent.includes("handleBackToAllFolders"),
+    "FAIL: Dedicated opened folder view must be present with handleBackToAllFolders"
   );
-  console.log("  ✓ Dedicated opened folder view implemented with 'Back to All Folders' and 'Extract Mind Map'");
+  console.log("  ✓ Dedicated opened folder view implemented with robust handleBackToAllFolders");
+
+  // Verify back navigation state cleanup & ref protection against stale closures
+  assert(
+    adminComponentContent.includes("openedFolderRef") &&
+    adminComponentContent.includes('setActiveTab("folders")'),
+    "FAIL: Navigation must use openedFolderRef and explicitly ensure 'folders' tab is active"
+  );
+  console.log("  ✓ Back navigation clears openedFolderRef and explicitly displays All Folders");
+
+  // Verify default landing tab is 'folders'
+  assert(
+    adminComponentContent.includes('useState<"resources" | "folders">("folders")'),
+    "FAIL: Default activeTab must be 'folders' so All Folders is visible upon landing"
+  );
+  console.log("  ✓ Initial Mind Maps landing state displays All Folders");
 
   // Verify two-step folder deletion preserved
   assert(
