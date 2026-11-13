@@ -2,7 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-import { ArrowRight, Calendar, GraduationCap, Send } from "lucide-react";
+import { ArrowRight, Calendar, GraduationCap, Send, Mic, Video, PhoneOff } from "lucide-react";
 import { BOOKING_URL } from "@/data/config";
 
 interface HeroProps {
@@ -31,10 +31,10 @@ export default function Hero({ onExplorePrograms }: HeroProps) {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           
-          {/* Left Column: Typography & CTAs (7 cols) */}
-          <div className="lg:col-span-7 space-y-4 sm:space-y-6 text-left">
+          {/* Left Column: Typography & CTAs (6 cols on lg) */}
+          <div className="lg:col-span-6 space-y-4 sm:space-y-6 text-left">
             {/* Eyebrow badge */}
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFFDF9] border border-[#315C96]/30 shadow-xs max-w-full">
               <span className="w-2 h-2 rounded-full bg-[#173F7A] animate-pulse flex-shrink-0" />
@@ -44,14 +44,14 @@ export default function Hero({ onExplorePrograms }: HeroProps) {
             </div>
 
             {/* Main Headline */}
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold font-display text-[#173F7A] tracking-tight leading-[1.14]">
-              EdgeIIT — Crack JEE & NEET with{" "}
+            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-5xl xl:text-6xl font-extrabold font-display text-[#173F7A] tracking-tight leading-[1.14]">
+              EdgeIIT — Crack JEE &amp; NEET with{" "}
               <span className="block mt-0.5 sm:mt-1 text-[#173F7A]">
                 IITian Mentors in Your Corner.
               </span>
             </h1>
 
-            {/* Supporting Text - Concise & Punchy for Mobile */}
+            {/* Supporting Text */}
             <p className="text-sm sm:text-base md:text-lg text-[#202124] max-w-2xl leading-relaxed font-normal">
               With EdgeIIT, get personalised guidance from IITian mentors who conquered the exam. Clear backlogs,
               build steady daily study discipline, and sharpen exam accuracy with structured test series and chapter mind maps.
@@ -83,8 +83,8 @@ export default function Hero({ onExplorePrograms }: HeroProps) {
             </div>
           </div>
 
-          {/* Right Column: 3-Panel Visual Composition (Instructions, Actual Exam, IITian Counselling) */}
-          <div className="lg:col-span-5 relative flex justify-center items-center pt-6 lg:pt-0">
+          {/* Right Column: 3-Panel Visual Composition (6 cols on lg) */}
+          <div className="lg:col-span-6 relative flex justify-center items-center pt-6 lg:pt-0">
             
             {/* Paper Airplane Motif with dashed path */}
             <div className="absolute -top-8 sm:-top-12 left-2 sm:left-6 pointer-events-none hidden sm:block z-0">
@@ -102,44 +102,108 @@ export default function Hero({ onExplorePrograms }: HeroProps) {
               </div>
             </div>
 
-            {/* Main 3-Panel Composition Container */}
-            <div className="relative w-full max-w-[340px] sm:max-w-[420px] md:max-w-[460px] lg:max-w-[480px] h-[260px] sm:h-[320px] md:h-[350px] lg:h-[360px] flex items-center justify-center">
+            {/* Main 3-Panel Composition Container - Enlarge for Desktop & Tablet */}
+            <div className="relative w-full max-w-[360px] sm:max-w-[480px] md:max-w-[540px] lg:max-w-[620px] xl:max-w-[660px] h-[280px] sm:h-[350px] md:h-[390px] lg:h-[430px] xl:h-[450px] flex items-center justify-center">
               
               {/* Soft ambient lighting backdrop */}
-              <div className="absolute -inset-3 rounded-3xl bg-gradient-to-tr from-[#173F7A]/10 via-[#E5CBA9]/20 to-[#315C96]/10 blur-xl pointer-events-none" />
+              <div className="absolute -inset-4 rounded-3xl bg-gradient-to-tr from-[#173F7A]/10 via-[#E5CBA9]/25 to-[#315C96]/10 blur-2xl pointer-events-none" />
 
-              {/* 1. LEFT PANEL: Actual Examination Instructions Modal (Supporting Visual) */}
-              <div className="absolute -left-2 sm:-left-5 md:-left-6 top-3 sm:top-5 w-[46%] sm:w-[48%] aspect-[4/3] rounded-xl sm:rounded-2xl overflow-hidden shadow-xl border-2 sm:border-3 border-white bg-white -rotate-6 sm:-rotate-8 origin-bottom-right z-10 transition-transform duration-300 hover:rotate-0 hover:scale-105 hover:z-30">
+              {/* 1. LEFT PANEL: Actual Examination Instructions Modal (Revealed & Enlarged) */}
+              <div className="absolute -left-4 sm:-left-10 md:-left-12 lg:-left-16 xl:-left-20 top-2 sm:top-4 lg:top-6 w-[52%] sm:w-[54%] lg:w-[56%] aspect-[4/3] rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border-2 sm:border-3 border-white bg-white -rotate-6 sm:-rotate-8 origin-bottom-right z-10 transition-transform duration-300 hover:rotate-0 hover:scale-105 hover:z-30">
                 <Image
                   src="/images/cbt-exam-instructions-modal.jpg"
                   alt="EdgeIIT CBT Examination Instructions Modal"
                   fill
                   className="object-cover object-top"
-                  sizes="(max-width: 640px) 150px, 220px"
+                  sizes="(max-width: 640px) 180px, (max-width: 1024px) 280px, 350px"
                   priority
                 />
               </div>
 
-              {/* 2. RIGHT PANEL: IITian Counselling Scene (Combined Authentic Counsellor + Student) */}
-              <div className="absolute -right-2 sm:-right-5 md:-right-6 top-2 sm:top-4 w-[46%] sm:w-[48%] aspect-[4/5] rounded-xl sm:rounded-2xl overflow-hidden shadow-xl border-2 sm:border-3 border-white bg-[#DFD4BE] rotate-6 sm:rotate-8 origin-bottom-left z-10 transition-transform duration-300 hover:rotate-0 hover:scale-105 hover:z-30">
-                <Image
-                  src="/images/hero-counselling-composite.webp"
-                  alt="IITian Mentor Academic Counselling with Student"
-                  fill
-                  className="object-cover object-center"
-                  sizes="(max-width: 640px) 150px, 220px"
-                  priority
-                />
+              {/* 2. RIGHT PANEL: Authentic IITian Counselling Video-Call Interface */}
+              <div className="absolute -right-4 sm:-right-8 md:-right-10 lg:-right-14 xl:-right-16 top-1 sm:top-3 lg:top-5 w-[52%] sm:w-[55%] lg:w-[57%] aspect-[16/11] rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border-2 sm:border-3 border-white bg-[#0F172A] rotate-6 sm:rotate-8 origin-bottom-left z-10 transition-transform duration-300 hover:rotate-0 hover:scale-105 hover:z-30 flex flex-col">
+                
+                {/* Top Video-Call Header */}
+                <div className="px-2.5 py-1 sm:px-3 sm:py-1.5 bg-[#1E293B]/95 backdrop-blur-xs flex items-center justify-between border-b border-slate-700/60 flex-shrink-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="text-[8px] sm:text-[10px] font-bold text-white tracking-wide truncate">
+                      1:1 IITian Mentorship Call
+                    </span>
+                  </div>
+                  <span className="text-[7px] sm:text-[8px] font-bold uppercase tracking-wider text-emerald-300 px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/30 flex-shrink-0">
+                    LIVE
+                  </span>
+                </div>
+
+                {/* Split-Screen Video Tiles: Left: IITian Counsellor, Right: Student Preparing */}
+                <div className="flex-1 grid grid-cols-2 gap-1 p-1 sm:p-1.5 bg-[#090D16] min-h-0">
+                  {/* Left Tile: IITian Mentor */}
+                  <div className="relative rounded-lg sm:rounded-xl overflow-hidden bg-slate-900 border border-slate-700/60 shadow-inner">
+                    <Image
+                      src="/images/hero-counsellor-authentic.jpg"
+                      alt="IITian Mentor in black IIT polo shirt"
+                      fill
+                      className="object-cover object-top"
+                      sizes="(max-width: 640px) 120px, 200px"
+                      priority
+                    />
+                    <div className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/80 backdrop-blur-xs text-[7px] sm:text-[9px] font-bold text-white flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-sky-400 flex-shrink-0" />
+                      <span className="truncate">IITian Mentor</span>
+                    </div>
+                  </div>
+
+                  {/* Right Tile: Student Preparing */}
+                  <div className="relative rounded-lg sm:rounded-xl overflow-hidden bg-slate-900 border border-slate-700/60 shadow-inner">
+                    <Image
+                      src="/images/hero-student-authentic.jpg"
+                      alt="Student preparing for exam writing notes"
+                      fill
+                      className="object-cover object-center"
+                      sizes="(max-width: 640px) 120px, 200px"
+                      priority
+                    />
+                    <div className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/80 backdrop-blur-xs text-[7px] sm:text-[9px] font-bold text-white flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" />
+                      <span className="truncate">Student</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Bottom Video-Call Decorative Controls */}
+                <div className="px-2 py-1 sm:py-1.5 bg-[#0F172A] border-t border-slate-800 flex items-center justify-center gap-2 sm:gap-2.5 flex-shrink-0">
+                  <div
+                    aria-label="Microphone"
+                    className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200 shadow-xs"
+                  >
+                    <Mic className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+                  </div>
+                  <div
+                    aria-label="Camera"
+                    className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200 shadow-xs"
+                  >
+                    <Video className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+                  </div>
+                  <div
+                    aria-label="End Call"
+                    className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-rose-600 border border-rose-500 flex items-center gap-1 text-white shadow-xs"
+                  >
+                    <PhoneOff className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+                    <span className="text-[7px] sm:text-[8px] font-bold tracking-wide">End Call</span>
+                  </div>
+                </div>
+
               </div>
 
               {/* 3. CENTRE PANEL: Large Actual EdgeIIT Examination Interface (Main Focal Point) */}
-              <div className="relative w-[82%] sm:w-[84%] aspect-[16/10] rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border-3 sm:border-4 border-white bg-[#070D18] z-20 transition-transform duration-300 hover:scale-[1.02]">
+              <div className="relative w-[76%] sm:w-[78%] lg:w-[80%] aspect-[16/10] rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border-3 sm:border-4 border-white bg-[#070D18] z-20 transition-transform duration-300 hover:scale-[1.02]">
                 <Image
                   src="/images/cbt-exam-interface-preview.png"
                   alt="Actual EdgeIIT Online Testing Service CBT Examination Interface"
                   fill
                   className="object-cover object-top"
-                  sizes="(max-width: 640px) 280px, 420px"
+                  sizes="(max-width: 640px) 300px, (max-width: 1024px) 460px, 540px"
                   priority
                 />
               </div>

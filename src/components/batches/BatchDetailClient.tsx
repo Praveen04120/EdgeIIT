@@ -20,6 +20,7 @@ import {
   CreditCard,
   KeyRound,
   LayoutDashboard,
+  GraduationCap,
 } from "lucide-react";
 import { BatchDetail } from "@/lib/batchData";
 import CheckoutCouponModal from "@/components/CheckoutCouponModal";
@@ -406,65 +407,65 @@ export default function BatchDetailClient({ batch }: BatchDetailClientProps) {
             </p>
           </div>
 
-          {/* SECTION 2: What's Included (Strictly 3 Core Benefits) */}
+          {/* SECTION 2: What's Included (3 Clean, Balanced Cards) */}
           <div
             id="section-included"
             className="bg-[#FFFDF9] rounded-3xl p-6 sm:p-8 border border-[#315C96]/20 shadow-card scroll-mt-36"
           >
             <div className="mb-6">
               <span className="text-xs font-bold uppercase tracking-widest text-[#173F7A] block mb-1">
-                COMPREHENSIVE ECOSYSTEM
+                COURSE BENEFITS
               </span>
               <h2 className="text-xl sm:text-2xl font-extrabold font-display text-[#173F7A]">
                 2. What&apos;s Included
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                Three essential pillars designed to turn preparation consistency into guaranteed rank results:
+                Every enrolled student receives access to these three core pillars:
               </p>
             </div>
 
-            <div className="space-y-4">
-              {/* Benefit 1 */}
-              <div className="p-5 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/20 flex items-start gap-4">
-                <div className="w-8 h-8 rounded-xl bg-[#173F7A] text-white flex items-center justify-center font-extrabold text-sm flex-shrink-0">
-                  1
-                </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {/* Card 1 — IITian Mentorship */}
+              <div className="p-6 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/20 flex flex-col justify-between transition-all hover:border-[#173F7A] hover:shadow-xs">
                 <div>
-                  <h3 className="text-sm sm:text-base font-bold text-[#173F7A] mb-1">
+                  <div className="w-10 h-10 rounded-xl bg-[#173F7A] text-white flex items-center justify-center font-bold mb-4 shadow-xs">
+                    <GraduationCap className="w-5 h-5 text-[#E5CBA9]" />
+                  </div>
+                  <h3 className="text-sm sm:text-base font-extrabold text-[#173F7A] mb-2 leading-snug">
                     100+ Hours with an IITian Every Month
                   </h3>
-                  <p className="text-xs sm:text-sm text-[#202124] leading-relaxed">
-                    Direct 1-on-1 strategy sessions, personalized weekly study roadmaps, continuous backlog elimination plans, and question-selection coaching with verified IIT graduates.
+                  <p className="text-xs sm:text-sm text-[#202124]/80 leading-relaxed">
+                    Structured mentorship and academic guidance from IITians.
                   </p>
                 </div>
               </div>
 
-              {/* Benefit 2 */}
-              <div className="p-5 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/20 flex items-start gap-4">
-                <div className="w-8 h-8 rounded-xl bg-[#173F7A] text-white flex items-center justify-center font-extrabold text-sm flex-shrink-0">
-                  2
-                </div>
+              {/* Card 2 — Full-Syllabus Mock Tests */}
+              <div className="p-6 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/20 flex flex-col justify-between transition-all hover:border-[#173F7A] hover:shadow-xs">
                 <div>
-                  <h3 className="text-sm sm:text-base font-bold text-[#173F7A] mb-1">
-                    6 Full CBT Mock Tests
+                  <div className="w-10 h-10 rounded-xl bg-[#173F7A] text-white flex items-center justify-center font-bold mb-4 shadow-xs">
+                    <CheckCircle2 className="w-5 h-5 text-[#E5CBA9]" />
+                  </div>
+                  <h3 className="text-sm sm:text-base font-extrabold text-[#173F7A] mb-2 leading-snug">
+                    6 Full-Syllabus Mock Tests
                   </h3>
-                  <p className="text-xs sm:text-sm text-[#202124] leading-relaxed">
-                    Authentic Computer-Based Testing engine replicating the exact NTA exam software, complete with the official marking scheme, question palette legend, timed sections, and automatic answer saving.
+                  <p className="text-xs sm:text-sm text-[#202124]/80 leading-relaxed">
+                    Exam-oriented practice based on the relevant {batch.stream} syllabus.
                   </p>
                 </div>
               </div>
 
-              {/* Benefit 3 */}
-              <div className="p-5 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/20 flex items-start gap-4">
-                <div className="w-8 h-8 rounded-xl bg-[#173F7A] text-white flex items-center justify-center font-extrabold text-sm flex-shrink-0">
-                  3
-                </div>
+              {/* Card 3 — Chapter-wise Mind Maps */}
+              <div className="p-6 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/20 flex flex-col justify-between transition-all hover:border-[#173F7A] hover:shadow-xs">
                 <div>
-                  <h3 className="text-sm sm:text-base font-bold text-[#173F7A] mb-1">
-                    Chapter-Wise High-Yield Mind Maps
+                  <div className="w-10 h-10 rounded-xl bg-[#173F7A] text-white flex items-center justify-center font-bold mb-4 shadow-xs">
+                    <BookOpen className="w-5 h-5 text-[#E5CBA9]" />
+                  </div>
+                  <h3 className="text-sm sm:text-base font-extrabold text-[#173F7A] mb-2 leading-snug">
+                    Mind Maps for Every Chapter
                   </h3>
-                  <p className="text-xs sm:text-sm text-[#202124] leading-relaxed">
-                    Concise visual concept maps and formula flowcharts covering Physics, Chemistry, and {batch.stream === "JEE" ? "Mathematics" : "Biology"}, integrated with Google Drive in your student portal for instant revision.
+                  <p className="text-xs sm:text-sm text-[#202124]/80 leading-relaxed">
+                    Chapter-wise visual resources to support revision and concept clarity.
                   </p>
                 </div>
               </div>
@@ -570,7 +571,7 @@ export default function BatchDetailClient({ batch }: BatchDetailClientProps) {
                     Complete Payment
                   </h3>
                   <p className="text-xs text-[#202124]/80 leading-relaxed">
-                    Secure 256-bit SSL encrypted checkout via Razorpay using UPI, Credit/Debit cards, or NetBanking.
+                    Fast and convenient online enrollment using UPI, Credit/Debit cards, or NetBanking.
                   </p>
                 </div>
               </div>
@@ -698,10 +699,6 @@ export default function BatchDetailClient({ batch }: BatchDetailClientProps) {
 
             {/* Trust Badges */}
             <div className="mt-5 pt-4 border-t border-slate-200 space-y-2 text-xs text-slate-600">
-              <div className="flex items-center gap-2">
-                <Lock className="w-3.5 h-3.5 text-emerald-600" />
-                <span>256-Bit SSL Encrypted Razorpay Live Checkout</span>
-              </div>
               <div className="flex items-center gap-2">
                 <Check className="w-3.5 h-3.5 text-emerald-600" />
                 <span>Instant Student Portal Activation</span>

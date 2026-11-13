@@ -160,8 +160,10 @@ console.log('--- 7. Testing Homepage Hero 3-Panel Structure ---');
 const heroCode = fs.readFileSync(path.join(process.cwd(), 'src/components/Hero.tsx'), 'utf8');
 assert.ok(heroCode.includes('cbt-exam-instructions-modal.jpg'), 'Left panel must use cbt-exam-instructions-modal.jpg');
 assert.ok(heroCode.includes('cbt-exam-interface-preview.png'), 'Centre panel must use cbt-exam-interface-preview.png');
-assert.ok(heroCode.includes('hero-counselling-composite.webp'), 'Right panel must use hero-counselling-composite.webp');
-console.log('  ✓ Hero 3-panel composition verified (Left: modal, Centre: CBT interface, Right: composite)\n');
+assert.ok(heroCode.includes('hero-counsellor-authentic.jpg'), 'Video-call panel must use original hero-counsellor-authentic.jpg');
+assert.ok(heroCode.includes('hero-student-authentic.jpg'), 'Video-call panel must use original hero-student-authentic.jpg');
+assert.ok(heroCode.includes('End Call'), 'Video-call panel must include End Call decorative control');
+console.log('  ✓ Hero 3-panel composition verified (Left: modal, Centre: CBT interface, Right: Video-Call interface with IITian & Student)\n');
 
 console.log('==================================================================');
 console.log('   ALL MAJOR UPGRADE VERIFICATION CHECKS PASSED (7/7 SUITES OK)!  ');

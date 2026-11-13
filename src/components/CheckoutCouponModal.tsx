@@ -355,7 +355,7 @@ export default function CheckoutCouponModal({
             {isProcessingPayment ? (
               <>
                 <RefreshCw className="w-4 h-4 animate-spin" />
-                <span>Initializing Razorpay LIVE Checkout...</span>
+                <span>Initializing Secure Checkout...</span>
               </>
             ) : (
               <>
@@ -375,7 +375,7 @@ export default function CheckoutCouponModal({
           {/* Trust Badges */}
           <div className="flex items-center justify-center gap-4 text-[11px] text-slate-500 pt-1">
             <span className="flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Razorpay LIVE Secured
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Secure Payment
             </span>
             <span>•</span>
             <span>Instant Portal Access</span>
