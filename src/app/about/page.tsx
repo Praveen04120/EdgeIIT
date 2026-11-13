@@ -24,7 +24,7 @@ import { BOOKING_URL, CONTACT_EMAIL, CONTACT_PHONE, SITE_URL } from "@/data/conf
 export const metadata: Metadata = {
   title: "About EdgeIIT | Premier JEE & NEET Exam Preparation & IITian Mentorship",
   description:
-    "Learn about EdgeIIT (Edge IIT) — a premier JEE and NEET preparation platform offering exam-focused mock tests, chapter-wise mind maps and 1-on-1 IITian mentorship from IIT Delhi alumni.",
+    "Learn about EdgeIIT (Edge IIT) — a premier JEE and NEET preparation platform offering exam-focused mock tests, chapter-wise mind maps and 1-on-1 mentorship from verified IITian mentors.",
   alternates: {
     canonical: `${SITE_URL}/about`,
   },
@@ -221,13 +221,13 @@ export default function AboutPage() {
                 <div className="space-y-1.5 p-3.5 rounded-xl bg-[#FFFDF9] border border-[#315C96]/15">
                   <h4 className="font-bold text-xs uppercase tracking-wider text-[#173F7A]">Distinct Entity</h4>
                   <p className="text-xs text-[#202124]/80 leading-relaxed">
-                    EdgeIIT is not affiliated with similarly named private tutoring profiles (such as &ldquo;IITians Edge&rdquo; on Superprof or local tutoring centres in Nashik or Kharagpur).
+                    EdgeIIT is not affiliated with similarly named private tutoring profiles (such as &ldquo;IITians Edge&rdquo; on Superprof or unrelated tutoring centres).
                   </p>
                 </div>
                 <div className="space-y-1.5 p-3.5 rounded-xl bg-[#FFFDF9] border border-[#315C96]/15">
                   <h4 className="font-bold text-xs uppercase tracking-wider text-[#173F7A]">Institutional Independence</h4>
                   <p className="text-xs text-[#202124]/80 leading-relaxed">
-                    EdgeIIT is an independent mentorship platform guided by verified IIT alumni (including IIT Delhi). It is not an official branch of the Indian Institutes of Technology or the NTA.
+                    EdgeIIT is an independent mentorship platform guided by verified IIT alumni. It is not an official branch of the Indian Institutes of Technology or the NTA.
                   </p>
                 </div>
               </div>
@@ -302,7 +302,7 @@ export default function AboutPage() {
               </div>
               <h3 className="font-bold text-base text-[#173F7A]">1-on-1 IITian Mentorship</h3>
               <p className="text-xs text-[#202124]/80 leading-relaxed">
-                100+ hours with an IITian mentor every month. Our mentors graduated from premier IITs (including IIT Delhi) and provide individual backlog reviews and strategy advice.
+                100+ hours with an IITian mentor every month. Our mentors graduated from premier IITs and provide individual backlog reviews and strategy advice.
               </p>
             </div>
 

@@ -66,3 +66,4 @@ export default async function BatchPage({ params }: PageProps) {
     </div>
   );
 }
+

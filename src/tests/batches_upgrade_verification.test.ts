@@ -12,12 +12,12 @@ console.log('--- 1. Testing Batch Data Specifications ---');
 assert.strictEqual(ALL_BATCHES.length, 6, 'Must have exactly 6 production batches');
 
 const expectedBatches = [
-  { id: 'jee-11', stream: 'JEE', year: '2028', courseKey: 'JEE_11', threshold: '>97%ile' },
-  { id: 'jee-12', stream: 'JEE', year: '2027', courseKey: 'JEE_12', threshold: '>97%ile' },
-  { id: 'jee-dropper', stream: 'JEE', year: '2027', courseKey: 'JEE_DROPPER', threshold: '>97%ile' },
-  { id: 'neet-11', stream: 'NEET', year: '2028', courseKey: 'NEET_11', threshold: '50,000' },
-  { id: 'neet-12', stream: 'NEET', year: '2027', courseKey: 'NEET_12', threshold: '50,000' },
-  { id: 'neet-dropper', stream: 'NEET', year: '2027', courseKey: 'NEET_DROPPER', threshold: '50,000' },
+  { id: 'jee-11', stream: 'JEE', year: '2028', courseKey: 'JEE_11', threshold: '>97%ile', validity: 'April 2027' },
+  { id: 'jee-12', stream: 'JEE', year: '2027', courseKey: 'JEE_12', threshold: '>97%ile', validity: 'April 2027' },
+  { id: 'jee-dropper', stream: 'JEE', year: '2027', courseKey: 'JEE_DROPPER', threshold: '>97%ile', validity: 'April 2027' },
+  { id: 'neet-11', stream: 'NEET', year: '2027', courseKey: 'NEET_11', threshold: '50,000', validity: 'May 2027' },
+  { id: 'neet-12', stream: 'NEET', year: '2027', courseKey: 'NEET_12', threshold: '50,000', validity: 'May 2027' },
+  { id: 'neet-dropper', stream: 'NEET', year: '2027', courseKey: 'NEET_DROPPER', threshold: '50,000', validity: 'May 2027' },
 ];
 
 for (const exp of expectedBatches) {
@@ -26,6 +26,7 @@ for (const exp of expectedBatches) {
   assert.strictEqual(batch.stream, exp.stream, `${exp.id} stream mismatch`);
   assert.strictEqual(batch.targetYear, exp.year, `${exp.id} targetYear mismatch`);
   assert.strictEqual(batch.courseKey, exp.courseKey, `${exp.id} courseKey mismatch`);
+  assert.ok(batch.validity.includes(exp.validity), `${exp.id} validity must include ${exp.validity}`);
   assert.strictEqual(batch.mockTests.length, 6, `${exp.id} must have exactly 6 mock tests`);
   assert.ok(
     batch.guarantee.headline.includes(exp.threshold) ||
@@ -136,8 +137,8 @@ assert.ok(
 );
 console.log('  ✓ ProgramsSection validated with Explore Program CTAs and batch routing\n');
 
-// 6. Mock Data Audit (Rule #1 & Rule #8 of AGENTS.md)
-console.log('--- 6. Mock Data & Rule Conformance Audit ---');
+// 6. Mock Data & Content Compliance Audit (Rule #1 & Rule #8 of AGENTS.md)
+console.log('--- 6. Mock Data & Content Compliance Audit ---');
 const targetFiles = [
   'src/lib/batchData.ts',
   'src/components/ProgramsSection.tsx',
@@ -149,9 +150,19 @@ const targetFiles = [
 for (const tf of targetFiles) {
   const c = fs.readFileSync(path.join(process.cwd(), tf), 'utf8');
   assert.ok(!c.includes('mock_students') && !c.includes('fake_data'), `Mock data detected in ${tf}`);
+  assert.ok(!c.includes('Kharagpur'), `Unsupported Kharagpur affiliation detected in ${tf}`);
+  assert.ok(!c.includes('support@edgeiit.in'), `Outdated support@edgeiit.in detected in ${tf}`);
 }
-console.log('  ✓ Zero mock/dummy data detected across all new and updated components\n');
+console.log('  ✓ Zero mock/dummy data, zero Kharagpur references, zero support@edgeiit.in detected\n');
+
+// 7. Hero 3-Panel Verification
+console.log('--- 7. Testing Homepage Hero 3-Panel Structure ---');
+const heroCode = fs.readFileSync(path.join(process.cwd(), 'src/components/Hero.tsx'), 'utf8');
+assert.ok(heroCode.includes('cbt-exam-instructions-modal.jpg'), 'Left panel must use cbt-exam-instructions-modal.jpg');
+assert.ok(heroCode.includes('cbt-exam-interface-preview.png'), 'Centre panel must use cbt-exam-interface-preview.png');
+assert.ok(heroCode.includes('hero-counselling-composite.webp'), 'Right panel must use hero-counselling-composite.webp');
+console.log('  ✓ Hero 3-panel composition verified (Left: modal, Centre: CBT interface, Right: composite)\n');
 
 console.log('==================================================================');
-console.log('   ALL MAJOR UPGRADE VERIFICATION CHECKS PASSED (6/6 SUITES OK)!  ');
+console.log('   ALL MAJOR UPGRADE VERIFICATION CHECKS PASSED (7/7 SUITES OK)!  ');
 console.log('==================================================================\n');

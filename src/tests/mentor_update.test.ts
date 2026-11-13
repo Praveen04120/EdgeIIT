@@ -22,21 +22,21 @@ function runTests() {
   const m1 = IITIANS_MENTORS[0];
   assert.strictEqual(m1.name, "Shankar", "Mentor 1 name must remain Shankar");
   assert.strictEqual(m1.image, "/images/mentors/mentor-1.jpg", "Mentor 1 image must remain unchanged");
-  assert.strictEqual(m1.affiliation, "IIT Delhi", "Mentor 1 affiliation must remain IIT Delhi");
+  assert.strictEqual(m1.affiliation, "IITian Mentor", "Mentor 1 affiliation must be IITian Mentor");
   console.log("[PASS] Mentor 1 (Shankar) remains completely unchanged");
 
   // Mentor 2 (Shlok)
   const m2 = IITIANS_MENTORS[1];
   assert.strictEqual(m2.name, "Shlok", "Mentor 2 name must remain Shlok");
   assert.strictEqual(m2.image, "/images/mentors/mentor-2.jpg", "Mentor 2 image must remain unchanged");
-  assert.strictEqual(m2.affiliation, "IIT Delhi", "Mentor 2 affiliation must remain IIT Delhi");
+  assert.strictEqual(m2.affiliation, "IITian Mentor", "Mentor 2 affiliation must be IITian Mentor");
   console.log("[PASS] Mentor 2 (Shlok) remains completely unchanged");
 
   // Mentor 3 (Arun)
   const m3 = IITIANS_MENTORS[2];
   assert.strictEqual(m3.name, "Arun", "Mentor 3 name must be Arun");
   assert.strictEqual(m3.image, "/images/mentors/arun.png", "Mentor 3 image must be /images/mentors/arun.png");
-  assert.strictEqual(m3.affiliation, "IIT Delhi", "Mentor 3 affiliation must be IIT Delhi");
+  assert.strictEqual(m3.affiliation, "IITian Mentor", "Mentor 3 affiliation must be IITian Mentor");
   assert.strictEqual(m3.objectFit, "cover", "Mentor 3 objectFit must be cover to fill the complete frame");
   assert.strictEqual(m3.objectPosition, "center 0%", "Mentor 3 objectPosition must align top to preserve full head/hair");
   assert(m3.quote && m3.quote.length > 20, "Mentor 3 quote must be preserved");

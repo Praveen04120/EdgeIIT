@@ -11,3 +11,4 @@ export default async function CourseRedirectPage({ params }: PageProps) {
   const normalized = courseId.toLowerCase().replace(/_/g, "-");
   redirect(`/batches/${normalized}`);
 }
+

@@ -149,8 +149,8 @@ const structuredData = {
           jobTitle: "IITian Academic Mentor",
           alumniOf: {
             "@type": "EducationalOrganization",
-            name: "Indian Institute of Technology Delhi",
-            alternateName: "IIT Delhi",
+            name: "Indian Institutes of Technology",
+            alternateName: "IIT",
           },
         },
         {
@@ -159,8 +159,8 @@ const structuredData = {
           jobTitle: "IITian Academic Mentor",
           alumniOf: {
             "@type": "EducationalOrganization",
-            name: "Indian Institute of Technology Delhi",
-            alternateName: "IIT Delhi",
+            name: "Indian Institutes of Technology",
+            alternateName: "IIT",
           },
         },
         {
@@ -169,8 +169,8 @@ const structuredData = {
           jobTitle: "IITian Academic Mentor",
           alumniOf: {
             "@type": "EducationalOrganization",
-            name: "Indian Institute of Technology Delhi",
-            alternateName: "IIT Delhi",
+            name: "Indian Institutes of Technology",
+            alternateName: "IIT",
           },
         },
       ],
@@ -216,7 +216,7 @@ const structuredData = {
     {
       "@type": "Course",
       "@id": `${SITE_URL}/#course-jee-11`,
-      name: "EdgeIIT JEE — Class 11 Foundation & Rigor Batch",
+      name: "EdgeIIT JEE — Class 11 Batch",
       description:
         "Built for Class 11 students who want to start JEE prep the right way — with IITian guidance on study discipline, strong concept foundations, and regular exam-pattern practice.",
       provider: {
@@ -282,7 +282,7 @@ const structuredData = {
     {
       "@type": "Course",
       "@id": `${SITE_URL}/#course-neet-11`,
-      name: "EdgeIIT NEET — Class 11 Concept Retention Batch",
+      name: "EdgeIIT NEET — Class 11 Batch",
       description:
         "Ideal for Class 11 medical aspirants building a strong NEET foundation. IITian mentors guide you on retention strategies and structured study habits from the very start.",
       provider: {

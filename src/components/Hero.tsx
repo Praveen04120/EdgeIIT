@@ -2,7 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-import { ArrowRight, Calendar, GraduationCap, Send, BookOpen, Wifi } from "lucide-react";
+import { ArrowRight, Calendar, GraduationCap, Send } from "lucide-react";
 import { BOOKING_URL } from "@/data/config";
 
 interface HeroProps {
@@ -83,11 +83,11 @@ export default function Hero({ onExplorePrograms }: HeroProps) {
             </div>
           </div>
 
-          {/* Right Column: Visual Composition with Authentic IITian Mentor, Student & CBT Exam (5 cols) */}
-          <div className="lg:col-span-5 relative flex justify-center items-center pt-4 lg:pt-0">
+          {/* Right Column: 3-Panel Visual Composition (Instructions, Actual Exam, IITian Counselling) */}
+          <div className="lg:col-span-5 relative flex justify-center items-center pt-6 lg:pt-0">
             
             {/* Paper Airplane Motif with dashed path */}
-            <div className="absolute -top-8 sm:-top-12 left-2 sm:left-8 pointer-events-none hidden sm:block z-0">
+            <div className="absolute -top-8 sm:-top-12 left-2 sm:left-6 pointer-events-none hidden sm:block z-0">
               <svg width="180" height="100" viewBox="0 0 180 100" fill="none" className="overflow-visible">
                 <path
                   d="M10,80 Q90,30 150,15"
@@ -102,83 +102,46 @@ export default function Hero({ onExplorePrograms }: HeroProps) {
               </div>
             </div>
 
-            {/* Main Composition Canvas: Canva-Style Academic Promotional Composite */}
-            <div className="relative w-full max-w-[340px] sm:max-w-[420px] lg:max-w-[440px] aspect-[4/5] flex items-center justify-center">
+            {/* Main 3-Panel Composition Container */}
+            <div className="relative w-full max-w-[340px] sm:max-w-[420px] md:max-w-[460px] lg:max-w-[480px] h-[260px] sm:h-[320px] md:h-[350px] lg:h-[360px] flex items-center justify-center">
               
-              {/* Outer decorative ambient glows */}
-              <div className="absolute -inset-3 rounded-[2.5rem] bg-gradient-to-tr from-[#173F7A]/10 via-[#E5CBA9]/30 to-[#315C96]/10 blur-xl pointer-events-none" />
-              <div className="absolute inset-0 rounded-[2rem] border-2 border-[#315C96]/20 pointer-events-none" />
+              {/* Soft ambient lighting backdrop */}
+              <div className="absolute -inset-3 rounded-3xl bg-gradient-to-tr from-[#173F7A]/10 via-[#E5CBA9]/20 to-[#315C96]/10 blur-xl pointer-events-none" />
 
-              {/* 1. PRIMARY CENTRAL VISUAL: Authentic IITian Counsellor */}
-              <div className="relative w-[78%] h-[82%] rounded-3xl overflow-hidden shadow-2xl border-4 border-white bg-[#173F7A]/5 z-10">
+              {/* 1. LEFT PANEL: Actual Examination Instructions Modal (Supporting Visual) */}
+              <div className="absolute -left-2 sm:-left-5 md:-left-6 top-3 sm:top-5 w-[46%] sm:w-[48%] aspect-[4/3] rounded-xl sm:rounded-2xl overflow-hidden shadow-xl border-2 sm:border-3 border-white bg-white -rotate-6 sm:-rotate-8 origin-bottom-right z-10 transition-transform duration-300 hover:rotate-0 hover:scale-105 hover:z-30">
                 <Image
-                  src="/images/hero-counsellor-authentic.jpg"
-                  alt="Authentic EdgeIIT IITian Mentor in institutional black polo shirt"
+                  src="/images/cbt-exam-instructions-modal.jpg"
+                  alt="EdgeIIT CBT Examination Instructions Modal"
                   fill
                   className="object-cover object-top"
-                  sizes="(max-width: 640px) 260px, (max-width: 1024px) 330px, 350px"
+                  sizes="(max-width: 640px) 150px, 220px"
                   priority
                 />
-                
-                {/* Counsellor Identity Pill Badge */}
-                <div className="absolute bottom-2.5 inset-x-2.5 sm:bottom-3 sm:inset-x-3 bg-[#173F7A]/95 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/20 shadow-lg text-center flex items-center justify-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0" />
-                  <span className="text-[11px] sm:text-xs font-bold text-white tracking-wide truncate">
-                    IITian Counsellor & Mentor
-                  </span>
-                </div>
               </div>
 
-              {/* 2. SECONDARY VISUAL (Top-Left): Authentic Student Preparing */}
-              <div className="absolute -top-3 -left-3 sm:-top-5 sm:-left-5 w-[42%] aspect-[4/3] rounded-2xl overflow-hidden shadow-xl border-3 border-white bg-white z-20 group transition-transform duration-300 hover:scale-105">
+              {/* 2. RIGHT PANEL: IITian Counselling Scene (Combined Authentic Counsellor + Student) */}
+              <div className="absolute -right-2 sm:-right-5 md:-right-6 top-2 sm:top-4 w-[46%] sm:w-[48%] aspect-[4/5] rounded-xl sm:rounded-2xl overflow-hidden shadow-xl border-2 sm:border-3 border-white bg-[#DFD4BE] rotate-6 sm:rotate-8 origin-bottom-left z-10 transition-transform duration-300 hover:rotate-0 hover:scale-105 hover:z-30">
                 <Image
-                  src="/images/hero-student-authentic.jpg"
-                  alt="Authentic student preparing for competitive examinations with books"
+                  src="/images/hero-counselling-composite.webp"
+                  alt="IITian Mentor Academic Counselling with Student"
                   fill
                   className="object-cover object-center"
-                  sizes="(max-width: 640px) 130px, 170px"
+                  sizes="(max-width: 640px) 150px, 220px"
                   priority
                 />
-                <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent py-0.5 px-1.5 text-center">
-                  <span className="text-[8px] sm:text-[9px] font-bold text-white tracking-wider block">
-                    Real JEE/NEET Aspirant
-                  </span>
-                </div>
               </div>
 
-              {/* 3. SUPPORTING VISUAL (Bottom-Right): Actual EdgeIIT CBT Examination Screen */}
-              <div className="absolute -bottom-3 -right-3 sm:-bottom-5 sm:-right-5 w-[58%] aspect-[16/10] rounded-2xl overflow-hidden shadow-2xl border-3 border-white bg-white z-20 group transition-transform duration-300 hover:scale-105">
+              {/* 3. CENTRE PANEL: Large Actual EdgeIIT Examination Interface (Main Focal Point) */}
+              <div className="relative w-[82%] sm:w-[84%] aspect-[16/10] rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border-3 sm:border-4 border-white bg-[#070D18] z-20 transition-transform duration-300 hover:scale-[1.02]">
                 <Image
                   src="/images/cbt-exam-interface-preview.png"
-                  alt="Actual EdgeIIT Computer Based Test examination interface showing live question palette and timer"
+                  alt="Actual EdgeIIT Online Testing Service CBT Examination Interface"
                   fill
                   className="object-cover object-top"
-                  sizes="(max-width: 640px) 180px, 240px"
+                  sizes="(max-width: 640px) 280px, 420px"
                   priority
                 />
-                <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-[#173F7A]/95 via-[#173F7A]/80 to-transparent py-1 px-2 flex items-center justify-between">
-                  <div className="flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                    <span className="text-[8px] sm:text-[9px] font-bold text-white uppercase tracking-wider">
-                      Live CBT Test Interface
-                    </span>
-                  </div>
-                  <span className="text-[8px] text-[#E5CBA9] font-mono font-bold">NTA-Style</span>
-                </div>
-              </div>
-
-              {/* 4. FLOATING BADGE (Top-Right): 100+ Hours Mentorship */}
-              <div className="absolute top-4 -right-2 sm:top-6 sm:-right-4 bg-white/95 backdrop-blur-md border border-[#315C96]/30 px-3 py-1.5 rounded-xl shadow-lg z-20 flex items-center gap-1.5 text-[#173F7A] animate-float-slow">
-                <GraduationCap className="w-3.5 h-3.5 text-[#315C96] flex-shrink-0" />
-                <span className="text-[10px] sm:text-xs font-bold whitespace-nowrap">
-                  100+ Hrs / Month
-                </span>
-              </div>
-
-              {/* 5. FLOATING BADGE (Bottom-Left): Chapter-wise Mind Maps */}
-              <div className="absolute bottom-12 -left-2 sm:bottom-14 sm:-left-4 bg-[#FFFDF9]/95 backdrop-blur-md border border-[#315C96]/30 p-2 sm:p-2.5 rounded-xl shadow-lg z-20 flex items-center gap-1.5 text-[#173F7A]">
-                <BookOpen className="w-3.5 h-3.5 text-[#315C96] flex-shrink-0" />
-                <span className="text-[9px] sm:text-[10px] font-bold hidden sm:inline">Chapter Mind Maps</span>
               </div>
 
             </div>

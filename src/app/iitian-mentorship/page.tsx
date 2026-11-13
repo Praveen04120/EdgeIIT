@@ -17,16 +17,16 @@ import Footer from "@/components/Footer";
 import { BOOKING_URL, SITE_URL } from "@/data/config";
 
 export const metadata: Metadata = {
-  title: "1-on-1 IITian Mentorship — Guidance from IIT Delhi Alumni | EdgeIIT",
+  title: "1-on-1 IITian Mentorship — Guidance from IIT Graduates | EdgeIIT",
   description:
-    "Get 1-on-1 personalized academic mentorship for JEE and NEET from IIT Delhi alumni. Clear backlogs, optimize study discipline, and build exam-day clarity.",
+    "Get 1-on-1 personalized academic mentorship for JEE and NEET from verified IIT graduates. Clear backlogs, optimize study discipline, and build exam-day clarity.",
   alternates: {
     canonical: `${SITE_URL}/iitian-mentorship`,
   },
   openGraph: {
     title: "1-on-1 IITian Mentorship for JEE & NEET | EdgeIIT",
     description:
-      "Direct personalized academic mentorship from IIT Delhi alumni. Weekly roadmaps, backlog elimination, and score improvement plans. One-time enrollment fee of ₹999.",
+      "Direct personalized academic mentorship from verified IIT graduates. Weekly roadmaps, backlog elimination, and score improvement plans. One-time enrollment fee of ₹999.",
     url: `${SITE_URL}/iitian-mentorship`,
     siteName: "EdgeIIT",
     locale: "en_IN",
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "1-on-1 IITian Mentorship for JEE & NEET | EdgeIIT",
     description:
-      "Direct personalized academic mentorship from IIT Delhi alumni. Weekly roadmaps, backlog elimination, and score improvement plans.",
+      "Direct personalized academic mentorship from verified IIT graduates. Weekly roadmaps, backlog elimination, and score improvement plans.",
     images: [`${SITE_URL}/images/concept-discussion.jpg`],
   },
 };
@@ -58,7 +58,7 @@ const pageSchema = {
       url: `${SITE_URL}/iitian-mentorship`,
       name: "IITian Mentorship | EdgeIIT",
       description:
-        "Personalized academic mentorship from IIT Delhi alumni for JEE and NEET aspirants on EdgeIIT.",
+        "Personalized academic mentorship from verified IIT graduates for JEE and NEET aspirants on EdgeIIT.",
       isPartOf: { "@id": `${SITE_URL}/#website` },
       about: { "@id": `${SITE_URL}/#organization` },
       inLanguage: "en-IN",
@@ -88,7 +88,7 @@ const pageSchema = {
           name: "Who are the mentors at EdgeIIT?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "All academic mentors at EdgeIIT are verified alumni or graduates from top Indian Institutes of Technology, notably IIT Delhi. They have achieved top percentiles in JEE Advanced and offer firsthand guidance on study methodology, question practice, and exam strategy.",
+            text: "All academic mentors at EdgeIIT are verified alumni or graduates from premier Indian Institutes of Technology. They have achieved top percentiles in JEE Advanced and offer firsthand guidance on study methodology, question practice, and exam strategy.",
           },
         },
         {
@@ -162,7 +162,7 @@ export default function IitianMentorshipPage() {
           </h1>
 
           <p className="text-base sm:text-lg text-[#202124] max-w-3xl mx-auto leading-relaxed">
-            Every competitive exam aspirant faces self-doubt, syllabus backlogs, and test anxiety. EdgeIIT pairs you 1:1 with verified IITian mentors (including top IIT Kharagpur graduates) for 100+ hours every month, providing personalized daily schedules, mock error analysis, and continuous habit accountability.
+            Every competitive exam aspirant faces self-doubt, syllabus backlogs, and test anxiety. EdgeIIT pairs you 1:1 with verified IITian mentors for 100+ hours every month, providing personalized daily schedules, mock error analysis, and continuous habit accountability.
           </p>
 
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">

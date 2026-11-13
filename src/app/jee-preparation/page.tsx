@@ -21,7 +21,7 @@ import { BOOKING_URL, CONTACT_EMAIL, CONTACT_PHONE, SITE_URL } from "@/data/conf
 export const metadata: Metadata = {
   title: "JEE Preparation — Crack JEE Main & Advanced with IITian Mentorship",
   description:
-    "Prepare for JEE Main and JEE Advanced with EdgeIIT. 1-on-1 mentorship from IIT Delhi alumni, authentic NTA-pattern CBT mock test series, and chapter-wise mind maps.",
+    "Prepare for JEE Main and JEE Advanced with EdgeIIT. 1-on-1 mentorship from verified IITian mentors, authentic NTA-pattern CBT mock test series, and chapter-wise mind maps.",
   alternates: {
     canonical: `${SITE_URL}/jee-preparation`,
   },
@@ -90,7 +90,7 @@ const pageSchema = {
           name: "How does EdgeIIT help students prepare for JEE Main and Advanced?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "EdgeIIT pairs every student with an IITian mentor (IIT Delhi alumni) who provides weekly study roadmaps, backlog-clearing plans, and exam strategy sessions. Students also get access to an authentic NTA-pattern CBT mock test series with instant scorecards, and chapter-wise visual mind maps.",
+            text: "EdgeIIT pairs every student with an IITian mentor who provides weekly study roadmaps, backlog-clearing plans, and exam strategy sessions. Students also get access to an authentic NTA-pattern CBT mock test series with instant scorecards, and chapter-wise visual mind maps.",
           },
         },
         {
@@ -98,7 +98,7 @@ const pageSchema = {
           name: "Who are the mentors at EdgeIIT?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "All academic mentors at EdgeIIT are verified alumni or graduates from premier Indian Institutes of Technology, notably IIT Delhi. They have achieved top ranks in JEE Advanced and provide firsthand guidance on problem-solving speed, accuracy, and examination temperament.",
+            text: "All academic mentors at EdgeIIT are verified alumni or graduates from premier Indian Institutes of Technology. They have achieved top ranks in JEE Advanced and provide firsthand guidance on problem-solving speed, accuracy, and examination temperament.",
           },
         },
         {
@@ -106,7 +106,7 @@ const pageSchema = {
           name: "What JEE batches are currently available on EdgeIIT?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "EdgeIIT offers three specialized JEE batches: Class 11 Foundation & Rigor Batch (optimized for 2028), Class 12 Boards & JEE Synergy Batch (optimized for 2027), and the Dropper Focused Revision Batch (optimized for 2027). All programs feature a one-time enrollment fee of ₹999 with access valid through April 2027.",
+            text: "EdgeIIT offers three specialized JEE batches: JEE Class 11 Batch (optimized for JEE Main January Attempt 2028), Class 12 Boards & JEE Synergy Batch (optimized for 2027), and the Dropper Focused Revision Batch (optimized for 2027). All programs feature a one-time enrollment fee of ₹999 with access valid through April 2027.",
           },
         },
         {
@@ -173,7 +173,7 @@ export default function JeePreparationPage() {
           </h1>
 
           <p className="text-base sm:text-lg text-[#202124] max-w-3xl mx-auto leading-relaxed">
-            EdgeIIT combines 100+ hours 1:1 mentorship from verified IITian mentors (including top IIT Kharagpur graduates) with 6 authentic NTA-pattern CBT mock tests, chapter-wise visual mind maps, and a 100% money-back guarantee (Score &gt;97%ile or 100% refund).
+            EdgeIIT combines 100+ hours 1:1 mentorship from verified IITian mentors with 6 authentic NTA-pattern CBT mock tests, chapter-wise visual mind maps, and a 100% money-back guarantee (Score &gt;97%ile or 100% refund).
           </p>
 
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
@@ -229,7 +229,7 @@ export default function JeePreparationPage() {
                 100+ Hours with an IITian Every Month
               </h3>
               <p className="text-sm text-slate-700 leading-relaxed">
-                Connect directly with verified mentors who graduated from premier IITs (including IIT Delhi). Your mentor audits your study schedule, helps prioritize backlogs, designs custom preparation milestones, and guides your exam strategy.
+                Connect directly with verified mentors who graduated from premier IITs. Your mentor audits your study schedule, helps prioritize backlogs, designs custom preparation milestones, and guides your exam strategy.
               </p>
             </div>
 
@@ -296,7 +296,7 @@ export default function JeePreparationPage() {
                   </span>
                 </div>
                 <h3 className="text-lg font-bold text-[#173F7A]">
-                  Class 11 Foundation &amp; Rigor
+                  JEE Class 11 Batch
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-600">
                   Build unbreakable fundamentals in Mechanics, Chemical Bonding, and Algebra with early exam-pattern habit formation.

@@ -13,14 +13,13 @@ import {
   Calendar,
   Clock,
   BookOpen,
-  Award,
-  AlertCircle,
-  HelpCircle,
-  FileText,
   Lock,
   Layers,
   CheckCircle2,
-  ChevronDown,
+  AlertCircle,
+  CreditCard,
+  KeyRound,
+  LayoutDashboard,
 } from "lucide-react";
 import { BatchDetail } from "@/lib/batchData";
 import CheckoutCouponModal from "@/components/CheckoutCouponModal";
@@ -62,7 +61,7 @@ export default function BatchDetailClient({ batch }: BatchDetailClientProps) {
   } | null>(null);
 
   const [activeTab, setActiveTab] = useState<
-    "overview" | "mentorship" | "mockTests" | "mindMaps" | "guarantee" | "faq"
+    "overview" | "included" | "schedule" | "guarantee" | "howItWorks" | "about"
   >("overview");
 
   // Fetch live pricing from Supabase
@@ -229,7 +228,7 @@ export default function BatchDetailClient({ batch }: BatchDetailClientProps) {
             console.error("Payment verification network error:", vErr);
             setToastNotice({
               type: "error",
-              message: "Network error verifying payment. Please contact support@edgeiit.in",
+              message: "Network error verifying payment. Please contact contact@edgeiit.in",
             });
           }
         },
@@ -300,54 +299,54 @@ export default function BatchDetailClient({ batch }: BatchDetailClientProps) {
         </div>
       </div>
 
-      {/* Physics Wallah Style Top Banner */}
-      <div className="rounded-3xl bg-gradient-to-r from-[#070D18] via-[#0E1F38] to-[#173F7A] p-6 sm:p-10 text-white mb-8 shadow-xl relative overflow-hidden">
+      {/* High-Contrast Top Banner (Fixed dark navy background with crisp white typography) */}
+      <div className="rounded-3xl bg-[#0B1528] border border-blue-900/40 p-6 sm:p-10 text-white mb-8 shadow-2xl relative overflow-hidden">
         <div className="max-w-3xl relative z-10">
           <div className="flex flex-wrap items-center gap-2.5 mb-4">
-            <span className="px-3.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-white/10 text-emerald-300 border border-emerald-400/30">
+            <span className="px-3.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-blue-900/60 text-sky-200 border border-blue-400/40">
               {batch.badge}
             </span>
-            <span className="px-3.5 py-1 rounded-full text-[11px] font-bold bg-white/10 text-sky-200 border border-sky-400/30 flex items-center gap-1.5">
+            <span className="px-3.5 py-1 rounded-full text-[11px] font-bold bg-emerald-950/70 text-emerald-300 border border-emerald-400/40 flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-amber-300" />
               <span>{batch.optimizedFor}</span>
             </span>
-            <span className="px-3.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40">
+            <span className="px-3.5 py-1 rounded-full text-[11px] font-bold bg-amber-950/70 text-amber-200 border border-amber-400/40">
               {batch.duration}
             </span>
           </div>
 
-          <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold font-display leading-tight mb-3">
+          <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold font-display leading-tight mb-3 text-white tracking-tight drop-shadow-sm">
             {batch.name}
           </h1>
-          <p className="text-sm sm:text-base text-slate-300 leading-relaxed mb-5">
+          <p className="text-sm sm:text-base text-slate-200 leading-relaxed mb-5">
             {batch.tagline}
           </p>
 
-          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 text-xs sm:text-sm font-semibold text-slate-200">
+          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 text-xs sm:text-sm font-semibold text-slate-100">
             <span className="text-amber-400 font-bold">🎯 Also Covers:</span>
             <span>{batch.otherExams}</span>
           </div>
         </div>
 
-        {/* Decorative background glow */}
-        <div className="absolute -right-20 -bottom-20 w-80 h-80 bg-blue-500/20 rounded-full blur-3xl pointer-events-none" />
+        {/* Subtle decorative glow */}
+        <div className="absolute -right-20 -bottom-20 w-80 h-80 bg-blue-600/15 rounded-full blur-3xl pointer-events-none" />
       </div>
 
-      {/* Main 2-Column Physics Wallah Layout */}
+      {/* Main 2-Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
-        {/* LEFT COLUMN: Scrollable Batch Content (8 cols on lg) */}
-        <div className="lg:col-span-8 space-y-10">
+        {/* LEFT COLUMN: Strictly 6 Concise Sections */}
+        <div className="lg:col-span-8 space-y-8">
 
-          {/* Sub-Navigation Tabs */}
+          {/* Sleek Sub-Navigation Pills */}
           <div className="sticky top-20 z-20 bg-[#FFFDF9]/95 backdrop-blur-md p-1.5 rounded-2xl border border-[#315C96]/20 shadow-xs flex items-center gap-1 overflow-x-auto scrollbar-none">
             {[
               { id: "overview", label: "Overview", target: "section-overview" },
-              { id: "mentorship", label: "1:1 Mentorship", target: "section-mentorship" },
-              { id: "mockTests", label: "6 CBT Mock Tests", target: "section-mocktests" },
-              { id: "mindMaps", label: "Mind Maps", target: "section-mindmaps" },
-              { id: "guarantee", label: "Money-Back Guarantee", target: "section-guarantee" },
-              { id: "about", label: "About & Outcomes", target: "section-about" },
+              { id: "included", label: "What's Included", target: "section-included" },
+              { id: "schedule", label: "Weekly Schedule", target: "section-schedule" },
+              { id: "guarantee", label: "Money-Back Offer", target: "section-guarantee" },
+              { id: "howItWorks", label: "How It Works", target: "section-how-it-works" },
+              { id: "about", label: "About EdgeIIT", target: "section-about" },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -366,25 +365,25 @@ export default function BatchDetailClient({ batch }: BatchDetailClientProps) {
             ))}
           </div>
 
-          {/* SECTION 1: This Batch Includes (Physics Wallah format) */}
+          {/* SECTION 1: Batch Overview */}
           <div
             id="section-overview"
             className="bg-[#FFFDF9] rounded-3xl p-6 sm:p-8 border border-[#315C96]/20 shadow-card scroll-mt-36"
           >
-            <h2 className="text-xl sm:text-2xl font-extrabold font-display text-[#173F7A] mb-6 flex items-center gap-2.5">
+            <h2 className="text-xl sm:text-2xl font-extrabold font-display text-[#173F7A] mb-5 flex items-center gap-2.5">
               <Layers className="w-6 h-6 text-[#315C96]" />
-              <span>This Batch Includes</span>
+              <span>1. Batch Overview</span>
             </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
               <div className="p-4 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/15 flex items-start gap-3">
                 <Calendar className="w-5 h-5 text-[#173F7A] mt-0.5 flex-shrink-0" />
                 <div>
                   <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
-                    Course Duration
+                    Target Examination
                   </span>
                   <span className="text-xs sm:text-sm font-bold text-[#173F7A]">
-                    {batch.duration}
+                    {batch.optimizedFor}
                   </span>
                 </div>
               </div>
@@ -396,268 +395,113 @@ export default function BatchDetailClient({ batch }: BatchDetailClientProps) {
                     Access Validity
                   </span>
                   <span className="text-xs sm:text-sm font-bold text-[#173F7A]">
-                    {batch.validity}
+                    Valid till {batch.validity}
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* Checklist */}
-            <div className="space-y-3.5">
-              <div className="flex items-start gap-3">
-                <div className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <span className="text-xs font-bold">★</span>
+            <p className="text-xs sm:text-sm text-[#202124] leading-relaxed">
+              {batch.tagline} This program provides rigorous individual guidance designed specifically for {batch.audience.toLowerCase()}, ensuring active accountability, high-frequency revision, and zero syllabus backlog.
+            </p>
+          </div>
+
+          {/* SECTION 2: What's Included (Strictly 3 Core Benefits) */}
+          <div
+            id="section-included"
+            className="bg-[#FFFDF9] rounded-3xl p-6 sm:p-8 border border-[#315C96]/20 shadow-card scroll-mt-36"
+          >
+            <div className="mb-6">
+              <span className="text-xs font-bold uppercase tracking-widest text-[#173F7A] block mb-1">
+                COMPREHENSIVE ECOSYSTEM
+              </span>
+              <h2 className="text-xl sm:text-2xl font-extrabold font-display text-[#173F7A]">
+                2. What&apos;s Included
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                Three essential pillars designed to turn preparation consistency into guaranteed rank results:
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              {/* Benefit 1 */}
+              <div className="p-5 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/20 flex items-start gap-4">
+                <div className="w-8 h-8 rounded-xl bg-[#173F7A] text-white flex items-center justify-center font-extrabold text-sm flex-shrink-0">
+                  1
                 </div>
-                <div className="text-xs sm:text-sm text-[#202124]">
-                  <strong className="text-[#173F7A]">100+ Hours 1:1 IITian Mentorship every month:</strong> Personal guidance from top IIT Kharagpur graduates covering study routines, habit audits, and question-selection strategies.
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold text-[#173F7A] mb-1">
+                    100+ Hours with an IITian Every Month
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#202124] leading-relaxed">
+                    Direct 1-on-1 strategy sessions, personalized weekly study roadmaps, continuous backlog elimination plans, and question-selection coaching with verified IIT graduates.
+                  </p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3">
-                <div className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <span className="text-xs font-bold">★</span>
+              {/* Benefit 2 */}
+              <div className="p-5 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/20 flex items-start gap-4">
+                <div className="w-8 h-8 rounded-xl bg-[#173F7A] text-white flex items-center justify-center font-extrabold text-sm flex-shrink-0">
+                  2
                 </div>
-                <div className="text-xs sm:text-sm text-[#202124]">
-                  <strong className="text-[#173F7A]">6 Full CBT Mock Tests:</strong> Official EdgeIIT Online Testing Service interface replicating the exact NTA exam screen, marking scheme, question palette, and autosave.
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <div className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <span className="text-xs font-bold">★</span>
-                </div>
-                <div className="text-xs sm:text-sm text-[#202124]">
-                  <strong className="text-[#173F7A]">Chapter-Wise High-Yield Mind Maps:</strong> Instant formula retrieval and visual concept maps synchronized with Google Drive in the student portal.
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold text-[#173F7A] mb-1">
+                    6 Full CBT Mock Tests
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#202124] leading-relaxed">
+                    Authentic Computer-Based Testing engine replicating the exact NTA exam software, complete with the official marking scheme, question palette legend, timed sections, and automatic answer saving.
+                  </p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3">
-                <div className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <span className="text-xs font-bold">★</span>
+              {/* Benefit 3 */}
+              <div className="p-5 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/20 flex items-start gap-4">
+                <div className="w-8 h-8 rounded-xl bg-[#173F7A] text-white flex items-center justify-center font-extrabold text-sm flex-shrink-0">
+                  3
                 </div>
-                <div className="text-xs sm:text-sm text-[#202124]">
-                  <strong className="text-[#173F7A]">Official IITian Weekly Slot Planner:</strong> Downloadable PDF schedule for 6-8 daily study hours with active habit tracking.
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <div className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <span className="text-xs font-bold">★</span>
-                </div>
-                <div className="text-xs sm:text-sm text-[#202124]">
-                  <strong className="text-[#173F7A]">100% Unconditional Fee Refund Guarantee:</strong> {batch.guarantee.headline}.
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold text-[#173F7A] mb-1">
+                    Chapter-Wise High-Yield Mind Maps
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#202124] leading-relaxed">
+                    Concise visual concept maps and formula flowcharts covering Physics, Chemistry, and {batch.stream === "JEE" ? "Mathematics" : "Biology"}, integrated with Google Drive in your student portal for instant revision.
+                  </p>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* SECTION 2: 1:1 IITian Mentorship & Weekly Schedule */}
+          {/* SECTION 3: Weekly IITian Schedule Download Card */}
           <div
-            id="section-mentorship"
-            className="bg-[#FFFDF9] rounded-3xl p-6 sm:p-8 border border-[#315C96]/20 shadow-card scroll-mt-36"
+            id="section-schedule"
+            className="p-6 sm:p-8 rounded-3xl bg-emerald-50 border-2 border-emerald-300 shadow-card scroll-mt-36"
           >
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-widest text-[#173F7A] block mb-1">
-                  1-ON-1 GUIDANCE &amp; ACCOUNTABILITY
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+              <div className="space-y-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-widest text-emerald-800 block">
+                  OFFICIAL STUDY TEMPLATE
                 </span>
-                <h2 className="text-xl sm:text-2xl font-extrabold font-display text-[#173F7A]">
-                  100+ Hours With An IITian Every Month
+                <h2 className="text-xl sm:text-2xl font-extrabold font-display text-emerald-950 flex items-center gap-2">
+                  <Download className="w-6 h-6 text-emerald-700 flex-shrink-0" />
+                  <span>3. Weekly IITian Schedule</span>
                 </h2>
-              </div>
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-[#173F7A] border border-blue-200">
-                Top IIT Kharagpur Mentors
-              </span>
-            </div>
-
-            {/* Counsellor Profile Spotlight */}
-            <div className="p-4 sm:p-6 rounded-2xl bg-gradient-to-r from-[#070D18] to-[#12243F] text-white flex flex-col sm:flex-row items-center gap-6 mb-6">
-              <div className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-2xl overflow-hidden border-2 border-sky-400 flex-shrink-0 shadow-lg">
-                <Image
-                  src="/images/hero-counsellor-authentic.jpg"
-                  alt="IIT Kharagpur Student Counsellor"
-                  fill
-                  className="object-cover object-top"
-                />
-              </div>
-              <div>
-                <span className="text-[11px] font-bold text-sky-300 uppercase tracking-wider block mb-1">
-                  Academic Mentorship Lead
-                </span>
-                <h3 className="text-lg sm:text-xl font-bold font-display text-white mb-1">
-                  IIT Kharagpur Alumnus &amp; Official Mentor
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-3">
-                  Wearing authentic IIT Kharagpur polo emblem. You receive direct 1:1 strategy calls, question-selection analysis, and custom study timelines rather than generic recorded lectures.
-                </p>
-                <div className="flex items-center gap-2 text-xs text-amber-300 font-semibold">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  <span>Personalized 1:1 Weekly Feedback Sessions</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Mentorship Features */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-              {batch.mentorship.features.map((feat, idx) => (
-                <div
-                  key={idx}
-                  className="p-4 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/15 flex items-start gap-3"
-                >
-                  <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Check className="w-3.5 h-3.5 stroke-[3]" />
-                  </div>
-                  <span className="text-xs sm:text-sm text-[#202124] font-medium leading-snug">
-                    {feat}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            {/* Download Weekly Schedule Banner */}
-            <div className="p-5 sm:p-6 rounded-2xl bg-emerald-50 border border-emerald-300 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div>
-                <h4 className="text-sm sm:text-base font-extrabold text-emerald-950 flex items-center gap-2">
-                  <Download className="w-5 h-5 text-emerald-700" />
-                  <span>Download Official IITian Weekly Schedule (PDF)</span>
-                </h4>
-                <p className="text-xs text-emerald-800 mt-1">
-                  Authentic weekly slot planner used by our mentors to structure self-study, mocks, and revision.
+                <p className="text-xs sm:text-sm text-emerald-900 leading-relaxed max-w-xl">
+                  Download the official weekly slot planner and 6–8 hour daily study timetable used by IITian mentors to structure self-study, active mock practice, and habit tracking.
                 </p>
               </div>
+
               <a
-                href={batch.weeklyPlannerPdf}
+                href="/downloads/EdgeIIT-IITian-Mentorship-Weekly-Planner.pdf"
                 download="EdgeIIT-IITian-Mentorship-Weekly-Planner.pdf"
-                className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm transition-all shadow-sm flex items-center gap-2 flex-shrink-0"
+                className="px-6 py-3.5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm transition-all shadow-md flex items-center gap-2 flex-shrink-0 self-stretch sm:self-auto justify-center"
               >
                 <Download className="w-4 h-4" />
-                <span>Download PDF</span>
+                <span>Download Schedule (PDF)</span>
               </a>
             </div>
           </div>
 
-          {/* SECTION 3: 6 Full CBT Mock Tests & Syllabus Breakdown */}
-          <div
-            id="section-mocktests"
-            className="bg-[#FFFDF9] rounded-3xl p-6 sm:p-8 border border-[#315C96]/20 shadow-card scroll-mt-36"
-          >
-            <div className="mb-6">
-              <span className="text-xs font-bold uppercase tracking-widest text-[#173F7A] block mb-1">
-                EXACT NTA EXAM ENGINE
-              </span>
-              <h2 className="text-xl sm:text-2xl font-extrabold font-display text-[#173F7A] mb-2">
-                6 Full CBT Mock Tests &amp; Syllabus Breakdown
-              </h2>
-              <p className="text-xs sm:text-sm text-[#202124]/80 leading-relaxed">
-                Replicates the exact National Testing Agency CBT exam software. Experience the official question palette, timer, section switching, and instant response autosave.
-              </p>
-            </div>
-
-            {/* Exam Preview Showcase */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-              <div className="relative aspect-video rounded-2xl overflow-hidden border border-slate-300 shadow-sm">
-                <Image
-                  src="/images/cbt-exam-interface-preview.png"
-                  alt="EdgeIIT CBT Exam Interface Preview"
-                  fill
-                  className="object-cover"
-                />
-                <div className="absolute bottom-2 left-2 px-2.5 py-1 rounded bg-black/75 text-[10px] font-bold text-white">
-                  Live CBT Question Interface
-                </div>
-              </div>
-              <div className="relative aspect-video rounded-2xl overflow-hidden border border-slate-300 shadow-sm">
-                <Image
-                  src="/images/cbt-exam-instructions-modal.jpg"
-                  alt="EdgeIIT CBT Exam Instructions Modal Preview"
-                  fill
-                  className="object-cover"
-                />
-                <div className="absolute bottom-2 left-2 px-2.5 py-1 rounded bg-black/75 text-[10px] font-bold text-white">
-                  Official NTA Instructions Modal
-                </div>
-              </div>
-            </div>
-
-            {/* 6 Mock Tests Cards */}
-            <div className="space-y-4">
-              {batch.mockTests.map((t) => (
-                <div
-                  key={t.testNumber}
-                  className="p-5 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/20 transition-all hover:border-[#173F7A]"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-7 h-7 rounded-lg bg-[#173F7A] text-white text-xs font-extrabold flex items-center justify-center">
-                        #{t.testNumber}
-                      </span>
-                      <h4 className="text-sm sm:text-base font-bold text-[#173F7A]">
-                        {t.title}
-                      </h4>
-                    </div>
-                    <span className="text-[11px] font-extrabold px-3 py-1 rounded-full bg-blue-100 text-[#173F7A] border border-blue-200 w-fit">
-                      {t.pattern}
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-[#202124] font-medium leading-relaxed mb-2">
-                    <span className="font-bold text-[#173F7A]">Syllabus Covered: </span>
-                    {t.syllabus}
-                  </p>
-
-                  <p className="text-xs text-slate-600 italic">
-                    Diagnostic Objective: {t.description}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* SECTION 4: Chapter-Wise Mind Maps */}
-          <div
-            id="section-mindmaps"
-            className="bg-[#FFFDF9] rounded-3xl p-6 sm:p-8 border border-[#315C96]/20 shadow-card scroll-mt-36"
-          >
-            <div className="mb-6">
-              <span className="text-xs font-bold uppercase tracking-widest text-[#173F7A] block mb-1">
-                HIGH-YIELD REVISION
-              </span>
-              <h2 className="text-xl sm:text-2xl font-extrabold font-display text-[#173F7A] mb-2">
-                Chapter-Wise High-Yield Mind Maps
-              </h2>
-              <p className="text-xs sm:text-sm text-[#202124]/80 leading-relaxed">
-                Compress 50-page chapters into 1-page visual flowcharts. Instant Google Drive integration with subject filters (Physics, Chemistry, Mathematics, Botany, Zoology) inside your student portal.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-              {batch.mindMaps.subjects.map((sub, idx) => (
-                <div
-                  key={idx}
-                  className="p-4 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/20 text-center"
-                >
-                  <BookOpen className="w-6 h-6 text-[#173F7A] mx-auto mb-2" />
-                  <span className="text-xs sm:text-sm font-bold text-[#173F7A] block">
-                    {sub}
-                  </span>
-                  <span className="text-[11px] text-slate-500 font-medium">
-                    All Chapters Included
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <div className="space-y-2.5">
-              {batch.mindMaps.highlights.map((h, idx) => (
-                <div key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-[#202124]">
-                  <Check className="w-4 h-4 text-emerald-700 mt-0.5 flex-shrink-0" />
-                  <span>{h}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* SECTION 5: 100% Unconditional Money-Back Guarantee */}
+          {/* SECTION 4: 100% Money-Back Offer */}
           <div
             id="section-guarantee"
             className="bg-gradient-to-br from-amber-50 to-orange-50 rounded-3xl p-6 sm:p-8 border-2 border-amber-300 shadow-card scroll-mt-36"
@@ -671,18 +515,18 @@ export default function BatchDetailClient({ batch }: BatchDetailClientProps) {
                   {batch.guarantee.badge}
                 </span>
                 <h2 className="text-lg sm:text-2xl font-extrabold font-display text-amber-950">
-                  {batch.guarantee.headline}
+                  4. Money-Back Offer: {batch.guarantee.headline}
                 </h2>
               </div>
             </div>
 
-            <p className="text-xs sm:text-sm text-amber-900 leading-relaxed font-medium mb-6">
+            <p className="text-xs sm:text-sm text-amber-900 leading-relaxed font-medium mb-5">
               {batch.guarantee.condition}
             </p>
 
             <div className="p-4 rounded-2xl bg-white/80 border border-amber-200">
               <span className="text-xs font-bold text-amber-950 uppercase tracking-wider block mb-2">
-                Simple &amp; Transparent Claim Criteria:
+                Transparent Claim Criteria:
               </span>
               <ul className="space-y-2 text-xs text-amber-950">
                 {batch.guarantee.terms.map((t, idx) => (
@@ -695,36 +539,94 @@ export default function BatchDetailClient({ batch }: BatchDetailClientProps) {
             </div>
           </div>
 
-          {/* SECTION 6: About the Program & Learning Outcomes */}
+          {/* SECTION 5: How It Works (Simple 3-Step Enrollment) */}
+          <div
+            id="section-how-it-works"
+            className="bg-[#FFFDF9] rounded-3xl p-6 sm:p-8 border border-[#315C96]/20 shadow-card scroll-mt-36"
+          >
+            <div className="mb-6">
+              <span className="text-xs font-bold uppercase tracking-widest text-[#173F7A] block mb-1">
+                INSTANT ACTIVATION
+              </span>
+              <h2 className="text-xl sm:text-2xl font-extrabold font-display text-[#173F7A]">
+                5. How It Works
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                Get started in three seamless steps:
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Step 1 */}
+              <div className="p-5 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/20 flex flex-col justify-between">
+                <div>
+                  <div className="w-9 h-9 rounded-xl bg-[#173F7A] text-white flex items-center justify-center font-bold mb-3 shadow-xs">
+                    <CreditCard className="w-4 h-4" />
+                  </div>
+                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+                    Step 1
+                  </span>
+                  <h3 className="text-sm font-bold text-[#173F7A] mb-1.5">
+                    Complete Payment
+                  </h3>
+                  <p className="text-xs text-[#202124]/80 leading-relaxed">
+                    Secure 256-bit SSL encrypted checkout via Razorpay using UPI, Credit/Debit cards, or NetBanking.
+                  </p>
+                </div>
+              </div>
+
+              {/* Step 2 */}
+              <div className="p-5 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/20 flex flex-col justify-between">
+                <div>
+                  <div className="w-9 h-9 rounded-xl bg-[#173F7A] text-white flex items-center justify-center font-bold mb-3 shadow-xs">
+                    <KeyRound className="w-4 h-4" />
+                  </div>
+                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+                    Step 2
+                  </span>
+                  <h3 className="text-sm font-bold text-[#173F7A] mb-1.5">
+                    Receive Student ID &amp; Password
+                  </h3>
+                  <p className="text-xs text-[#202124]/80 leading-relaxed">
+                    Your unique Student ID and secure login password are generated immediately on screen and sent via SMS/Email.
+                  </p>
+                </div>
+              </div>
+
+              {/* Step 3 */}
+              <div className="p-5 rounded-2xl bg-[#F1E4D2]/40 border border-[#315C96]/20 flex flex-col justify-between">
+                <div>
+                  <div className="w-9 h-9 rounded-xl bg-[#173F7A] text-white flex items-center justify-center font-bold mb-3 shadow-xs">
+                    <LayoutDashboard className="w-4 h-4" />
+                  </div>
+                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+                    Step 3
+                  </span>
+                  <h3 className="text-sm font-bold text-[#173F7A] mb-1.5">
+                    Access Student Portal
+                  </h3>
+                  <p className="text-xs text-[#202124]/80 leading-relaxed">
+                    Log in at <strong className="text-[#173F7A]">edgeiit.in/student</strong> to launch CBT mock tests, access mind maps, and schedule 1:1 calls.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* SECTION 6: About EdgeIIT */}
           <div
             id="section-about"
             className="bg-[#FFFDF9] rounded-3xl p-6 sm:p-8 border border-[#315C96]/20 shadow-card scroll-mt-36"
           >
-            <h2 className="text-xl sm:text-2xl font-extrabold font-display text-[#173F7A] mb-4">
-              About the {batch.shortName}
+            <h2 className="text-xl sm:text-2xl font-extrabold font-display text-[#173F7A] mb-3">
+              6. About EdgeIIT
             </h2>
-            <div className="space-y-3.5 text-xs sm:text-sm text-[#202124] leading-relaxed mb-8">
-              {batch.aboutProgram.map((p, idx) => (
-                <p key={idx}>{p}</p>
-              ))}
-            </div>
-
-            <h3 className="text-base sm:text-lg font-bold font-display text-[#173F7A] mb-3">
-              Expected Learning Outcomes:
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {batch.learningOutcomes.map((o, idx) => (
-                <div
-                  key={idx}
-                  className="p-3.5 rounded-xl bg-[#F1E4D2]/40 border border-[#315C96]/15 flex items-start gap-2.5"
-                >
-                  <Award className="w-4 h-4 text-[#173F7A] mt-0.5 flex-shrink-0" />
-                  <span className="text-xs text-[#202124] font-medium leading-snug">
-                    {o}
-                  </span>
-                </div>
-              ))}
-            </div>
+            <p className="text-xs sm:text-sm text-[#202124] leading-relaxed mb-4">
+              EdgeIIT is an online education platform founded by IIT graduates to bring authentic IITian mentorship, exact NTA-pattern CBT mock testing, and high-yield visual mind maps to JEE and NEET aspirants across India. We focus on structured guidance, consistent study discipline, and real test-taking mastery.
+            </p>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Every course is backed by live database verification, authentic CBT testing infrastructure, and our transparent money-back guarantee.
+            </p>
           </div>
 
         </div>
@@ -821,10 +723,10 @@ export default function BatchDetailClient({ batch }: BatchDetailClientProps) {
               Speak directly with an IITian student counsellor before enrolling.
             </p>
             <a
-              href="mailto:support@edgeiit.in"
+              href="mailto:contact@edgeiit.in"
               className="text-xs font-bold text-[#173F7A] hover:underline"
             >
-              support@edgeiit.in
+              contact@edgeiit.in
             </a>
           </div>
 

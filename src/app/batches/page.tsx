@@ -9,9 +9,9 @@ export const metadata: Metadata = {
   description:
     "Explore EdgeIIT structured batch programs for Class 11, Class 12, and Droppers. 100+ hours 1:1 IITian mentorship, 6 CBT mock tests, and a 100% money-back guarantee.",
   openGraph: {
-    title: "EdgeIIT Batches — JEE & NEET Foundation, Intensive & Dropper Programs",
+    title: "EdgeIIT Batches — JEE & NEET Programs",
     description:
-      "100+ hours with IIT Kharagpur mentors every month, exact NTA CBT mock tests, and chapter-wise mind maps.",
+      "100+ hours with IITian mentors every month, exact NTA CBT mock tests, and chapter-wise mind maps.",
     url: "https://edgeiit.in/batches",
   },
 };
@@ -27,3 +27,4 @@ export default function BatchesPage() {
     </div>
   );
 }
+

@@ -10,7 +10,7 @@ export default function FaqSection() {
   const faqs = [
     {
       q: "What is EdgeIIT?",
-      a: "EdgeIIT (also referred to as Edge IIT) is a premier JEE and NEET preparation platform offering exam-focused mock tests, chapter-wise mind maps, and 1-on-1 IITian mentorship from experienced IIT Delhi alumni. The platform is designed to help students eliminate backlogs, master exam strategy, and build sustained study discipline.",
+      a: "EdgeIIT (also referred to as Edge IIT) is a premier JEE and NEET preparation platform offering exam-focused mock tests, chapter-wise mind maps, and 1-on-1 IITian mentorship from experienced IIT alumni. The platform is designed to help students eliminate backlogs, master exam strategy, and build sustained study discipline.",
     },
     {
       q: "Is EdgeIIT affiliated with \"IITians Edge\" or individual Superprof tutors?",
@@ -22,11 +22,11 @@ export default function FaqSection() {
     },
     {
       q: "Does EdgeIIT provide JEE preparation?",
-      a: "Yes. EdgeIIT provides dedicated JEE Main and JEE Advanced preparation across three distinct batches: Class 11 Foundation & Rigor Batch, Class 12 Boards & JEE Synergy Batch, and Dropper Focused Revision Batch. All batches include authentic exam-pattern tests, chapter mind maps, and 1-on-1 IITian mentorship.",
+      a: "Yes. EdgeIIT provides dedicated JEE Main and JEE Advanced preparation across three distinct batches: JEE Class 11 Batch, Class 12 Boards & JEE Synergy Batch, and Dropper Focused Revision Batch. All batches include authentic exam-pattern tests, chapter mind maps, and 1-on-1 IITian mentorship.",
     },
     {
       q: "Does EdgeIIT provide NEET preparation?",
-      a: "Yes. EdgeIIT provides comprehensive NEET UG preparation across Class 11 Concept Retention Batch, Class 12 Comprehensive Coverage Batch, and Dropper Targeted Mastery Batch, tailored to NCERT-strict test series and mentorship.",
+      a: "Yes. EdgeIIT provides comprehensive NEET UG preparation across NEET Class 11 Batch, Class 12 Comprehensive Coverage Batch, and Dropper Targeted Mastery Batch, tailored to NCERT-strict test series and mentorship.",
     },
     {
       q: "What is included in an EdgeIIT batch?",
@@ -34,7 +34,7 @@ export default function FaqSection() {
     },
     {
       q: "Does EdgeIIT provide IITian mentorship?",
-      a: "Yes. Mentorship at EdgeIIT is conducted directly by IIT Delhi alumni who have conquered JEE Advanced themselves. Mentors provide 1-on-1 guidance on backlog prioritization, daily timetables, subject strategy, and exam-day composure.",
+      a: "Yes. Mentorship at EdgeIIT is conducted directly by verified IIT alumni who have conquered JEE Advanced themselves. Mentors provide 1-on-1 guidance on backlog prioritization, daily timetables, subject strategy, and exam-day composure.",
     },
     {
       q: "How many hours of IITian mentorship are offered?",
