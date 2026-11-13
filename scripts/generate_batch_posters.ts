@@ -63,9 +63,9 @@ const BATCHES: BatchConfig[] = [
   {
     id: 'poster-neet-11',
     stream: 'NEET',
-    badge: 'CLASS 11 • TARGET MAY 2027',
+    badge: 'CLASS 11 • TARGET MAY 2028',
     title: 'NEET Class 11 Batch',
-    subtitle: 'Target: NEET May 2027 (Validity: May 2027)',
+    subtitle: 'Optimized for NEET May 2028',
     otherExams: 'NEET + NISER + Other Relevant Entrance Exams',
     duration: 'Class 11 Academic Year',
     validity: 'Valid till May 2027',

@@ -15,7 +15,7 @@ const expectedBatches = [
   { id: 'jee-11', stream: 'JEE', year: '2028', courseKey: 'JEE_11', threshold: '>97%ile', validity: 'April 2027' },
   { id: 'jee-12', stream: 'JEE', year: '2027', courseKey: 'JEE_12', threshold: '>97%ile', validity: 'April 2027' },
   { id: 'jee-dropper', stream: 'JEE', year: '2027', courseKey: 'JEE_DROPPER', threshold: '>97%ile', validity: 'April 2027' },
-  { id: 'neet-11', stream: 'NEET', year: '2027', courseKey: 'NEET_11', threshold: '50,000', validity: 'May 2027' },
+  { id: 'neet-11', stream: 'NEET', year: '2028', courseKey: 'NEET_11', threshold: '50,000', validity: 'May 2027' },
   { id: 'neet-12', stream: 'NEET', year: '2027', courseKey: 'NEET_12', threshold: '50,000', validity: 'May 2027' },
   { id: 'neet-dropper', stream: 'NEET', year: '2027', courseKey: 'NEET_DROPPER', threshold: '50,000', validity: 'May 2027' },
 ];
