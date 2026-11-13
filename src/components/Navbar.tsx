@@ -7,12 +7,20 @@ import ScoreGradeLogo from "./ScoreGradeLogo";
 import { CONTACT_PHONE, CONTACT_PHONE_TEL, CONTACT_EMAIL } from "@/data/config";
 
 interface NavbarProps {
-  onOpenLogin: () => void;
+  onOpenLogin?: () => void;
 }
 
 export default function Navbar({ onOpenLogin }: NavbarProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const handleLoginClick = () => {
+    if (onOpenLogin) {
+      onOpenLogin();
+    } else if (typeof window !== "undefined") {
+      window.location.href = "/student";
+    }
+  };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -23,6 +31,7 @@ export default function Navbar({ onOpenLogin }: NavbarProps) {
   }, []);
 
   const navLinks = [
+    { name: "Batches", href: "/batches" },
     { name: "Programs", href: "/#programs" },
     { name: "Mentorship", href: "/#mentorship" },
     { name: "How It Works", href: "/#how-it-works" },
@@ -75,7 +84,7 @@ export default function Navbar({ onOpenLogin }: NavbarProps) {
             </a>
 
             <button
-              onClick={onOpenLogin}
+              onClick={handleLoginClick}
               className="px-4 py-2 text-xs sm:text-sm font-semibold text-[#173F7A] hover:bg-[#F1E4D2]/60 rounded-xl transition-colors flex items-center gap-1.5 min-h-[40px] border border-[#315C96]/30 bg-[#FFFDF9]"
             >
               <LogIn className="w-4 h-4 text-[#315C96]" />
@@ -86,7 +95,7 @@ export default function Navbar({ onOpenLogin }: NavbarProps) {
           {/* Mobile Menu & Quick Login Buttons */}
           <div className="flex sm:hidden items-center gap-2">
             <button
-              onClick={onOpenLogin}
+              onClick={handleLoginClick}
               className="px-2.5 py-1.5 text-xs font-semibold text-[#173F7A] border border-[#315C96]/30 bg-[#FFFDF9] rounded-lg min-h-[38px] flex items-center gap-1"
             >
               <LogIn className="w-3.5 h-3.5 text-[#315C96]" />
@@ -137,7 +146,7 @@ export default function Navbar({ onOpenLogin }: NavbarProps) {
               <button
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  onOpenLogin();
+                  handleLoginClick();
                 }}
                 className="w-full py-2.5 px-4 rounded-xl border border-[#315C96]/30 bg-[#FFFDF9] text-[#173F7A] font-semibold text-sm flex items-center justify-center gap-2"
               >

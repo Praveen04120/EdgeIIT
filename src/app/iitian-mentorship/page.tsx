@@ -162,26 +162,34 @@ export default function IitianMentorshipPage() {
           </h1>
 
           <p className="text-base sm:text-lg text-[#202124] max-w-3xl mx-auto leading-relaxed">
-            Every competitive exam aspirant faces self-doubt, syllabus backlogs, and test anxiety. EdgeIIT pairs you directly with mentors from IIT Delhi who conquered the exact same exam and can guide you through every obstacle.
+            Every competitive exam aspirant faces self-doubt, syllabus backlogs, and test anxiety. EdgeIIT pairs you 1:1 with verified IITian mentors (including top IIT Kharagpur graduates) for 100+ hours every month, providing personalized daily schedules, mock error analysis, and continuous habit accountability.
           </p>
 
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href="/batches"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-sm shadow-md transition-all"
+            >
+              <span>Explore Mentorship Batches</span>
+              <ArrowRight className="w-4 h-4 text-[#E5CBA9]" />
+            </Link>
+            <a
+              href="/downloads/EdgeIIT-IITian-Mentorship-Weekly-Planner.pdf"
+              download="EdgeIIT-IITian-Mentorship-Weekly-Planner.pdf"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#FFFDF9] hover:bg-[#F1E4D2] text-[#173F7A] font-bold text-sm border border-[#315C96]/40 transition-all shadow-xs"
+            >
+              <Calendar className="w-4 h-4 text-[#315C96]" />
+              <span>Download Weekly Planner (PDF)</span>
+            </a>
             <a
               href={BOOKING_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-sm shadow-md transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#F1E4D2] hover:bg-[#E5CBA9] text-[#173F7A] font-bold text-sm border border-[#315C96]/30 transition-all"
             >
-              <Calendar className="w-4 h-4 text-[#E5CBA9]" />
-              <span>Book 1-on-1 Counselling (Free)</span>
+              <Calendar className="w-4 h-4 text-[#315C96]" />
+              <span>Book Free Strategy Call</span>
             </a>
-            <Link
-              href="/#programs"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#FFFDF9] hover:bg-[#F1E4D2] text-[#173F7A] font-bold text-sm border border-[#315C96]/40 transition-all"
-            >
-              <span>Explore Programs (₹999)</span>
-              <ArrowRight className="w-4 h-4 text-[#315C96]" />
-            </Link>
           </div>
         </div>
       </section>

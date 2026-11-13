@@ -127,10 +127,10 @@ export default function JeeTestSeriesPage() {
               <span>Back to Home</span>
             </Link>
             <Link
-              href="/#programs"
+              href="/batches"
               className="px-4 py-2 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white text-xs font-bold transition-all shadow-sm"
             >
-              Enroll Now (₹999)
+              Explore JEE Batches
             </Link>
           </div>
         </div>
@@ -142,7 +142,7 @@ export default function JeeTestSeriesPage() {
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFFDF9] border border-[#315C96]/30 shadow-xs">
             <span className="w-2 h-2 rounded-full bg-[#173F7A] animate-pulse" />
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#173F7A]">
-              NTA-PATTERN CBT TEST SERIES
+              NTA-PATTERN CBT TEST SERIES • 6 FULL MOCK TESTS
             </span>
           </div>
 
@@ -152,15 +152,15 @@ export default function JeeTestSeriesPage() {
           </h1>
 
           <p className="text-base sm:text-lg text-[#202124] max-w-3xl mx-auto leading-relaxed">
-            Eliminate exam-day anxiety with full-syllabus JEE Main mock tests designed to reproduce the exact conditions of the official exam. Master time-allocation, question selection, and negative-marking control.
+            Eliminate exam-day anxiety with 6 full-syllabus JEE Main mock tests designed to reproduce the exact conditions of the official exam. Includes 100+ hours 1:1 IITian mentorship, chapter-wise mind maps, and a 100% money-back guarantee (Score &gt;97%ile or 100% refund).
           </p>
 
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
             <Link
-              href="/#programs"
+              href="/batches"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-sm shadow-md transition-all"
             >
-              <span>Get Full Test Series Access</span>
+              <span>Explore JEE Batches</span>
               <ArrowRight className="w-4 h-4 text-[#E5CBA9]" />
             </Link>
             <a

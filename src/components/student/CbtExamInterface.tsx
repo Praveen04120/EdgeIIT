@@ -332,20 +332,29 @@ export default function CbtExamInterface({
       }
     };
 
-    // B. Block Back Navigation & Show Warning (No False Violation Strike)
+    // B. Block Back Navigation & Show Warning (Prompt to Stay vs End Examination)
     const handlePopState = (e: PopStateEvent) => {
       e.preventDefault();
       window.history.pushState(null, "", window.location.href);
       setShowBackWarning(true);
     };
 
+    // C. Protect Against Accidental Page Reload / Tab Close
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "You have an active examination in progress. Leaving now will risk losing unsaved answers.";
+      return e.returnValue;
+    };
+
     window.history.pushState(null, "", window.location.href);
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener("popstate", handlePopState);
+    window.addEventListener("beforeunload", handleBeforeUnload);
 
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("popstate", handlePopState);
+      window.removeEventListener("beforeunload", handleBeforeUnload);
     };
   }, [recordViolation, isTerminated, isSubmitting]);
 
@@ -616,28 +625,11 @@ export default function CbtExamInterface({
           </div>
         </div>
 
-        {/* Top Right: Home Button, Language Selector, Help & Fullscreen Controls */}
+        {/* Top Right: English Medium Badge, Help & Fullscreen Controls (Home button removed during active exam) */}
         <div className="flex items-center gap-2 sm:gap-3">
-          <Link
-            href="/student"
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-[#2E7D32] hover:bg-[#1B5E20] text-white text-xs font-bold transition-colors shadow-xs"
-            title="Return to Student Home"
-          >
-            <User className="w-3.5 h-3.5" />
-            <span>Home</span>
-          </Link>
-
-          <div className="relative inline-flex items-center">
-            <select
-              value={selectedLanguage}
-              onChange={(e) => setSelectedLanguage(e.target.value)}
-              className="appearance-none border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium text-xs rounded pl-6 pr-6 py-1 focus:outline-none cursor-pointer"
-            >
-              <option value="English">English</option>
-              <option value="Hindi">Hindi</option>
-            </select>
-            <Globe className="w-3.5 h-3.5 text-slate-500 absolute left-1.5 pointer-events-none" />
-            <span className="text-[9px] text-slate-500 absolute right-1.5 pointer-events-none">▼</span>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-300 bg-slate-50 text-slate-700 font-semibold text-xs shadow-2xs">
+            <Globe className="w-3.5 h-3.5 text-slate-500" />
+            <span>English</span>
           </div>
 
           {/* Instructions Modal Trigger Button (NTA-style purple round badge) */}
@@ -719,19 +711,14 @@ export default function CbtExamInterface({
             </div>
           </div>
 
-          {/* Right: Secondary Language Selection Box */}
+          {/* Right: Secondary Language Medium Box (English Only) */}
           <div className="hidden md:flex flex-col items-end gap-1">
-            <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
               Language / माध्यम
             </label>
-            <select
-              value={selectedLanguage}
-              onChange={(e) => setSelectedLanguage(e.target.value)}
-              className="border border-slate-300 rounded px-3 py-1 text-xs font-semibold bg-white text-slate-700 focus:outline-none cursor-pointer"
-            >
-              <option value="English">English</option>
-              <option value="Hindi">Hindi</option>
-            </select>
+            <div className="border border-slate-300 rounded px-3 py-1 text-xs font-bold bg-white text-slate-700 shadow-2xs">
+              English
+            </div>
           </div>
         </div>
       </section>
@@ -1348,31 +1335,44 @@ export default function CbtExamInterface({
         </div>
       )}
 
-      {/* 5.5. BROWSER BACK BUTTON WARNING MODAL (NO VIOLATION STRIKE) */}
+      {/* 5.5. BROWSER BACK BUTTON CONFIRMATION MODAL */}
       {showBackWarning && !isTerminated && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
-          <div className="max-w-md w-full bg-white rounded-3xl p-6 border-2 border-amber-500 shadow-2xl space-y-4 text-center">
-            <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
-              <ShieldAlert className="w-6 h-6 animate-pulse" />
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+          <div className="max-w-md w-full bg-white rounded-3xl p-6 sm:p-8 border-2 border-amber-500 shadow-2xl space-y-4 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
+              <ShieldAlert className="w-7 h-7 animate-pulse" />
             </div>
             <div>
-              <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px] uppercase tracking-wider">
-                Exam Navigation Guard
+              <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-bold text-[10px] uppercase tracking-wider">
+                Exam Navigation Warning
               </span>
-              <h3 className="text-base font-bold text-slate-800 mt-2">
-                Leaving Exam Not Permitted
+              <h3 className="text-xl font-extrabold text-slate-800 mt-2">
+                End Examination?
               </h3>
-              <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-                Leaving the examination is not permitted. Please use the examination navigation controls.
+              <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+                You are attempting to navigate away from the examination. If you leave now, your current answers will be submitted and your examination attempt will conclude.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowBackWarning(false)}
-              className="w-full py-2.5 px-4 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-xs shadow-md transition-colors active:scale-95"
-            >
-              Return to Examination
-            </button>
+            <div className="flex flex-col sm:flex-row items-center gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowBackWarning(false)}
+                className="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition-colors"
+              >
+                Stay in Examination
+              </button>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={async () => {
+                  setShowBackWarning(false);
+                  await handleFinalSubmit();
+                }}
+                className="w-full py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md transition-colors disabled:opacity-50"
+              >
+                {isSubmitting ? "Submitting..." : "End Examination"}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -162,17 +162,25 @@ export default function NeetPreparationPage() {
           </h1>
 
           <p className="text-base sm:text-lg text-[#202124] max-w-3xl mx-auto leading-relaxed">
-            EdgeIIT helps medical aspirants build rapid recall across Biology, conquer high-yield Chemistry mechanisms, and eliminate calculation errors in Physics through full-length CBT mock tests and chapter-wise visual mind maps.
+            EdgeIIT helps medical aspirants build rapid recall across Biology, conquer high-yield Chemistry mechanisms, and eliminate calculation errors in Physics through 100+ hours 1:1 IITian mentorship every month, 6 full-length CBT mock tests, chapter-wise visual mind maps, and a 100% refund guarantee (AIR &lt;50,000 or 100% refund).
           </p>
 
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
             <Link
-              href="/#programs"
+              href="/batches"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-sm shadow-md transition-all"
             >
-              <span>Explore NEET Batches (₹999)</span>
+              <span>Explore NEET Batches</span>
               <ArrowRight className="w-4 h-4 text-[#E5CBA9]" />
             </Link>
+            <a
+              href="/downloads/EdgeIIT-IITian-Mentorship-Weekly-Planner.pdf"
+              download="EdgeIIT-IITian-Mentorship-Weekly-Planner.pdf"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#FFFDF9] hover:bg-[#F1E4D2] text-[#173F7A] font-bold text-sm border border-[#315C96]/40 transition-all shadow-xs"
+            >
+              <Calendar className="w-4 h-4 text-[#315C96]" />
+              <span>Download Weekly Schedule</span>
+            </a>
             <a
               href={BOOKING_URL}
               target="_blank"

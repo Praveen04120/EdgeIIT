@@ -126,10 +126,10 @@ export default function NeetTestSeriesPage() {
               <span>Back to Home</span>
             </Link>
             <Link
-              href="/#programs"
+              href="/batches"
               className="px-4 py-2 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white text-xs font-bold transition-all shadow-sm"
             >
-              Enroll Now (₹999)
+              Explore NEET Batches
             </Link>
           </div>
         </div>
@@ -141,7 +141,7 @@ export default function NeetTestSeriesPage() {
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFFDF9] border border-[#315C96]/30 shadow-xs">
             <span className="w-2 h-2 rounded-full bg-[#173F7A] animate-pulse" />
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#173F7A]">
-              NEET UG TEST SERIES
+              NEET UG TEST SERIES • 6 FULL CBT MOCK TESTS
             </span>
           </div>
 
@@ -151,15 +151,15 @@ export default function NeetTestSeriesPage() {
           </h1>
 
           <p className="text-base sm:text-lg text-[#202124] max-w-3xl mx-auto leading-relaxed">
-            Practice with NCERT-strict questions across Botany, Zoology, Physics, and Chemistry. Build the speed to complete 200 questions in 200 minutes with high accuracy.
+            Practice with NCERT-strict questions across Botany, Zoology, Physics, and Chemistry. Includes 100+ hours 1:1 IITian mentorship every month, chapter-wise mind maps, and a 100% money-back guarantee (AIR &lt;50,000 or 100% refund).
           </p>
 
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
             <Link
-              href="/#programs"
+              href="/batches"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-sm shadow-md transition-all"
             >
-              <span>Access NEET Mock Tests</span>
+              <span>Explore NEET Batches</span>
               <ArrowRight className="w-4 h-4 text-[#E5CBA9]" />
             </Link>
             <a
