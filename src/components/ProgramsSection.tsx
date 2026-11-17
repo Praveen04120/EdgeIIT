@@ -41,7 +41,21 @@ export default function ProgramsSection({
   };
 
   useEffect(() => {
-    // Fetch live course pricing and custom posters from Supabase
+    // Only fetch dynamic posters on client if not already provided via SSR
+    if (!initialPosters || Object.keys(initialPosters).length === 0) {
+      fetch("/api/batches/posters")
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.success && data.posters) {
+            setPostersMap(data.posters);
+          }
+        })
+        .catch((err) => {
+          console.warn("[ProgramsSection Posters Fetch Error]:", err);
+        });
+    }
+
+    // Passive pricing check
     fetch("/api/courses/pricing")
       .then((res) => res.json())
       .then((data) => {
@@ -52,18 +66,7 @@ export default function ProgramsSection({
       .catch((err) => {
         console.warn("[ProgramsSection Pricing Fetch Error]:", err);
       });
-
-    fetch("/api/batches/posters")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.posters) {
-          setPostersMap(data.posters);
-        }
-      })
-      .catch((err) => {
-        console.warn("[ProgramsSection Posters Fetch Error]:", err);
-      });
-  }, []);
+  }, [initialPosters]);
 
   const getPricingForProgram = (courseKey: string): CoursePricingCardInfo => {
     const key = courseKey.toUpperCase().replace(/-/g, "_");
@@ -349,6 +352,7 @@ export default function ProgramsSection({
                   <Link
                     id={`explore-${batch.id}`}
                     href={`/batches/${batch.id}`}
+                    prefetch={true}
                     className="w-full py-3.5 px-4 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 min-h-[44px] bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] shadow-sm hover:shadow group text-center"
                   >
                     <span>Explore Program</span>
@@ -364,6 +368,7 @@ export default function ProgramsSection({
         <div className="mt-12 text-center">
           <Link
             href="/batches"
+            prefetch={true}
             className="inline-flex items-center gap-2 text-sm font-bold text-[#173F7A] hover:text-[#315C96] underline underline-offset-4"
           >
             <span>View Complete Batch Directory &amp; Course Syllabus</span>

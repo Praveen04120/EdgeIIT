@@ -76,8 +76,22 @@ export default function BatchDetailClient({ batch, initialPosters }: BatchDetail
     initialCustomPoster
   );
 
-  // Fetch live pricing from Supabase
+  // Fetch live pricing and posters only if not provided by SSR
   useEffect(() => {
+    if (!initialCustomPoster) {
+      fetch("/api/batches/posters")
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.success && data.posters) {
+            const found = data.posters[batch.id] || data.posters[batch.courseKey] || data.posters[batch.batchUuid];
+            if (found) setCustomPoster(found);
+          }
+        })
+        .catch((err) => {
+          console.warn("[BatchDetailClient Poster Fetch Error]:", err);
+        });
+    }
+
     fetch("/api/courses/pricing")
       .then((res) => res.json())
       .then((data) => {
@@ -91,19 +105,7 @@ export default function BatchDetailClient({ batch, initialPosters }: BatchDetail
       .catch((err) => {
         console.warn("[BatchDetailClient Pricing Fetch Error]:", err);
       });
-
-    fetch("/api/batches/posters")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.posters) {
-          const found = data.posters[batch.id] || data.posters[batch.courseKey] || data.posters[batch.batchUuid];
-          if (found) setCustomPoster(found);
-        }
-      })
-      .catch((err) => {
-        console.warn("[BatchDetailClient Poster Fetch Error]:", err);
-      });
-  }, [batch.id, batch.courseKey, batch.batchUuid]);
+  }, [batch.id, batch.courseKey, batch.batchUuid, initialCustomPoster]);
 
   const discountPercent =
     pricing.actualPrice > pricing.sellingPrice

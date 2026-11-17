@@ -54,6 +54,7 @@ export default function PublicBatchCard({
         {/* Batch Poster Image Header — Preserves full poster without cropping */}
         <Link
           href={`/batches/${batch.id}`}
+          prefetch={true}
           className="block relative aspect-video w-full bg-[#070D18] overflow-hidden cursor-pointer"
         >
           <Image
@@ -84,10 +85,10 @@ export default function PublicBatchCard({
             </span>
           </div>
 
-          <Link href={`/batches/${batch.id}`} className="block">
-            <h3 className="text-lg sm:text-xl font-bold font-display text-[#173F7A] mb-1 group-hover:text-[#315C96] transition-colors">
+          <Link href={`/batches/${batch.id}`} prefetch={true} className="block">
+            <h2 className="text-lg sm:text-xl font-bold font-display text-[#173F7A] mb-1 group-hover:text-[#315C96] transition-colors">
               {batch.shortName}
-            </h3>
+            </h2>
           </Link>
           <p className="text-xs text-[#315C96] font-semibold mb-2">
             {batch.audience}
@@ -104,11 +105,11 @@ export default function PublicBatchCard({
               <span className="text-2xl sm:text-3xl font-extrabold text-[#173F7A] leading-none">
                 ₹{pricing.discountedPrice}
               </span>
-              <span className="text-sm text-[#202124]/50 line-through font-semibold">
+              <span className="text-sm text-slate-600 line-through font-semibold">
                 ₹{pricing.actualPrice}
               </span>
             </div>
-            <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-600 text-white uppercase tracking-wider">
+            <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-700 text-white uppercase tracking-wider">
               {pricing.discountPercent || 33}% OFF
             </span>
           </div>
@@ -153,6 +154,7 @@ export default function PublicBatchCard({
       <div className="p-5 sm:p-6 pt-0">
         <Link
           href={`/batches/${batch.id}`}
+          prefetch={true}
           className="w-full py-3 rounded-2xl bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all"
         >
           <span>Explore Batch Details</span>

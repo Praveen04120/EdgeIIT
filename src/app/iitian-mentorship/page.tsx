@@ -19,7 +19,7 @@ import { ALL_BATCHES } from "@/lib/batchData";
 import { getAllBatchPosters } from "@/lib/batchPosters";
 import { BOOKING_URL, SITE_URL } from "@/data/config";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "One-on-One IITian Mentorship — Guidance from IIT Graduates | EdgeIIT",
@@ -70,6 +70,7 @@ export default async function IitianMentorshipPage() {
           <div className="flex items-center gap-2 sm:gap-3">
             <Link
               href="/"
+              aria-label="Back to Homepage"
               className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#173F7A] hover:text-[#315C96]"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -77,6 +78,7 @@ export default async function IitianMentorshipPage() {
             </Link>
             <Link
               href="/batches"
+              prefetch={true}
               className="px-3.5 py-2 rounded-xl bg-[#173F7A]/10 hover:bg-[#173F7A]/20 text-[#173F7A] text-xs font-bold transition-all"
             >
               Explore Batches
@@ -93,7 +95,8 @@ export default async function IitianMentorshipPage() {
         </div>
       </header>
 
-      {/* SECTION 1 — Hero */}
+      <main className="flex-1">
+        {/* SECTION 1 — Hero */}
       <section className="relative py-14 sm:py-20 md:py-24 bg-gradient-to-b from-[#E5CBA9]/60 via-[#F1E4D2]/70 to-[#FFFDF9] border-b border-[#315C96]/15">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-5 sm:space-y-6">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFFDF9] border border-[#315C96]/30 shadow-xs">
@@ -320,6 +323,7 @@ export default async function IitianMentorshipPage() {
           </div>
         </div>
       </section>
+      </main>
 
       {/* Footer */}
       <Footer />

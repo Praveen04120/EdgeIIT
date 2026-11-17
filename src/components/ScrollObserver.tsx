@@ -51,26 +51,24 @@ export default function ScrollObserver() {
 
     observeAll();
 
-    // Catch any dynamically mounted elements
-    const mutationObserver = new MutationObserver(() => {
-      observeAll();
-    });
+    // Throttled observer to avoid layout thrashing on DOM mutations
+    let scheduled = false;
+    const scheduleObserve = () => {
+      if (scheduled) return;
+      scheduled = true;
+      requestAnimationFrame(() => {
+        scheduled = false;
+        observeAll();
+      });
+    };
+
+    const mutationObserver = new MutationObserver(scheduleObserve);
     mutationObserver.observe(document.body, { childList: true, subtree: true });
 
-    // Failsafe 1: Immediately reveal any element currently in viewport on initial load
+    // Failsafe: After initial render, ensure elements are observed without forced reflow
     const initialSafety = setTimeout(() => {
-      const elements = document.querySelectorAll(
-        ".reveal-on-scroll:not(.is-revealed)"
-      );
-      const viewportHeight = window.innerHeight;
-      elements.forEach((el) => {
-        const rect = el.getBoundingClientRect();
-        if (rect.top < viewportHeight && rect.bottom > 0) {
-          el.classList.add("is-revealed");
-          observer.unobserve(el);
-        }
-      });
-    }, 250);
+      observeAll();
+    }, 400);
 
     return () => {
       observer.disconnect();

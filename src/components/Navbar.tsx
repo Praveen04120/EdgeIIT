@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { useRouter, usePathname } from "next/navigation";
 import { Menu, X, LogIn, ChevronRight, Phone, Mail } from "lucide-react";
 import ScoreGradeLogo from "./ScoreGradeLogo";
 import { CONTACT_PHONE, CONTACT_PHONE_TEL, CONTACT_EMAIL } from "@/data/config";
@@ -11,34 +12,56 @@ interface NavbarProps {
 }
 
 export default function Navbar({ onOpenLogin }: NavbarProps) {
+  const router = useRouter();
+  const pathname = usePathname();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleLoginClick = () => {
     if (onOpenLogin) {
       onOpenLogin();
-    } else if (typeof window !== "undefined") {
-      window.location.href = "/student";
+    } else {
+      router.push("/student");
     }
   };
 
   useEffect(() => {
+    let rafId: number;
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        setIsScrolled(window.scrollY > 20);
+      });
     };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      cancelAnimationFrame(rafId);
+    };
   }, []);
 
   const navLinks = [
-    { name: "Batches", href: "/batches" },
-    { name: "Programs", href: "/#programs" },
-    { name: "Mentorship", href: "/#mentorship" },
-    { name: "How It Works", href: "/#how-it-works" },
-    { name: "Why EdgeIIT", href: "/#why-edgeiit" },
-    { name: "About Us", href: "/#about" },
-    { name: "FAQ", href: "/#faq" },
+    { name: "Batches", href: "/batches", isRoute: true },
+    { name: "Programs", href: "/#programs", isRoute: false, targetId: "programs" },
+    { name: "Mentorship", href: "/#mentorship", isRoute: false, targetId: "mentorship" },
+    { name: "How It Works", href: "/#how-it-works", isRoute: false, targetId: "how-it-works" },
+    { name: "Why EdgeIIT", href: "/#why-edgeiit", isRoute: false, targetId: "why-edgeiit" },
+    { name: "About Us", href: "/#about", isRoute: false, targetId: "about" },
+    { name: "FAQ", href: "/#faq", isRoute: false, targetId: "faq" },
   ];
+
+  const handleNavClick = useCallback(
+    (e: React.MouseEvent<HTMLAnchorElement>, link: (typeof navLinks)[0]) => {
+      if (!link.isRoute && pathname === "/" && link.targetId) {
+        e.preventDefault();
+        const element = document.getElementById(link.targetId);
+        if (element) {
+          element.scrollIntoView({ behavior: "smooth" });
+        }
+      }
+    },
+    [pathname]
+  );
 
   return (
     <header
@@ -63,13 +86,15 @@ export default function Navbar({ onOpenLogin }: NavbarProps) {
           {/* Desktop Navigation */}
           <nav className="hidden lg:flex items-center gap-5 xl:gap-7 text-sm font-semibold text-[#202124] flex-shrink-0">
             {navLinks.map((link) => (
-              <a
+              <Link
                 key={link.name}
                 href={link.href}
+                prefetch={link.isRoute}
+                onClick={(e) => handleNavClick(e, link)}
                 className="hover:text-[#173F7A] transition-colors duration-200"
               >
                 {link.name}
-              </a>
+              </Link>
             ))}
           </nav>
 
@@ -117,14 +142,18 @@ export default function Navbar({ onOpenLogin }: NavbarProps) {
         <div className="lg:hidden bg-[#FFFDF9] border-b border-[#315C96]/20 shadow-xl px-4 pt-3 pb-6 animate-fadeIn">
           <nav className="flex flex-col space-y-2">
             {navLinks.map((link) => (
-              <a
+              <Link
                 key={link.name}
                 href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
+                prefetch={link.isRoute}
+                onClick={(e) => {
+                  setMobileMenuOpen(false);
+                  handleNavClick(e, link);
+                }}
                 className="px-3 py-2 text-base font-semibold text-[#202124] hover:text-[#173F7A] hover:bg-[#F1E4D2]/60 rounded-lg transition-colors"
               >
                 {link.name}
-              </a>
+              </Link>
             ))}
             <div className="pt-3 border-t border-[#315C96]/20 flex flex-col gap-2.5">
               <a

@@ -5,12 +5,15 @@ import Footer from "@/components/Footer";
 import BatchesCatalogueClient from "@/components/batches/BatchesCatalogueClient";
 import { getAllBatchPosters } from "@/lib/batchPosters";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "EdgeIIT Batches | JEE (Main + Advanced) & NEET (UG) Programs",
   description:
     "Explore EdgeIIT structured batch programs for Class 11, Class 12, and Droppers. 100+ hours 1:1 IITian mentorship, 6 CBT mock tests, and a 100% money-back guarantee.",
+  alternates: {
+    canonical: "/batches",
+  },
   openGraph: {
     title: "EdgeIIT Batches — JEE & NEET Programs",
     description:

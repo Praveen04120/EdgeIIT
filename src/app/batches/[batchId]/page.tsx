@@ -7,7 +7,13 @@ import BatchDetailClient from "@/components/batches/BatchDetailClient";
 import { ALL_BATCHES, getBatchById } from "@/lib/batchData";
 import { getAllBatchPosters } from "@/lib/batchPosters";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
+
+export async function generateStaticParams() {
+  return ALL_BATCHES.map((b) => ({
+    batchId: b.id,
+  }));
+}
 
 interface PageProps {
   params: Promise<{
@@ -29,6 +35,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: `${batch.name} | EdgeIIT Official Program`,
     description: `${batch.tagline} Includes 100+ hours with an IITian every month, 6 full CBT mock tests, chapter-wise mind maps, and a 100% money-back guarantee.`,
+    alternates: {
+      canonical: `/batches/${batch.id}`,
+    },
     openGraph: {
       title: `${batch.name} — EdgeIIT`,
       description: batch.tagline,

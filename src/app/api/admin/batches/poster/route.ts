@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import {
@@ -199,6 +200,21 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // 9. Revalidate public paths so ISR immediately serves the updated poster
+    try {
+      revalidatePath("/");
+      revalidatePath("/batches");
+      revalidatePath("/batches/[batchId]", "page");
+      revalidatePath("/iitian-mentorship");
+      revalidatePath("/jee-preparation");
+      revalidatePath("/jee-test-series");
+      revalidatePath("/neet-preparation");
+      revalidatePath("/neet-test-series");
+      revalidatePath("/mind-maps-formula-sheets");
+    } catch (revalErr) {
+      console.warn("[Batch Poster Revalidation Notice]:", revalErr);
+    }
+
     return NextResponse.json({
       success: true,
       poster: saveResult.poster,
@@ -250,6 +266,21 @@ export async function DELETE(request: NextRequest) {
         { success: false, error: removeResult.error || "Failed to remove poster" },
         { status: 500 }
       );
+    }
+
+    // Revalidate public paths so ISR immediately serves the default poster
+    try {
+      revalidatePath("/");
+      revalidatePath("/batches");
+      revalidatePath("/batches/[batchId]", "page");
+      revalidatePath("/iitian-mentorship");
+      revalidatePath("/jee-preparation");
+      revalidatePath("/jee-test-series");
+      revalidatePath("/neet-preparation");
+      revalidatePath("/neet-test-series");
+      revalidatePath("/mind-maps-formula-sheets");
+    } catch (revalErr) {
+      console.warn("[Batch Poster Removal Revalidation Notice]:", revalErr);
     }
 
     return NextResponse.json({

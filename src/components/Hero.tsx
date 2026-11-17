@@ -10,12 +10,6 @@ interface HeroProps {
 }
 
 export default function Hero({ onExplorePrograms }: HeroProps) {
-  const handleBookCounselling = () => {
-    if (typeof window !== "undefined") {
-      window.open(BOOKING_URL, "_blank", "noopener,noreferrer");
-    }
-  };
-
   return (
     <section className="relative overflow-hidden pt-20 sm:pt-28 md:pt-36 pb-12 sm:pb-16 md:pb-24 bg-gradient-to-b from-[#E5CBA9]/70 via-[#F1E4D2]/80 to-[#FFFDF9]">
       {/* Decorative background elements matching Sand Beige & Deep Blue */}
@@ -59,21 +53,27 @@ export default function Hero({ onExplorePrograms }: HeroProps) {
 
             {/* CTAs - Free Counselling + Explore Programs */}
             <div className="pt-1 sm:pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-4">
-              <button
-                onClick={handleBookCounselling}
+              <a
+                href={BOOKING_URL}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="px-6 py-3.5 sm:px-7 sm:py-3.5 rounded-full bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] font-bold text-sm sm:text-base transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 group min-h-[46px] border border-[#315C96]"
               >
                 <Calendar className="w-4 h-4 text-[#E5CBA9]" />
                 <span>Book Free Counselling</span>
                 <ArrowRight className="w-4 h-4 text-[#E5CBA9] group-hover:translate-x-1 transition-transform" />
-              </button>
+              </a>
 
-              <button
-                onClick={onExplorePrograms}
+              <a
+                href="#programs"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onExplorePrograms();
+                }}
                 className="px-5 py-3 sm:px-6 sm:py-3.5 rounded-full bg-[#FFFDF9] hover:bg-[#F1E4D2]/50 border-2 border-[#315C96]/40 text-[#173F7A] font-bold text-sm sm:text-base transition-all shadow-xs flex items-center justify-center gap-2 min-h-[46px]"
               >
                 <span>Explore Our Programs</span>
-              </button>
+              </a>
             </div>
 
             {/* Supporting line */}

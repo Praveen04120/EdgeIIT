@@ -28,6 +28,21 @@ export default function BatchesCatalogueClient({ initialPosters }: BatchesCatalo
   );
 
   useEffect(() => {
+    // Only fetch posters on client if not already provided via SSR
+    if (!initialPosters || Object.keys(initialPosters).length === 0) {
+      fetch("/api/batches/posters")
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.success && data.posters) {
+            setPostersMap(data.posters);
+          }
+        })
+        .catch((err) => {
+          console.warn("[BatchesCatalogue Posters Fetch Error]:", err);
+        });
+    }
+
+    // Passive pricing check
     fetch("/api/courses/pricing")
       .then((res) => res.json())
       .then((data) => {
@@ -38,18 +53,7 @@ export default function BatchesCatalogueClient({ initialPosters }: BatchesCatalo
       .catch((err) => {
         console.warn("[BatchesCatalogue Pricing Fetch Error]:", err);
       });
-
-    fetch("/api/batches/posters")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.posters) {
-          setPostersMap(data.posters);
-        }
-      })
-      .catch((err) => {
-        console.warn("[BatchesCatalogue Posters Fetch Error]:", err);
-      });
-  }, []);
+  }, [initialPosters]);
 
   const getPricingForProgram = (courseKey: string): CoursePricingCardInfo => {
     const key = courseKey.toUpperCase().replace(/-/g, "_");
@@ -222,10 +226,10 @@ export default function BatchesCatalogueClient({ initialPosters }: BatchesCatalo
                       </span>
                     </div>
 
-                    <Link href={`/batches/${batch.id}`} className="block group">
-                      <h3 className="text-lg sm:text-xl font-bold font-display text-[#173F7A] mb-1 group-hover:text-[#315C96] transition-colors">
+                    <Link href={`/batches/${batch.id}`} prefetch={true} className="block group">
+                      <h2 className="text-lg sm:text-xl font-bold font-display text-[#173F7A] mb-1 group-hover:text-[#315C96] transition-colors">
                         {batch.shortName}
-                      </h3>
+                      </h2>
                     </Link>
                     <p className="text-xs text-[#315C96] font-semibold mb-2">
                       {batch.audience}
@@ -244,7 +248,7 @@ export default function BatchesCatalogueClient({ initialPosters }: BatchesCatalo
                             <span className="text-2xl sm:text-3xl font-extrabold text-[#173F7A] leading-none">
                               ₹{pricing.discountedPrice}
                             </span>
-                            <span className="text-sm text-[#202124]/50 line-through font-semibold">
+                            <span className="text-sm text-slate-600 line-through font-semibold">
                               ₹{pricing.actualPrice}
                             </span>
                           </>
@@ -255,7 +259,7 @@ export default function BatchesCatalogueClient({ initialPosters }: BatchesCatalo
                         )}
                       </div>
                       {discountPercent > 0 && (
-                        <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-600 text-white uppercase tracking-wider">
+                        <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-700 text-white uppercase tracking-wider">
                           {discountPercent}% OFF
                         </span>
                       )}
@@ -308,6 +312,7 @@ export default function BatchesCatalogueClient({ initialPosters }: BatchesCatalo
                 <div className="p-5 sm:p-6 pt-0">
                   <Link
                     href={`/batches/${batch.id}`}
+                    prefetch={true}
                     className="w-full py-3.5 px-4 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 min-h-[44px] bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] shadow-sm hover:shadow group text-center"
                   >
                     <span>Explore Program</span>

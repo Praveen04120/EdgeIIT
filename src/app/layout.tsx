@@ -5,16 +5,18 @@ import { CONTACT_EMAIL, CONTACT_PHONE, SITE_URL } from "@/data/config";
 
 const outfit = Outfit({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800"],
+  weight: ["400", "600", "700", "800"],
   variable: "--font-outfit",
   display: "swap",
+  preload: true,
 });
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["500", "600", "700", "800"],
   variable: "--font-plus-jakarta",
   display: "swap",
+  preload: true,
 });
 
 export const viewport: Viewport = {

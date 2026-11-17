@@ -34,16 +34,36 @@ export function batchKeyToSlug(key: string): string {
   return normalized.toLowerCase().replace(/_/g, "-");
 }
 
+// In-memory cache to prevent repeated sequential database queries on every render
+let inMemoryCache: {
+  data: Record<string, BatchPosterData>;
+  timestamp: number;
+} | null = null;
+const CACHE_TTL_MS = 60 * 1000; // 60 seconds TTL
+
+/**
+ * Invalidates the in-memory poster cache so changes immediately take effect
+ */
+export function invalidateBatchPostersCache(): void {
+  inMemoryCache = null;
+}
+
 /**
  * Retrieves all custom batch posters from Supabase.
- * Dual-storage implementation:
- * 1. Checks batches table columns (poster_url, poster_fit, etc.)
- * 2. Checks admin_audit_logs for latest UPDATE_BATCH_POSTER overrides
+ * Dual-storage implementation with in-memory caching:
+ * 1. Returns cached poster lookup if within TTL.
+ * 2. Checks admin_audit_logs for latest UPDATE_BATCH_POSTER overrides.
+ * 3. Checks batches table columns (if configured).
  * Returns a lookup dictionary accessible by batchId, courseKey, or slug.
  */
 export async function getAllBatchPosters(
-  supabaseClient?: SupabaseClient
+  supabaseClient?: SupabaseClient,
+  forceRefresh: boolean = false
 ): Promise<Record<string, BatchPosterData>> {
+  if (!forceRefresh && inMemoryCache && Date.now() - inMemoryCache.timestamp < CACHE_TTL_MS) {
+    return inMemoryCache.data;
+  }
+
   const supabase = supabaseClient || getSupabaseServerClient();
   const posterMap: Record<string, BatchPosterData> = {};
 
@@ -149,6 +169,12 @@ export async function getAllBatchPosters(
     console.warn("[BatchPosters] Audit logs query notice:", (auditErr as Error)?.message);
   }
 
+  // Cache in memory for 60 seconds
+  inMemoryCache = {
+    data: posterMap,
+    timestamp: Date.now(),
+  };
+
   return posterMap;
 }
 
@@ -167,6 +193,7 @@ export async function saveBatchPosterRecord(
   },
   supabaseClient?: SupabaseClient
 ): Promise<{ success: boolean; poster?: BatchPosterData; error?: string }> {
+  invalidateBatchPostersCache();
   const supabase = supabaseClient || getSupabaseServerClient();
   if (!supabase) {
     return { success: false, error: "Database client not available" };
@@ -241,6 +268,7 @@ export async function removeBatchPosterRecord(
   },
   supabaseClient?: SupabaseClient
 ): Promise<{ success: boolean; error?: string }> {
+  invalidateBatchPostersCache();
   const supabase = supabaseClient || getSupabaseServerClient();
   if (!supabase) {
     return { success: false, error: "Database client not available" };
