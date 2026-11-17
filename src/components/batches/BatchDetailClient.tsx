@@ -65,6 +65,8 @@ export default function BatchDetailClient({ batch }: BatchDetailClientProps) {
     "overview" | "included" | "schedule" | "guarantee" | "howItWorks" | "about"
   >("overview");
 
+  const [customPoster, setCustomPoster] = useState<{ posterUrl: string; fit: "cover" | "contain"; updatedAt?: string } | null>(null);
+
   // Fetch live pricing from Supabase
   useEffect(() => {
     fetch("/api/courses/pricing")
@@ -80,7 +82,19 @@ export default function BatchDetailClient({ batch }: BatchDetailClientProps) {
       .catch((err) => {
         console.warn("[BatchDetailClient Pricing Fetch Error]:", err);
       });
-  }, [batch.courseKey]);
+
+    fetch("/api/batches/posters")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.posters) {
+          const found = data.posters[batch.id] || data.posters[batch.courseKey] || data.posters[batch.batchUuid];
+          if (found) setCustomPoster(found);
+        }
+      })
+      .catch((err) => {
+        console.warn("[BatchDetailClient Poster Fetch Error]:", err);
+      });
+  }, [batch.id, batch.courseKey, batch.batchUuid]);
 
   const discountPercent =
     pricing.actualPrice > pricing.sellingPrice
@@ -637,15 +651,25 @@ export default function BatchDetailClient({ batch }: BatchDetailClientProps) {
           <div className="bg-[#FFFDF9] rounded-3xl overflow-hidden border-2 border-[#173F7A] shadow-2xl p-5 sm:p-6">
             
             {/* Poster Thumbnail */}
-            <div className="relative aspect-video rounded-2xl overflow-hidden mb-5 bg-[#070D18] shadow-sm">
-              <Image
-                src={batch.posterUrl}
-                alt={batch.name}
-                fill
-                className="object-cover"
-                priority
-              />
-            </div>
+            {(() => {
+              const activePosterUrl = customPoster?.posterUrl
+                ? `${customPoster.posterUrl}?v=${new Date(customPoster.updatedAt || "").getTime() || Date.now()}`
+                : batch.posterUrl;
+              const activePosterFit = customPoster?.fit === "contain" ? "object-contain" : "object-cover";
+
+              return (
+                <div className="relative aspect-video rounded-2xl overflow-hidden mb-5 bg-[#070D18] shadow-sm">
+                  <Image
+                    src={activePosterUrl}
+                    alt={batch.name}
+                    fill
+                    unoptimized={Boolean(customPoster?.posterUrl)}
+                    className={activePosterFit}
+                    priority
+                  />
+                </div>
+              );
+            })()}
 
             {/* Title & Audience */}
             <h3 className="text-lg font-bold font-display text-[#173F7A] mb-1 leading-snug">

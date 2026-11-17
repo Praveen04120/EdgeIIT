@@ -29,6 +29,7 @@ export default function ProgramsSection({
   const activeTab = activeExam || internalTab;
   const [highlightedBatch, setHighlightedBatch] = useState<string | null>(null);
   const [pricingMap, setPricingMap] = useState<Record<string, CoursePricingCardInfo>>({});
+  const [postersMap, setPostersMap] = useState<Record<string, { posterUrl: string; fit: "cover" | "contain"; position?: string; updatedAt?: string }>>({});
 
   const handleTabSwitch = (tab: "JEE" | "NEET") => {
     setInternalTab(tab);
@@ -36,7 +37,7 @@ export default function ProgramsSection({
   };
 
   useEffect(() => {
-    // Fetch live course pricing from Supabase
+    // Fetch live course pricing and custom posters from Supabase
     fetch("/api/courses/pricing")
       .then((res) => res.json())
       .then((data) => {
@@ -46,6 +47,17 @@ export default function ProgramsSection({
       })
       .catch((err) => {
         console.warn("[ProgramsSection Pricing Fetch Error]:", err);
+      });
+
+    fetch("/api/batches/posters")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.posters) {
+          setPostersMap(data.posters);
+        }
+      })
+      .catch((err) => {
+        console.warn("[ProgramsSection Posters Fetch Error]:", err);
       });
   }, []);
 
@@ -201,24 +213,35 @@ export default function ProgramsSection({
 
                 <div>
                   {/* Batch Poster Image Header */}
-                  <Link
-                    href={`/batches/${batch.id}`}
-                    className="block relative aspect-video w-full bg-[#070D18] overflow-hidden group cursor-pointer"
-                  >
-                    <Image
-                      src={batch.posterUrl}
-                      alt={batch.name}
-                      width={640}
-                      height={360}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      priority={index < 2}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4">
-                      <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                        View Detailed Curriculum &amp; Schedule <ArrowRight className="w-3.5 h-3.5" />
-                      </span>
-                    </div>
-                  </Link>
+                  {(() => {
+                    const customPoster = postersMap[batch.id] || postersMap[batch.courseKey] || postersMap[batch.batchUuid];
+                    const activePosterUrl = customPoster?.posterUrl
+                      ? `${customPoster.posterUrl}?v=${new Date(customPoster.updatedAt || "").getTime() || Date.now()}`
+                      : batch.posterUrl;
+                    const activePosterFit = customPoster?.fit === "contain" ? "object-contain" : "object-cover";
+
+                    return (
+                      <Link
+                        href={`/batches/${batch.id}`}
+                        className="block relative aspect-video w-full bg-[#070D18] overflow-hidden group cursor-pointer"
+                      >
+                        <Image
+                          src={activePosterUrl}
+                          alt={batch.name}
+                          width={640}
+                          height={360}
+                          unoptimized={Boolean(customPoster?.posterUrl)}
+                          className={`w-full h-full ${activePosterFit} transition-transform duration-500 group-hover:scale-105`}
+                          priority={index < 2}
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4">
+                          <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                            View Detailed Curriculum &amp; Schedule <ArrowRight className="w-3.5 h-3.5" />
+                          </span>
+                        </div>
+                      </Link>
+                    );
+                  })()}
 
                   <div className="p-5 sm:p-6 pb-2">
                     {/* Badges Header with batch-specific "Optimized for..." line */}

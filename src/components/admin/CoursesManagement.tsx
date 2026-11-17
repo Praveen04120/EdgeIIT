@@ -21,7 +21,9 @@ import {
   FileQuestion,
   Share2,
   ShieldCheck,
+  Image as ImageIcon,
 } from "lucide-react";
+import BatchPosterModal from "./BatchPosterModal";
 
 interface Course {
   id: string;
@@ -91,6 +93,8 @@ export default function CoursesManagement() {
   // Modals
   const [showBatchModal, setShowBatchModal] = useState(false);
   const [editingBatch, setEditingBatch] = useState<Batch | null>(null);
+  const [showPosterModal, setShowPosterModal] = useState(false);
+  const [posterBatch, setPosterBatch] = useState<Batch | null>(null);
 
   // Form state
   const [batchForm, setBatchForm] = useState({
@@ -557,6 +561,18 @@ export default function CoursesManagement() {
                           <Share2 className="w-3 h-3" />
                           <span>Resources</span>
                         </Link>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPosterBatch(batch);
+                            setShowPosterModal(true);
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-[#173F7A] hover:bg-blue-100 text-[11px] font-bold transition-colors border border-blue-200"
+                          title={`Upload or manage promotional poster for ${batch.name}`}
+                        >
+                          <ImageIcon className="w-3 h-3" />
+                          <span>Poster</span>
+                        </button>
                       </div>
 
                       <div className="flex items-center gap-1">
@@ -944,6 +960,24 @@ export default function CoursesManagement() {
           </div>
         </div>
       )}
+
+      {/* Batch Poster Upload & Management Modal */}
+      <BatchPosterModal
+        isOpen={showPosterModal}
+        onClose={() => {
+          setShowPosterModal(false);
+          setPosterBatch(null);
+        }}
+        batch={posterBatch}
+        onSuccess={(posterUrl) => {
+          setSuccessMessage(
+            posterUrl
+              ? `Poster for "${posterBatch?.name}" updated successfully!`
+              : `Default poster for "${posterBatch?.name}" restored.`
+          );
+          fetchData();
+        }}
+      />
     </div>
   );
 }
