@@ -107,17 +107,48 @@ export async function POST(request: NextRequest) {
     const existingPoster = allPosters[batchId] || null;
     const oldStoragePath = existingPoster?.storagePath;
 
-    // 5. Upload new image buffer to Supabase Storage
+    // 5. Upload new image buffer to Supabase Storage with optimized display variant
     const buffer = Buffer.from(await file.arrayBuffer());
     let ext = file.name.split(".").pop()?.toLowerCase() || "webp";
     if (ext === "jpeg") ext = "jpg";
     const timestamp = Date.now();
-    const newStoragePath = `posters/${batchId}_${timestamp}.${ext}`;
+
+    // Preserve original uploaded file as source of truth
+    if (ext !== "webp") {
+      try {
+        await supabase.storage
+          .from("batch-posters")
+          .upload(`posters/originals/${batchId}_${timestamp}.${ext}`, buffer, {
+            contentType: file.type,
+            upsert: true,
+          });
+      } catch (origErr) {
+        console.warn("[Batch Poster] Notice preserving original:", origErr);
+      }
+    }
+
+    // Generate high-fidelity WebP display variant (quality: 90, zero cropping, full resolution)
+    let displayBuffer = buffer;
+    let displayExt = ext;
+    let displayContentType = file.type;
+
+    try {
+      const sharp = (await import("sharp")).default;
+      displayBuffer = await sharp(buffer)
+        .webp({ quality: 90, effort: 4 })
+        .toBuffer();
+      displayExt = "webp";
+      displayContentType = "image/webp";
+    } catch (sharpErr) {
+      console.warn("[Batch Poster] Sharp optimization fallback to raw buffer:", sharpErr);
+    }
+
+    const newStoragePath = `posters/${batchId}_${timestamp}.${displayExt}`;
 
     const { data: uploadData, error: uploadError } = await supabase.storage
       .from("batch-posters")
-      .upload(newStoragePath, buffer, {
-        contentType: file.type,
+      .upload(newStoragePath, displayBuffer, {
+        contentType: displayContentType,
         upsert: true,
       });
 

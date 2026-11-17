@@ -673,7 +673,7 @@ export default function BatchDetailClient({ batch, initialPosters }: BatchDetail
                     src={activePosterUrl}
                     alt={batch.name}
                     fill
-                    unoptimized={Boolean(customPoster?.posterUrl)}
+                    sizes="(max-width: 1024px) 100vw, 420px"
                     className={activePosterFit}
                     priority
                   />

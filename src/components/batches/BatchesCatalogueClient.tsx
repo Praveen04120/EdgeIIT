@@ -160,7 +160,7 @@ export default function BatchesCatalogueClient({ initialPosters }: BatchesCatalo
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 items-stretch">
-          {filteredBatches.map((batch) => {
+          {filteredBatches.map((batch, index) => {
             const pricing = getPricingForProgram(batch.courseKey);
             const discountPercent =
               pricing.actualPrice > pricing.sellingPrice
@@ -198,7 +198,8 @@ export default function BatchesCatalogueClient({ initialPosters }: BatchesCatalo
                           alt={batch.name}
                           width={640}
                           height={360}
-                          unoptimized={Boolean(customPoster?.posterUrl)}
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px"
+                          priority={index < 2}
                           className={`w-full h-full ${activePosterFit} transition-transform duration-500 group-hover:scale-105`}
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4">

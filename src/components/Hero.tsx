@@ -2,7 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-import { ArrowRight, Calendar, GraduationCap, Send, Mic, Video, PhoneOff } from "lucide-react";
+import { ArrowRight, Calendar, GraduationCap, Send } from "lucide-react";
 import { BOOKING_URL } from "@/data/config";
 
 interface HeroProps {
@@ -32,7 +32,7 @@ export default function Hero({ onExplorePrograms }: HeroProps) {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 xl:gap-14 items-center">
-          
+
           {/* Left Column: Typography & CTAs (6 cols on lg) */}
           <div className="lg:col-span-6 space-y-4 sm:space-y-6 text-left">
             {/* Eyebrow badge */}
@@ -85,7 +85,7 @@ export default function Hero({ onExplorePrograms }: HeroProps) {
 
           {/* Right Column: 3-Panel Visual Composition (Shifted right on laptop viewports to prevent headline overlap) */}
           <div className="lg:col-span-6 relative flex justify-center lg:justify-end xl:justify-center items-center pt-6 lg:pt-0 lg:translate-x-4 xl:translate-x-6 2xl:translate-x-0">
-            
+
             {/* Paper Airplane Motif with dashed path */}
             <div className="absolute -top-8 sm:-top-12 left-2 sm:left-6 pointer-events-none hidden sm:block z-0">
               <svg width="180" height="100" viewBox="0 0 180 100" fill="none" className="overflow-visible">
@@ -104,7 +104,7 @@ export default function Hero({ onExplorePrograms }: HeroProps) {
 
             {/* Main 3-Panel Composition Container - Enlarge for Desktop & Tablet with laptop clearance */}
             <div className="relative w-full max-w-[360px] sm:max-w-[460px] md:max-w-[500px] lg:max-w-[540px] xl:max-w-[600px] 2xl:max-w-[640px] h-[280px] sm:h-[340px] md:h-[370px] lg:h-[400px] xl:h-[430px] flex items-center justify-center">
-              
+
               {/* Soft ambient lighting backdrop */}
               <div className="absolute -inset-4 rounded-3xl bg-gradient-to-tr from-[#173F7A]/10 via-[#E5CBA9]/25 to-[#315C96]/10 blur-2xl pointer-events-none" />
 
@@ -120,80 +120,16 @@ export default function Hero({ onExplorePrograms }: HeroProps) {
                 />
               </div>
 
-              {/* 2. RIGHT PANEL: Authentic IITian Counselling Video-Call Interface */}
-              <div className="absolute -right-4 sm:-right-6 md:-right-8 lg:-right-8 xl:-right-10 2xl:-right-14 top-1 sm:top-3 lg:top-5 w-[52%] sm:w-[55%] lg:w-[56%] aspect-[16/11] rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border-2 sm:border-3 border-white bg-[#0F172A] rotate-6 sm:rotate-8 origin-bottom-left z-10 transition-transform duration-300 hover:rotate-0 hover:scale-105 hover:z-30 flex flex-col">
-                
-                {/* Top Video-Call Header */}
-                <div className="px-2.5 py-1 sm:px-3 sm:py-1.5 bg-[#1E293B]/95 backdrop-blur-xs flex items-center justify-between border-b border-slate-700/60 flex-shrink-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <span className="text-[8px] sm:text-[10px] font-bold text-white tracking-wide truncate">
-                      1:1 IITian Mentorship Call
-                    </span>
-                  </div>
-                  <span className="text-[7px] sm:text-[8px] font-bold uppercase tracking-wider text-emerald-300 px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/30 flex-shrink-0">
-                    LIVE
-                  </span>
-                </div>
-
-                {/* Split-Screen Video Tiles: Left: IITian Counsellor, Right: Student Preparing */}
-                <div className="flex-1 grid grid-cols-2 gap-1 p-1 sm:p-1.5 bg-[#090D16] min-h-0">
-                  {/* Left Tile: IITian Mentor */}
-                  <div className="relative rounded-lg sm:rounded-xl overflow-hidden bg-slate-900 border border-slate-700/60 shadow-inner">
-                    <Image
-                      src="/images/hero-counsellor-authentic.jpg"
-                      alt="IITian Mentor in black IIT polo shirt"
-                      fill
-                      className="object-cover object-top"
-                      sizes="(max-width: 640px) 120px, 200px"
-                      priority
-                    />
-                    <div className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/80 backdrop-blur-xs text-[7px] sm:text-[9px] font-bold text-white flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-sky-400 flex-shrink-0" />
-                      <span className="truncate">IITian Mentor</span>
-                    </div>
-                  </div>
-
-                  {/* Right Tile: Student Preparing */}
-                  <div className="relative rounded-lg sm:rounded-xl overflow-hidden bg-slate-900 border border-slate-700/60 shadow-inner">
-                    <Image
-                      src="/images/hero-student-authentic.jpg"
-                      alt="Student preparing for exam writing notes"
-                      fill
-                      className="object-cover object-center"
-                      sizes="(max-width: 640px) 120px, 200px"
-                      priority
-                    />
-                    <div className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/80 backdrop-blur-xs text-[7px] sm:text-[9px] font-bold text-white flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" />
-                      <span className="truncate">Student</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Bottom Video-Call Decorative Controls */}
-                <div className="px-2 py-1 sm:py-1.5 bg-[#0F172A] border-t border-slate-800 flex items-center justify-center gap-2 sm:gap-2.5 flex-shrink-0">
-                  <div
-                    aria-label="Microphone"
-                    className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200 shadow-xs"
-                  >
-                    <Mic className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                  </div>
-                  <div
-                    aria-label="Camera"
-                    className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200 shadow-xs"
-                  >
-                    <Video className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                  </div>
-                  <div
-                    aria-label="End Call"
-                    className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-rose-600 border border-rose-500 flex items-center gap-1 text-white shadow-xs"
-                  >
-                    <PhoneOff className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                    <span className="text-[7px] sm:text-[8px] font-bold tracking-wide">End Call</span>
-                  </div>
-                </div>
-
+              {/* 2. RIGHT PANEL: Authentic One-on-One IITian Mentorship Visual (3:2 Aspect Ratio, 0% Cropped) */}
+              <div className="absolute -right-4 sm:-right-6 md:-right-8 lg:-right-8 xl:-right-10 2xl:-right-14 top-1 sm:top-3 lg:top-5 w-[52%] sm:w-[55%] lg:w-[56%] aspect-[3/2] rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border-2 sm:border-3 border-white bg-[#0A0E1A] rotate-6 sm:rotate-8 origin-bottom-left z-10 transition-transform duration-300 hover:rotate-0 hover:scale-105 hover:z-30">
+                <Image
+                  src="/images/one-on-one-iitian-mentorship.png"
+                  alt="One-on-One IITian Mentorship session with mentor, student, and call controls"
+                  fill
+                  className="object-contain"
+                  sizes="(max-width: 640px) 240px, (max-width: 1024px) 360px, 420px"
+                  priority
+                />
               </div>
 
               {/* 3. CENTRE PANEL: Large Actual EdgeIIT Examination Interface (Main Focal Point) */}
