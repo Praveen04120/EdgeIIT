@@ -13,7 +13,7 @@ export async function GET() {
       },
       {
         headers: {
-          "Cache-Control": "public, max-age=30, s-maxage=30, stale-while-revalidate=120",
+          "Cache-Control": "no-cache, no-store, max-age=0, must-revalidate",
         },
       }
     );

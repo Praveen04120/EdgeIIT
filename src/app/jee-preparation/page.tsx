@@ -173,7 +173,7 @@ export default function JeePreparationPage() {
           </h1>
 
           <p className="text-base sm:text-lg text-[#202124] max-w-3xl mx-auto leading-relaxed">
-            EdgeIIT combines 100+ hours 1:1 mentorship from verified IITian mentors with 6 authentic NTA-pattern CBT mock tests, chapter-wise visual mind maps, and a 100% money-back guarantee (Score &gt;97%ile or 100% refund).
+            EdgeIIT combines 100+ hours 1:1 mentorship from verified IITian mentors with 6 authentic NTA-pattern CBT mock tests, chapter-wise visual mind maps, and a 100% money-back guarantee (Score above 97 percentile and get a 100% fee refund).
           </p>
 
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">

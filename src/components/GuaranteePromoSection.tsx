@@ -32,12 +32,12 @@ export default function GuaranteePromoSection({ exam, onSelectBatch }: Guarantee
 
                 {/* Main Headline */}
                 <h3 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold font-display text-white tracking-tight leading-tight">
-                  Score Above <span className="text-[#E5CBA9] underline decoration-[#E5CBA9]/50 decoration-wavy">97 Percentile</span> in JEE — Get 100% Money Back!
+                  Score Above <span className="text-[#E5CBA9] underline decoration-[#E5CBA9]/50 decoration-wavy">97 Percentile</span> in JEE and Get a 100% Fee Refund!
                 </h3>
 
                 {/* Subtitle */}
                 <p className="text-xs sm:text-sm md:text-base text-white/90 leading-relaxed font-normal">
-                  We back our IITian mentorship and test series with complete certainty. Achieve strictly above 97 percentile in JEE Main, and your entire enrollment fee is refunded 100% — plus receive complimentary Advanced support.
+                  We back our IITian mentorship and test series with complete certainty. Score above 97 percentile and get a 100% fee refund — plus receive complimentary Advanced support.
                 </p>
               </div>
 
@@ -49,9 +49,9 @@ export default function GuaranteePromoSection({ exam, onSelectBatch }: Guarantee
                     <ShieldCheck className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-white">100% Money-Back Guarantee</h4>
+                    <h4 className="text-sm font-bold text-white">100% Fee Refund Guarantee</h4>
                     <p className="text-xs text-white/80 mt-0.5 leading-snug">
-                      Score strictly above 97 percentile in JEE for a full 100% refund.
+                      Score above 97 percentile and get a 100% fee refund.
                     </p>
                   </div>
                 </div>
@@ -98,12 +98,12 @@ export default function GuaranteePromoSection({ exam, onSelectBatch }: Guarantee
 
                 {/* Main Headline */}
                 <h3 className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-extrabold font-display text-white tracking-tight leading-tight">
-                  NEET AIR <span className="text-[#E5CBA9] underline decoration-[#E5CBA9]/50 decoration-wavy">UNDER 50,000</span> — <span className="text-white block sm:inline">GET 100% MONEY BACK!</span>
+                  Secure a Rank <span className="text-[#E5CBA9] underline decoration-[#E5CBA9]/50 decoration-wavy">Under 50,000</span> in NEET and Get a 100% Fee Refund!
                 </h3>
 
                 {/* Clean Supporting Line Explaining Eligibility */}
                 <p className="text-sm sm:text-base text-white/95 leading-relaxed font-normal">
-                  If you secure an All India Rank under 50,000 in NEET, you qualify for 100% money back.
+                  Secure a rank under 50,000 and get a 100% fee refund.
                 </p>
               </div>
 

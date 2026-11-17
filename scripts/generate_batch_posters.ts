@@ -30,7 +30,7 @@ const BATCHES: BatchConfig[] = [
     primaryColor: '#2563EB',
     accentColor: '#38BDF8',
     glowColor: 'rgba(37, 99, 235, 0.4)',
-    refundBadge: 'Score >97 Percentile or 100% Fee Refund Guarantee',
+    refundBadge: 'Score above 97 percentile and get a 100% fee refund.',
   },
   {
     id: 'poster-jee-12',
@@ -44,7 +44,7 @@ const BATCHES: BatchConfig[] = [
     primaryColor: '#1D4ED8',
     accentColor: '#60A5FA',
     glowColor: 'rgba(29, 78, 216, 0.4)',
-    refundBadge: 'Score >97 Percentile or 100% Fee Refund Guarantee',
+    refundBadge: 'Score above 97 percentile and get a 100% fee refund.',
   },
   {
     id: 'poster-jee-dropper',
@@ -58,7 +58,7 @@ const BATCHES: BatchConfig[] = [
     primaryColor: '#4F46E5',
     accentColor: '#818CF8',
     glowColor: 'rgba(79, 70, 229, 0.4)',
-    refundBadge: 'Score >97 Percentile or 100% Fee Refund Guarantee',
+    refundBadge: 'Score above 97 percentile and get a 100% fee refund.',
   },
   {
     id: 'poster-neet-11',
@@ -72,7 +72,7 @@ const BATCHES: BatchConfig[] = [
     primaryColor: '#059669',
     accentColor: '#34D399',
     glowColor: 'rgba(5, 150, 105, 0.4)',
-    refundBadge: 'AIR <50,000 or 100% Fee Refund Guarantee',
+    refundBadge: 'Secure a rank under 50,000 and get a 100% fee refund.',
   },
   {
     id: 'poster-neet-12',
@@ -86,7 +86,7 @@ const BATCHES: BatchConfig[] = [
     primaryColor: '#0D9488',
     accentColor: '#2DD4BF',
     glowColor: 'rgba(13, 148, 136, 0.4)',
-    refundBadge: 'AIR <50,000 or 100% Fee Refund Guarantee',
+    refundBadge: 'Secure a rank under 50,000 and get a 100% fee refund.',
   },
   {
     id: 'poster-neet-dropper',
@@ -100,7 +100,7 @@ const BATCHES: BatchConfig[] = [
     primaryColor: '#10B981',
     accentColor: '#6EE7B7',
     glowColor: 'rgba(16, 185, 129, 0.4)',
-    refundBadge: 'AIR <50,000 or 100% Fee Refund Guarantee',
+    refundBadge: 'Secure a rank under 50,000 and get a 100% fee refund.',
   },
 ];
 

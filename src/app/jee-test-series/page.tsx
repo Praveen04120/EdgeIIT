@@ -152,7 +152,7 @@ export default function JeeTestSeriesPage() {
           </h1>
 
           <p className="text-base sm:text-lg text-[#202124] max-w-3xl mx-auto leading-relaxed">
-            Eliminate exam-day anxiety with 6 full-syllabus JEE Main mock tests designed to reproduce the exact conditions of the official exam. Includes 100+ hours 1:1 IITian mentorship, chapter-wise mind maps, and a 100% money-back guarantee (Score &gt;97%ile or 100% refund).
+            Eliminate exam-day anxiety with 6 full-syllabus JEE Main mock tests designed to reproduce the exact conditions of the official exam. Includes 100+ hours 1:1 IITian mentorship, chapter-wise mind maps, and a 100% money-back guarantee (Score above 97 percentile and get a 100% fee refund).
           </p>
 
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">

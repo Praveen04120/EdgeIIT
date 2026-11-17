@@ -28,6 +28,7 @@ import PaymentSuccessModal from "@/components/PaymentSuccessModal";
 
 interface BatchDetailClientProps {
   batch: BatchDetail;
+  initialPosters?: Record<string, { posterUrl: string; fit: "cover" | "contain"; position?: string; updatedAt?: string }>;
 }
 
 interface CoursePricingCardInfo {
@@ -38,7 +39,7 @@ interface CoursePricingCardInfo {
   sellingPrice: number;
 }
 
-export default function BatchDetailClient({ batch }: BatchDetailClientProps) {
+export default function BatchDetailClient({ batch, initialPosters }: BatchDetailClientProps) {
   const [pricing, setPricing] = useState<CoursePricingCardInfo>({
     actualPrice: 1499,
     discountedPrice: 999,
@@ -65,7 +66,15 @@ export default function BatchDetailClient({ batch }: BatchDetailClientProps) {
     "overview" | "included" | "schedule" | "guarantee" | "howItWorks" | "about"
   >("overview");
 
-  const [customPoster, setCustomPoster] = useState<{ posterUrl: string; fit: "cover" | "contain"; updatedAt?: string } | null>(null);
+  const initialCustomPoster =
+    initialPosters?.[batch.id] ||
+    initialPosters?.[batch.courseKey] ||
+    initialPosters?.[batch.batchUuid] ||
+    null;
+
+  const [customPoster, setCustomPoster] = useState<{ posterUrl: string; fit: "cover" | "contain"; updatedAt?: string } | null>(
+    initialCustomPoster
+  );
 
   // Fetch live pricing from Supabase
   useEffect(() => {
@@ -652,8 +661,9 @@ export default function BatchDetailClient({ batch }: BatchDetailClientProps) {
             
             {/* Poster Thumbnail */}
             {(() => {
+              const versionToken = customPoster?.updatedAt ? new Date(customPoster.updatedAt).getTime() : "";
               const activePosterUrl = customPoster?.posterUrl
-                ? `${customPoster.posterUrl}?v=${new Date(customPoster.updatedAt || "").getTime() || Date.now()}`
+                ? (versionToken ? `${customPoster.posterUrl}?v=${versionToken}` : customPoster.posterUrl)
                 : batch.posterUrl;
               const activePosterFit = customPoster?.fit === "contain" ? "object-contain" : "object-cover";
 
@@ -717,7 +727,7 @@ export default function BatchDetailClient({ batch }: BatchDetailClientProps) {
             {/* Guarantee Tag */}
             <div className="mt-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-center">
               <span className="text-[11px] font-bold text-amber-900 block leading-tight">
-                🛡️ 100% Refund: {batch.stream === "JEE" ? "Score >97%ile" : "AIR <50,000"} Guarantee
+                🛡️ {batch.stream === "JEE" ? "Score above 97 percentile and get a 100% fee refund." : "Secure a rank under 50,000 and get a 100% fee refund."}
               </span>
             </div>
 

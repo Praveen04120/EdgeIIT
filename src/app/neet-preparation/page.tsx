@@ -162,7 +162,7 @@ export default function NeetPreparationPage() {
           </h1>
 
           <p className="text-base sm:text-lg text-[#202124] max-w-3xl mx-auto leading-relaxed">
-            EdgeIIT helps medical aspirants build rapid recall across Biology, conquer high-yield Chemistry mechanisms, and eliminate calculation errors in Physics through 100+ hours 1:1 IITian mentorship every month, 6 full-length CBT mock tests, chapter-wise visual mind maps, and a 100% refund guarantee (AIR &lt;50,000 or 100% refund).
+            EdgeIIT helps medical aspirants build rapid recall across Biology, conquer high-yield Chemistry mechanisms, and eliminate calculation errors in Physics through 100+ hours 1:1 IITian mentorship every month, 6 full-length CBT mock tests, chapter-wise visual mind maps, and a 100% refund guarantee (Secure a rank under 50,000 and get a 100% fee refund).
           </p>
 
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">

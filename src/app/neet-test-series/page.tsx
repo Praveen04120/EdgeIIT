@@ -151,7 +151,7 @@ export default function NeetTestSeriesPage() {
           </h1>
 
           <p className="text-base sm:text-lg text-[#202124] max-w-3xl mx-auto leading-relaxed">
-            Practice with NCERT-strict questions across Botany, Zoology, Physics, and Chemistry. Includes 100+ hours 1:1 IITian mentorship every month, chapter-wise mind maps, and a 100% money-back guarantee (AIR &lt;50,000 or 100% refund).
+            Practice with NCERT-strict questions across Botany, Zoology, Physics, and Chemistry. Includes 100+ hours 1:1 IITian mentorship every month, chapter-wise mind maps, and a 100% money-back guarantee (Secure a rank under 50,000 and get a 100% fee refund).
           </p>
 
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">

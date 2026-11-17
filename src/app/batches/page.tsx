@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BatchesCatalogueClient from "@/components/batches/BatchesCatalogueClient";
+import { getAllBatchPosters } from "@/lib/batchPosters";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "EdgeIIT Batches | JEE (Main + Advanced) & NEET (UG) Programs",
@@ -16,15 +19,16 @@ export const metadata: Metadata = {
   },
 };
 
-export default function BatchesPage() {
+export default async function BatchesPage() {
+  const initialPosters = await getAllBatchPosters();
+
   return (
     <div className="min-h-screen bg-[#FFFDF9] text-[#202124] flex flex-col">
       <Navbar />
       <main className="flex-1 pt-24 sm:pt-28 pb-16">
-        <BatchesCatalogueClient />
+        <BatchesCatalogueClient initialPosters={initialPosters} />
       </main>
       <Footer />
     </div>
   );
 }
-

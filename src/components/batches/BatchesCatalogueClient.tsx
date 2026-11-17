@@ -14,12 +14,18 @@ interface CoursePricingCardInfo {
   sellingPrice: number;
 }
 
-export default function BatchesCatalogueClient() {
+interface BatchesCatalogueClientProps {
+  initialPosters?: Record<string, { posterUrl: string; fit: "cover" | "contain"; position?: string; updatedAt?: string }>;
+}
+
+export default function BatchesCatalogueClient({ initialPosters }: BatchesCatalogueClientProps = {}) {
   const [streamFilter, setStreamFilter] = useState<"ALL" | "JEE" | "NEET">("ALL");
   const [classFilter, setClassFilter] = useState<"ALL" | "Class 11" | "Class 12" | "Dropper">("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [pricingMap, setPricingMap] = useState<Record<string, CoursePricingCardInfo>>({});
-  const [postersMap, setPostersMap] = useState<Record<string, { posterUrl: string; fit: "cover" | "contain"; position?: string; updatedAt?: string }>>({});
+  const [postersMap, setPostersMap] = useState<Record<string, { posterUrl: string; fit: "cover" | "contain"; position?: string; updatedAt?: string }>>(
+    initialPosters || {}
+  );
 
   useEffect(() => {
     fetch("/api/courses/pricing")
@@ -176,8 +182,9 @@ export default function BatchesCatalogueClient() {
                   {/* Poster */}
                   {(() => {
                     const customPoster = postersMap[batch.id] || postersMap[batch.courseKey] || postersMap[batch.batchUuid];
+                    const versionToken = customPoster?.updatedAt ? new Date(customPoster.updatedAt).getTime() : "";
                     const activePosterUrl = customPoster?.posterUrl
-                      ? `${customPoster.posterUrl}?v=${new Date(customPoster.updatedAt || "").getTime() || Date.now()}`
+                      ? (versionToken ? `${customPoster.posterUrl}?v=${versionToken}` : customPoster.posterUrl)
                       : batch.posterUrl;
                     const activePosterFit = customPoster?.fit === "contain" ? "object-contain" : "object-cover";
 

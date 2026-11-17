@@ -5,17 +5,14 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BatchDetailClient from "@/components/batches/BatchDetailClient";
 import { ALL_BATCHES, getBatchById } from "@/lib/batchData";
+import { getAllBatchPosters } from "@/lib/batchPosters";
+
+export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{
     batchId: string;
   }>;
-}
-
-export async function generateStaticParams() {
-  return ALL_BATCHES.map((batch) => ({
-    batchId: batch.id,
-  }));
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -56,11 +53,13 @@ export default async function BatchPage({ params }: PageProps) {
     notFound();
   }
 
+  const initialPosters = await getAllBatchPosters();
+
   return (
     <div className="min-h-screen bg-[#FFFDF9] text-[#202124] flex flex-col">
       <Navbar />
       <main className="flex-1 pt-24 sm:pt-28 pb-16">
-        <BatchDetailClient batch={batch} />
+        <BatchDetailClient batch={batch} initialPosters={initialPosters} />
       </main>
       <Footer />
     </div>

@@ -11,6 +11,7 @@ interface ProgramsSectionProps {
   purchasingProgramId?: string | null;
   activeExam?: "JEE" | "NEET";
   onTabChange?: (tab: "JEE" | "NEET") => void;
+  initialPosters?: Record<string, { posterUrl: string; fit: "cover" | "contain"; position?: string; updatedAt?: string }>;
 }
 
 interface CoursePricingCardInfo {
@@ -24,12 +25,15 @@ interface CoursePricingCardInfo {
 export default function ProgramsSection({
   activeExam,
   onTabChange,
+  initialPosters,
 }: ProgramsSectionProps) {
   const [internalTab, setInternalTab] = useState<"JEE" | "NEET">("JEE");
   const activeTab = activeExam || internalTab;
   const [highlightedBatch, setHighlightedBatch] = useState<string | null>(null);
   const [pricingMap, setPricingMap] = useState<Record<string, CoursePricingCardInfo>>({});
-  const [postersMap, setPostersMap] = useState<Record<string, { posterUrl: string; fit: "cover" | "contain"; position?: string; updatedAt?: string }>>({});
+  const [postersMap, setPostersMap] = useState<Record<string, { posterUrl: string; fit: "cover" | "contain"; position?: string; updatedAt?: string }>>(
+    initialPosters || {}
+  );
 
   const handleTabSwitch = (tab: "JEE" | "NEET") => {
     setInternalTab(tab);
@@ -215,8 +219,9 @@ export default function ProgramsSection({
                   {/* Batch Poster Image Header */}
                   {(() => {
                     const customPoster = postersMap[batch.id] || postersMap[batch.courseKey] || postersMap[batch.batchUuid];
+                    const versionToken = customPoster?.updatedAt ? new Date(customPoster.updatedAt).getTime() : "";
                     const activePosterUrl = customPoster?.posterUrl
-                      ? `${customPoster.posterUrl}?v=${new Date(customPoster.updatedAt || "").getTime() || Date.now()}`
+                      ? (versionToken ? `${customPoster.posterUrl}?v=${versionToken}` : customPoster.posterUrl)
                       : batch.posterUrl;
                     const activePosterFit = customPoster?.fit === "contain" ? "object-contain" : "object-cover";
 

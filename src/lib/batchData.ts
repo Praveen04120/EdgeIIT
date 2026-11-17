@@ -82,8 +82,8 @@ export const ALL_BATCHES: BatchDetail[] = [
     isPopular: false,
     guarantee: {
       badge: '100% MONEY-BACK OFFER',
-      headline: 'Score >97 Percentile or 100% Fee Refund Guarantee',
-      condition: 'Achieve >97.00 percentile in JEE Main. If your score is not >97 percentile despite following the program, 100% of your course fee is refunded under existing offer conditions.',
+      headline: 'Score above 97 percentile and get a 100% fee refund.',
+      condition: 'Achieve above 97 percentile in JEE Main. If your score is not above 97 percentile despite following the program, 100% of your course fee is refunded under existing offer conditions.',
       terms: [
         'Attempt all 6 scheduled CBT mock tests on the EdgeIIT testing engine.',
         'Attend scheduled 1:1 IITian mentorship sessions.',
@@ -218,8 +218,8 @@ export const ALL_BATCHES: BatchDetail[] = [
     isPopular: true,
     guarantee: {
       badge: '100% MONEY-BACK OFFER',
-      headline: 'Score >97 Percentile or 100% Fee Refund Guarantee',
-      condition: 'Score >97.00 percentile in JEE Main. If your official score does not reach >97 percentile, 100% of your course fee is refunded under existing offer conditions.',
+      headline: 'Score above 97 percentile and get a 100% fee refund.',
+      condition: 'Score above 97 percentile in JEE Main. If your official score does not reach above 97 percentile, 100% of your course fee is refunded under existing offer conditions.',
       terms: [
         'Attempt all 6 scheduled CBT mock tests on the EdgeIIT testing engine.',
         'Attend scheduled 1:1 IITian mentorship and weakness-correction sessions.',
@@ -354,8 +354,8 @@ export const ALL_BATCHES: BatchDetail[] = [
     isPopular: false,
     guarantee: {
       badge: '100% MONEY-BACK OFFER',
-      headline: 'Score >97 Percentile or 100% Fee Refund Guarantee',
-      condition: 'Achieve >97.00 percentile in JEE Main. If you do not cross 97 percentile, 100% of your course fee is refunded under existing offer conditions.',
+      headline: 'Score above 97 percentile and get a 100% fee refund.',
+      condition: 'Achieve above 97 percentile in JEE Main. If you do not cross 97 percentile, 100% of your course fee is refunded under existing offer conditions.',
       terms: [
         'Attempt all 6 scheduled CBT mock tests on the EdgeIIT testing engine.',
         'Participate in scheduled 1:1 weekly mentor reviews.',
@@ -490,8 +490,8 @@ export const ALL_BATCHES: BatchDetail[] = [
     isPopular: false,
     guarantee: {
       badge: '100% MONEY-BACK OFFER',
-      headline: 'AIR <50,000 or 100% Fee Refund Guarantee',
-      condition: 'Secure an All-India Rank (AIR) within top 50,000 in NEET. If you do not achieve AIR <50,000 despite following the program, 100% of your course fee is refunded under existing offer conditions.',
+      headline: 'Secure a rank under 50,000 and get a 100% fee refund.',
+      condition: 'Secure an All-India Rank (AIR) under 50,000 in NEET. If you do not achieve a rank under 50,000 despite following the program, 100% of your course fee is refunded under existing offer conditions.',
       terms: [
         'Attempt all 6 scheduled NEET CBT mock tests on EdgeIIT.',
         'Attend scheduled 1:1 mentorship and study check-in sessions.',
@@ -626,7 +626,7 @@ export const ALL_BATCHES: BatchDetail[] = [
     isPopular: true,
     guarantee: {
       badge: '100% MONEY-BACK OFFER',
-      headline: 'AIR <50,000 or 100% Fee Refund Guarantee',
+      headline: 'Secure a rank under 50,000 and get a 100% fee refund.',
       condition: 'Achieve All-India Rank (AIR) under 50,000 in NEET. If your AIR is not under 50,000 despite following the program, 100% of your course fee is refunded under existing offer conditions.',
       terms: [
         'Attempt all 6 scheduled CBT mock tests on the EdgeIIT testing engine.',
@@ -762,7 +762,7 @@ export const ALL_BATCHES: BatchDetail[] = [
     isPopular: false,
     guarantee: {
       badge: '100% MONEY-BACK OFFER',
-      headline: 'AIR <50,000 or 100% Fee Refund Guarantee',
+      headline: 'Secure a rank under 50,000 and get a 100% fee refund.',
       condition: 'Achieve an All-India Rank (AIR) under 50,000 in NEET. If your AIR is not under 50,000 despite adhering to the program guidelines, 100% of your course fee is refunded under existing offer conditions.',
       terms: [
         'Attempt all 6 scheduled CBT mock tests on the EdgeIIT testing engine.',
