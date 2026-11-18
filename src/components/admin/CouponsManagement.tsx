@@ -104,6 +104,7 @@ export default function CouponsManagement() {
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [deletingCouponId, setDeletingCouponId] = useState<string | null>(null);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -566,41 +567,54 @@ export default function CouponsManagement() {
     }
   };
 
-  // Delete or Deactivate Coupon (distinguishes permanent delete vs financial deactivation)
+  // Delete or Archive Coupon (strictly synchronized with database confirmation)
   const handleDeleteCoupon = async (coupon: CouponItem) => {
+    if (deletingCouponId) return;
+
     const isRedeemed = coupon.successful_redemptions > 0;
     const confirmPrompt = isRedeemed
-      ? `Coupon "${coupon.code}" has ${coupon.successful_redemptions} successful redemptions. To preserve financial audit records, it will be deactivated (not permanently deleted). Proceed with deactivation?`
-      : `Are you sure you want to permanently delete coupon "${coupon.code}"? This will remove the record from the database.`;
+      ? `Coupon "${coupon.code}" has ${coupon.successful_redemptions} historical redemption(s). Confirming will archive and remove it from your active coupon list while preserving all student payment and redemption audit records. Proceed?`
+      : `Are you sure you want to permanently delete coupon "${coupon.code}"? This will permanently remove the record from the database.`;
 
     if (!window.confirm(confirmPrompt)) return;
+
+    setDeletingCouponId(coupon.id);
+    setError(null);
+    setSuccessMessage(null);
 
     try {
       const res = await fetch(`/api/admin/coupons?id=${encodeURIComponent(coupon.id)}`, {
         method: "DELETE",
+        cache: "no-store",
       });
       const data = await res.json().catch(() => null);
+
       if (res.ok && data?.success) {
+        // Refresh fresh list directly from database first so UI matches persisted state
+        await fetchData();
+
         if (data.disabledInstead) {
           setSuccessMessage(
             data.message ||
               `Coupon "${coupon.code}" has ${coupon.successful_redemptions} redemptions and was deactivated to protect financial audit history.`
           );
-          setCoupons((prev) =>
-            prev.map((c) => (c.id === coupon.id ? { ...c, is_active: false } : c))
+        } else if (data.archived) {
+          setSuccessMessage(
+            data.message ||
+              `Coupon "${coupon.code}" was archived and removed from your active list while preserving financial audit history.`
           );
         } else {
           setSuccessMessage(
             data.message || `Coupon "${coupon.code}" was permanently deleted from the database.`
           );
-          setCoupons((prev) => prev.filter((c) => c.id !== coupon.id));
         }
-        fetchData();
       } else {
-        setError(data?.error || "Failed to delete coupon.");
+        setError(data?.error || "Failed to delete coupon from database. Please try again.");
       }
     } catch {
-      setError("Unable to delete coupon. Please try again.");
+      setError("Unable to delete coupon. Please check your connection and try again.");
+    } finally {
+      setDeletingCouponId(null);
     }
   };
 
@@ -1042,10 +1056,19 @@ export default function CouponsManagement() {
 
                           <button
                             onClick={() => handleDeleteCoupon(coupon)}
-                            title="Delete Coupon"
-                            className="p-1.5 rounded-lg hover:bg-rose-100 text-muted-foreground hover:text-rose-600 transition-colors"
+                            disabled={deletingCouponId === coupon.id}
+                            title={
+                              coupon.successful_redemptions > 0
+                                ? "Archive & Remove Coupon"
+                                : "Delete Coupon Permanently"
+                            }
+                            className="p-1.5 rounded-lg hover:bg-rose-100 text-muted-foreground hover:text-rose-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            {deletingCouponId === coupon.id ? (
+                              <RefreshCw className="w-3.5 h-3.5 animate-spin text-rose-600" />
+                            ) : (
+                              <Trash2 className="w-3.5 h-3.5" />
+                            )}
                           </button>
                         </div>
                       </td>

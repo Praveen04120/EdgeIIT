@@ -172,7 +172,7 @@ export async function PUT(request: NextRequest) {
 
 /**
  * DELETE /api/admin/coupons?id=...
- * Deletes or deactivates a coupon
+ * Permanently deletes an unredeemed coupon or safely archives/deactivates a redeemed coupon
  */
 export async function DELETE(request: NextRequest) {
   if (!requireAdmin(request)) {
@@ -187,14 +187,39 @@ export async function DELETE(request: NextRequest) {
 
     const result = await deleteCoupon(id);
     if (!result.success) {
-      return NextResponse.json({ success: false, error: result.error }, { status: 400 });
+      return NextResponse.json(
+        { success: false, error: result.error || "Failed to delete coupon." },
+        {
+          status: 400,
+          headers: {
+            "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+            Pragma: "no-cache",
+            Expires: "0",
+          },
+        }
+      );
     }
 
-    return NextResponse.json({
-      success: true,
-      disabledInstead: result.disabledInstead,
-      message: result.disabledInstead ? result.error : "Coupon successfully deleted.",
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        archived: Boolean(result.archived),
+        disabledInstead: Boolean(result.disabledInstead),
+        message:
+          result.message ||
+          (result.disabledInstead
+            ? result.error || "Coupon was deactivated to preserve financial audit history."
+            : "Coupon successfully deleted."),
+      },
+      {
+        status: 200,
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+          Pragma: "no-cache",
+          Expires: "0",
+        },
+      }
+    );
   } catch (error: any) {
     console.error("[Admin Coupons DELETE Error]:", error);
     return NextResponse.json(

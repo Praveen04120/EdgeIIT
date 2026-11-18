@@ -20,6 +20,8 @@ export interface Coupon {
   starts_at: string | null; // ISO timestamp
   expires_at: string | null; // ISO timestamp
   is_active: boolean;
+  is_archived?: boolean;
+  archived_at?: string | null;
   description?: string | null;
   created_at: string;
   updated_at: string;
@@ -309,7 +311,10 @@ async function getStorageMode(supabase: SupabaseClient): Promise<"coupons_table"
 /**
  * Fetches all coupons directly from the real Supabase database
  */
-async function fetchCouponsFromDb(supabase: SupabaseClient): Promise<Coupon[]> {
+async function fetchCouponsFromDb(
+  supabase: SupabaseClient,
+  includeArchived = false
+): Promise<Coupon[]> {
   const mode = await getStorageMode(supabase);
   if (mode === "coupons_table") {
     const { data, error } = await supabase
@@ -320,30 +325,34 @@ async function fetchCouponsFromDb(supabase: SupabaseClient): Promise<Coupon[]> {
       console.error("[Supabase coupons select error]:", error);
       throw new Error(error.message);
     }
-    return ((data as Coupon[]) || []).map((c) => {
-      const isPortalEnabled = Boolean(c.referral_portal_enabled);
-      const hasPassword = Boolean(c.referral_password_hash);
-      const referralStatus: "CONFIGURED" | "DISABLED" | "NOT_CONFIGURED" =
-        hasPassword && isPortalEnabled
-          ? "CONFIGURED"
-          : hasPassword && !isPortalEnabled
-          ? "DISABLED"
-          : "NOT_CONFIGURED";
+    return ((data as Coupon[]) || [])
+      .filter((c) => includeArchived || !c.is_archived)
+      .map((c) => {
+        const isPortalEnabled = Boolean(c.referral_portal_enabled);
+        const hasPassword = Boolean(c.referral_password_hash);
+        const referralStatus: "CONFIGURED" | "DISABLED" | "NOT_CONFIGURED" =
+          hasPassword && isPortalEnabled
+            ? "CONFIGURED"
+            : hasPassword && !isPortalEnabled
+            ? "DISABLED"
+            : "NOT_CONFIGURED";
 
-      return {
-        ...c,
-        referral_portal_enabled: isPortalEnabled,
-        referral_password_hash: c.referral_password_hash || null,
-        partner_name: c.partner_name || null,
-        referral_status: referralStatus,
-      };
-    });
+        return {
+          ...c,
+          is_archived: Boolean(c.is_archived),
+          archived_at: c.archived_at || null,
+          referral_portal_enabled: isPortalEnabled,
+          referral_password_hash: c.referral_password_hash || null,
+          partner_name: c.partner_name || null,
+          referral_status: referralStatus,
+        };
+      });
   }
 
   // audit_table mode in Supabase
   const { data, error } = await supabase
     .from("admin_audit_logs")
-    .select("entity_id, details, created_at")
+    .select("action, entity_id, details, created_at")
     .eq("entity_type", "coupons")
     .order("created_at", { ascending: false });
 
@@ -353,6 +362,7 @@ async function fetchCouponsFromDb(supabase: SupabaseClient): Promise<Coupon[]> {
   }
 
   const couponMap = new Map<string, Coupon>();
+  const seenCodes = new Set<string>();
   for (const row of data || []) {
     let raw = row.details;
     if (typeof raw === "string") {
@@ -366,38 +376,46 @@ async function fetchCouponsFromDb(supabase: SupabaseClient): Promise<Coupon[]> {
     const c = raw as Coupon;
     if (!c.code || !c.id) continue;
     const normalizedCode = c.code.trim().toUpperCase();
-    if (!couponMap.has(normalizedCode)) {
-      const isPortalEnabled = Boolean(c.referral_portal_enabled);
-      const hasPassword = Boolean(c.referral_password_hash);
-      const referralStatus: "CONFIGURED" | "DISABLED" | "NOT_CONFIGURED" =
-        hasPassword && isPortalEnabled
-          ? "CONFIGURED"
-          : hasPassword && !isPortalEnabled
-          ? "DISABLED"
-          : "NOT_CONFIGURED";
+    if (seenCodes.has(normalizedCode)) continue;
+    seenCodes.add(normalizedCode);
 
-      couponMap.set(normalizedCode, {
-        id: c.id,
-        code: normalizedCode,
-        discount_amount: Number(c.discount_amount) || 0,
-        applicable_batch_ids: Array.isArray(c.applicable_batch_ids) ? c.applicable_batch_ids : [],
-        max_redemptions:
-          c.max_redemptions !== undefined && c.max_redemptions !== null && (c.max_redemptions as any) !== ""
-            ? Number(c.max_redemptions)
-            : null,
-        successful_redemptions: Number(c.successful_redemptions || 0),
-        starts_at: c.starts_at || null,
-        expires_at: c.expires_at || null,
-        is_active: Boolean(c.is_active),
-        description: c.description || null,
-        created_at: c.created_at || row.created_at || new Date().toISOString(),
-        updated_at: c.updated_at || row.created_at || new Date().toISOString(),
-        referral_portal_enabled: isPortalEnabled,
-        referral_password_hash: c.referral_password_hash || null,
-        partner_name: c.partner_name || null,
-        referral_status: referralStatus,
-      });
+    const isArchived = row.action === "COUPON_ARCHIVED" || Boolean(c.is_archived);
+    if (!includeArchived && isArchived) {
+      continue;
     }
+
+    const isPortalEnabled = Boolean(c.referral_portal_enabled);
+    const hasPassword = Boolean(c.referral_password_hash);
+    const referralStatus: "CONFIGURED" | "DISABLED" | "NOT_CONFIGURED" =
+      hasPassword && isPortalEnabled
+        ? "CONFIGURED"
+        : hasPassword && !isPortalEnabled
+        ? "DISABLED"
+        : "NOT_CONFIGURED";
+
+    couponMap.set(normalizedCode, {
+      id: c.id,
+      code: normalizedCode,
+      discount_amount: Number(c.discount_amount) || 0,
+      applicable_batch_ids: Array.isArray(c.applicable_batch_ids) ? c.applicable_batch_ids : [],
+      max_redemptions:
+        c.max_redemptions !== undefined && c.max_redemptions !== null && (c.max_redemptions as any) !== ""
+          ? Number(c.max_redemptions)
+          : null,
+      successful_redemptions: Number(c.successful_redemptions || 0),
+      starts_at: c.starts_at || null,
+      expires_at: c.expires_at || null,
+      is_active: isArchived ? false : Boolean(c.is_active),
+      is_archived: isArchived,
+      archived_at: c.archived_at || null,
+      description: c.description || null,
+      created_at: c.created_at || row.created_at || new Date().toISOString(),
+      updated_at: c.updated_at || row.created_at || new Date().toISOString(),
+      referral_portal_enabled: isPortalEnabled,
+      referral_password_hash: c.referral_password_hash || null,
+      partner_name: c.partner_name || null,
+      referral_status: referralStatus,
+    });
   }
 
   return Array.from(couponMap.values());
@@ -1176,9 +1194,16 @@ export async function createCoupon(params: {
 
   const mode = await getStorageMode(supabase);
 
-  // Check duplicate coupon code in Supabase
-  const allExisting = await fetchCouponsFromDb(supabase);
-  if (allExisting.some((c) => c.code.toUpperCase() === code)) {
+  // Check duplicate coupon code in Supabase (including archived financial codes)
+  const allExisting = await fetchCouponsFromDb(supabase, true);
+  const existingMatch = allExisting.find((c) => c.code.toUpperCase() === code);
+  if (existingMatch) {
+    if (existingMatch.is_archived) {
+      return {
+        success: false,
+        error: `Coupon code '${code}' was previously archived with historical redemption records and cannot be reused. Please choose a different code.`,
+      };
+    }
     return { success: false, error: `Coupon code '${code}' already exists.` };
   }
 
@@ -1443,11 +1468,20 @@ export async function updateCoupon(
 }
 
 /**
- * Admin: Delete a coupon from Supabase (only permitted if no redemptions exist, else safe deactivation)
+ * Admin: Delete a coupon from Supabase.
+ * - If 0 redemptions: permanently hard-deletes all matching coupon rows and verifies complete removal.
+ * - If >0 redemptions: preserves all financial/student redemption audit records and soft-archives
+ *   the coupon (audit_table mode) or deactivates it (coupons_table mode), verifying DB persistence.
  */
 export async function deleteCoupon(
   id: string
-): Promise<{ success: boolean; error?: string; disabledInstead?: boolean; message?: string }> {
+): Promise<{
+  success: boolean;
+  error?: string;
+  disabledInstead?: boolean;
+  archived?: boolean;
+  message?: string;
+}> {
   const supabase = getSupabaseServerClient();
   if (!supabase) {
     return { success: false, error: "Supabase database client is not configured." };
@@ -1467,8 +1501,93 @@ export async function deleteCoupon(
     return { success: false, error: `Coupon '${cleanId}' not found in database.` };
   }
 
-  // If coupon already has redemptions, soft-deactivate it to preserve financial audit records
+  const mode = await getStorageMode(supabase);
+
+  // If coupon already has financial redemptions, preserve all redemption audit history
   if (existingCoupon.successful_redemptions > 0) {
+    if (mode === "audit_table") {
+      // Soft-archive the coupon row while preserving every redemption & payment audit record
+      const nowIso = new Date().toISOString();
+      const { data: couponRows, error: fetchRowsErr } = await supabase
+        .from("admin_audit_logs")
+        .select("id, entity_id, details")
+        .eq("entity_type", "coupons");
+
+      if (fetchRowsErr) {
+        console.error("[Supabase admin_audit_logs archive fetch error]:", fetchRowsErr);
+        return { success: false, error: fetchRowsErr.message };
+      }
+
+      const normalizedCode = existingCoupon.code.trim().toUpperCase();
+      const matchingRows = (couponRows || []).filter((row: any) => {
+        let raw = row.details;
+        if (typeof raw === "string") {
+          try {
+            raw = JSON.parse(raw);
+          } catch {
+            raw = {};
+          }
+        }
+        const rowCode = String(raw?.code || "").trim().toUpperCase();
+        return (
+          row.entity_id === existingCoupon.id ||
+          raw?.id === existingCoupon.id ||
+          (rowCode !== "" && rowCode === normalizedCode)
+        );
+      });
+
+      if (matchingRows.length === 0) {
+        return { success: false, error: `Coupon '${existingCoupon.code}' record not found in database.` };
+      }
+
+      const archivedDetails = {
+        ...existingCoupon,
+        is_active: false,
+        is_archived: true,
+        archived_at: nowIso,
+        updated_at: nowIso,
+      };
+
+      const matchingIds = matchingRows.map((r: any) => r.id);
+      const { data: updatedRows, error: archiveErr } = await supabase
+        .from("admin_audit_logs")
+        .update({
+          action: "COUPON_ARCHIVED",
+          details: archivedDetails,
+        })
+        .in("id", matchingIds)
+        .select("id");
+
+      if (archiveErr || !updatedRows || updatedRows.length === 0) {
+        console.error("[Supabase admin_audit_logs archive error]:", archiveErr);
+        return {
+          success: false,
+          error: archiveErr?.message || "Database failed to archive coupon record.",
+        };
+      }
+
+      // Strict verification: ensure archived coupon no longer appears in active database listing
+      const afterArchive = await fetchCouponsFromDb(supabase);
+      const stillVisible = afterArchive.some(
+        (c) => c.id === existingCoupon.id || c.code.trim().toUpperCase() === normalizedCode
+      );
+      if (stillVisible) {
+        return {
+          success: false,
+          error: "Database verification failed: coupon still appears active after archival.",
+        };
+      }
+
+      const reasonMsg = `Coupon '${existingCoupon.code}' has ${existingCoupon.successful_redemptions} redemption record(s). It has been archived and removed from your active list while preserving all student financial audit history.`;
+      return {
+        success: true,
+        archived: true,
+        disabledInstead: false,
+        message: reasonMsg,
+      };
+    }
+
+    // coupons_table mode fallback: deactivate to preserve foreign key constraints
     const updateRes = await updateCoupon(existingCoupon.id, { is_active: false });
     if (!updateRes.success) {
       return { success: false, error: updateRes.error };
@@ -1477,67 +1596,127 @@ export async function deleteCoupon(
     return {
       success: true,
       disabledInstead: true,
+      archived: false,
       message: reasonMsg,
       error: reasonMsg,
     };
   }
 
-  const mode = await getStorageMode(supabase);
-
+  // Zero redemptions: Permanent hard deletion from database
   if (mode === "coupons_table") {
-    const { error } = await supabase.from("coupons").delete().eq("id", existingCoupon.id);
+    const { data: deletedRows, error } = await supabase
+      .from("coupons")
+      .delete()
+      .eq("id", existingCoupon.id)
+      .select("id");
+
     if (error) {
       console.error("[Supabase coupons delete error]:", error);
       return { success: false, error: error.message };
     }
+
+    if (!deletedRows || deletedRows.length === 0) {
+      return {
+        success: false,
+        error: "Database delete operation affected 0 rows. Coupon was not deleted.",
+      };
+    }
+
+    // Strict post-delete verification
+    const { data: remainingRows, error: verifyErr } = await supabase
+      .from("coupons")
+      .select("id")
+      .eq("id", existingCoupon.id);
+
+    if (verifyErr || (remainingRows && remainingRows.length > 0)) {
+      return {
+        success: false,
+        error: verifyErr?.message || "Database verification failed: coupon record still exists.",
+      };
+    }
+
     return {
       success: true,
       disabledInstead: false,
+      archived: false,
       message: `Coupon '${existingCoupon.code}' was permanently deleted from the database.`,
     };
   }
 
-  // audit_table mode in Supabase
-  // Delete all rows matching entity_id or details->>code
-  const { error: delErr1 } = await supabase
+  // audit_table mode in Supabase: locate ALL matching coupon rows (including any duplicates)
+  const { data: couponRows, error: lookupErr } = await supabase
     .from("admin_audit_logs")
-    .delete()
-    .eq("entity_type", "coupons")
-    .eq("entity_id", existingCoupon.id);
+    .select("id, entity_id, details")
+    .eq("entity_type", "coupons");
 
-  if (delErr1) {
-    console.error("[Supabase admin_audit_logs delete error by entity_id]:", delErr1);
-    return { success: false, error: delErr1.message };
+  if (lookupErr) {
+    console.error("[Supabase admin_audit_logs lookup before delete error]:", lookupErr);
+    return { success: false, error: lookupErr.message };
   }
 
-  // Also clean any rows matching code or id in details
-  await supabase
+  const normalizedCode = existingCoupon.code.trim().toUpperCase();
+  const matchingRowIds = (couponRows || [])
+    .filter((row: any) => {
+      let raw = row.details;
+      if (typeof raw === "string") {
+        try {
+          raw = JSON.parse(raw);
+        } catch {
+          raw = {};
+        }
+      }
+      const rowCode = String(raw?.code || "").trim().toUpperCase();
+      return (
+        row.entity_id === existingCoupon.id ||
+        raw?.id === existingCoupon.id ||
+        (rowCode !== "" && rowCode === normalizedCode)
+      );
+    })
+    .map((row: any) => row.id);
+
+  if (matchingRowIds.length === 0) {
+    return {
+      success: false,
+      error: `Coupon '${existingCoupon.code}' could not be located for deletion.`,
+    };
+  }
+
+  // Delete all matching rows by exact primary key and confirm deleted rows
+  const { data: deletedRows, error: delErr } = await supabase
     .from("admin_audit_logs")
     .delete()
-    .eq("entity_type", "coupons")
-    .eq("details->>code", existingCoupon.code);
+    .in("id", matchingRowIds)
+    .select("id");
 
-  await supabase
-    .from("admin_audit_logs")
-    .delete()
-    .eq("entity_type", "coupons")
-    .eq("details->>id", existingCoupon.id);
+  if (delErr) {
+    console.error("[Supabase admin_audit_logs delete error]:", delErr);
+    return { success: false, error: delErr.message };
+  }
 
-  // Strict Database Verification: Confirm the deleted coupon no longer exists
-  const { data: remainingRow } = await supabase
-    .from("admin_audit_logs")
-    .select("id")
-    .eq("entity_type", "coupons")
-    .eq("entity_id", existingCoupon.id)
-    .maybeSingle();
+  if (!deletedRows || deletedRows.length === 0) {
+    return {
+      success: false,
+      error: "Database delete operation affected 0 rows. Coupon was not deleted.",
+    };
+  }
 
-  if (remainingRow) {
-    return { success: false, error: "Database failed to delete coupon record." };
+  // Strict Database Verification: Re-query DB to guarantee zero matching rows remain
+  const remainingCoupons = await fetchCouponsFromDb(supabase, true);
+  const stillExists = remainingCoupons.some(
+    (c) => c.id === existingCoupon.id || c.code.trim().toUpperCase() === normalizedCode
+  );
+
+  if (stillExists) {
+    return {
+      success: false,
+      error: "Database verification failed: coupon record still exists after delete.",
+    };
   }
 
   return {
     success: true,
     disabledInstead: false,
+    archived: false,
     message: `Coupon '${existingCoupon.code}' was permanently deleted from the database.`,
   };
 }
