@@ -15,6 +15,8 @@ import {
   Tag,
   Check,
 } from "lucide-react";
+import { useLiveCoursePricing, CoursePricingCardInfo } from "@/lib/livePricingSync";
+import { calculateStackedPricing } from "@/lib/coursePricing";
 
 interface CheckoutCouponModalProps {
   isOpen: boolean;
@@ -52,15 +54,15 @@ export default function CheckoutCouponModal({
   const [isValidating, setIsValidating] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCouponInfo | null>(null);
+  const [priceChangeNotice, setPriceChangeNotice] = useState<string | null>(null);
 
-  // Dynamic course pricing state initialized with live prop or null (never hardcoded 750)
-  const [coursePricing, setCoursePricing] = useState<{
-    actualPrice: number;
-    discountedPrice: number;
-    hasDiscount: boolean;
-    courseDiscount: number;
-    sellingPrice: number;
-  } | null>(initialPricing || null);
+  const { getPricingForProgram } = useLiveCoursePricing();
+  const livePricing = programId ? getPricingForProgram(programId) : null;
+
+  // Dynamic course pricing state initialized with live prop or hook
+  const [coursePricing, setCoursePricing] = useState<CoursePricingCardInfo | null>(
+    initialPricing || livePricing || null
+  );
 
   // Synchronize when initialPricing prop arrives or changes
   useEffect(() => {
@@ -69,30 +71,40 @@ export default function CheckoutCouponModal({
     }
   }, [initialPricing]);
 
-  // Fetch course pricing whenever modal opens or programId changes
+  // Synchronize with live pricing updates in real-time
   useEffect(() => {
-    if (!isOpen || !programId) return;
-    const normKey = programId.toUpperCase().replace(/[\s-]+/g, "_");
-    fetch("/api/courses/pricing")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.pricing) {
-          const p = data.pricing[normKey];
-          if (p) {
-            setCoursePricing({
-              actualPrice: p.actualPrice,
-              discountedPrice: p.discountedPrice,
-              hasDiscount: p.hasDiscount,
-              courseDiscount: p.courseDiscount,
-              sellingPrice: p.sellingPrice,
-            });
-          }
-        }
-      })
-      .catch((err) => {
-        console.warn("[Checkout Pricing Fetch Warning]:", err);
-      });
-  }, [isOpen, programId]);
+    if (!livePricing) return;
+    setCoursePricing((prev) => {
+      if (!prev) return livePricing;
+      // If price changed while checkout modal was open
+      if (
+        prev.discountedPrice !== livePricing.discountedPrice ||
+        prev.actualPrice !== livePricing.actualPrice
+      ) {
+        setPriceChangeNotice(
+          `Notice: Course price was updated to ₹${livePricing.discountedPrice}. Your payable amount and discount have been refreshed.`
+        );
+        return livePricing;
+      }
+      return prev;
+    });
+  }, [livePricing]);
+
+  // When course pricing updates, recompute coupon discount if applied
+  useEffect(() => {
+    if (appliedCoupon && coursePricing) {
+      const stacked = calculateStackedPricing(
+        coursePricing.actualPrice,
+        coursePricing.discountedPrice,
+        appliedCoupon.discount_amount
+      );
+      if (appliedCoupon.final_price !== stacked.finalPrice) {
+        setAppliedCoupon((prev) =>
+          prev ? { ...prev, final_price: stacked.finalPrice } : null
+        );
+      }
+    }
+  }, [coursePricing, appliedCoupon]);
 
   // Reset coupon state if the program changes
   useEffect(() => {
@@ -265,6 +277,13 @@ export default function CheckoutCouponModal({
               <div className="flex items-center gap-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs animate-in fade-in">
                 <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
                 <span>{validationError}</span>
+              </div>
+            )}
+            {/* Price Change Notice */}
+            {priceChangeNotice && (
+              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs animate-in fade-in">
+                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>{priceChangeNotice}</span>
               </div>
             )}
           </div>

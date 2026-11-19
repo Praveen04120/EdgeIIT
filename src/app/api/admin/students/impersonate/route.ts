@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
+import { ADMIN_COOKIE_NAME, verifyAdminSessionToken, isSuperAdmin } from "@/lib/adminAuth";
 import {
   STUDENT_COOKIE_NAME,
   createImpersonationToken,
@@ -19,6 +19,12 @@ export async function POST(request: NextRequest) {
   const adminCookie = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
   if (!verifyAdminSessionToken(adminCookie)) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+  if (!isSuperAdmin(adminCookie)) {
+    return NextResponse.json(
+      { success: false, error: "Access denied: Test Manager role does not have permission for Student Impersonation." },
+      { status: 403 }
+    );
   }
 
   const supabase = getSupabaseServerClient();

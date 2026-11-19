@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, Sparkles, Check, ShieldCheck } from "lucide-react";
 import { ALL_BATCHES, BatchDetail } from "@/lib/batchData";
+import { useLiveCoursePricing, CoursePricingCardInfo } from "@/lib/livePricingSync";
 
 interface ProgramsSectionProps {
   onBuyNow?: (programId: string, programName: string, pricing?: CoursePricingCardInfo) => void;
@@ -12,14 +13,6 @@ interface ProgramsSectionProps {
   activeExam?: "JEE" | "NEET";
   onTabChange?: (tab: "JEE" | "NEET") => void;
   initialPosters?: Record<string, { posterUrl: string; fit: "cover" | "contain"; position?: string; updatedAt?: string }>;
-}
-
-interface CoursePricingCardInfo {
-  actualPrice: number;
-  discountedPrice: number;
-  hasDiscount: boolean;
-  courseDiscount: number;
-  sellingPrice: number;
 }
 
 export default function ProgramsSection({
@@ -30,7 +23,7 @@ export default function ProgramsSection({
   const [internalTab, setInternalTab] = useState<"JEE" | "NEET">("JEE");
   const activeTab = activeExam || internalTab;
   const [highlightedBatch, setHighlightedBatch] = useState<string | null>(null);
-  const [pricingMap, setPricingMap] = useState<Record<string, CoursePricingCardInfo>>({});
+  const { pricingMap, getPricingForProgram } = useLiveCoursePricing();
   const [postersMap, setPostersMap] = useState<Record<string, { posterUrl: string; fit: "cover" | "contain"; position?: string; updatedAt?: string }>>(
     initialPosters || {}
   );
@@ -54,32 +47,7 @@ export default function ProgramsSection({
           console.warn("[ProgramsSection Posters Fetch Error]:", err);
         });
     }
-
-    // Passive pricing check
-    fetch("/api/courses/pricing")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.pricing) {
-          setPricingMap(data.pricing);
-        }
-      })
-      .catch((err) => {
-        console.warn("[ProgramsSection Pricing Fetch Error]:", err);
-      });
   }, [initialPosters]);
-
-  const getPricingForProgram = (courseKey: string): CoursePricingCardInfo => {
-    const key = courseKey.toUpperCase().replace(/-/g, "_");
-    return (
-      pricingMap[key] || {
-        actualPrice: 1499,
-        discountedPrice: 999,
-        hasDiscount: true,
-        courseDiscount: 500,
-        sellingPrice: 999,
-      }
-    );
-  };
 
   useEffect(() => {
     const handleUrlOrEvent = (targetExam?: "JEE" | "NEET", targetBatch?: string) => {

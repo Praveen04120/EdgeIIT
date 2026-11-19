@@ -1,16 +1,18 @@
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 import { NextResponse } from "next/server";
 import { getAllCoursePricing } from "@/lib/coursePricing";
-
-export const revalidate = 60;
 
 export async function GET() {
   try {
     const pricing = await getAllCoursePricing();
+    const now = Date.now();
     return NextResponse.json(
-      { success: true, pricing },
+      { success: true, pricing, updatedAt: now },
       {
         headers: {
-          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+          "Cache-Control": "public, max-age=0, s-maxage=5, stale-while-revalidate=15, must-revalidate",
         },
       }
     );

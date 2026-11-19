@@ -9,11 +9,17 @@ import {
   deleteCoupon,
   hashReferralPassword,
 } from "@/lib/coupons";
-import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
+import { ADMIN_COOKIE_NAME, verifyAdminSessionToken, isSuperAdmin } from "@/lib/adminAuth";
 
-function requireAdmin(request: NextRequest): boolean {
+function requireSuperAdmin(request: NextRequest): { authenticated: boolean; authorized: boolean } {
   const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  return verifyAdminSessionToken(token);
+  if (!verifyAdminSessionToken(token)) {
+    return { authenticated: false, authorized: false };
+  }
+  if (!isSuperAdmin(token)) {
+    return { authenticated: true, authorized: false };
+  }
+  return { authenticated: true, authorized: true };
 }
 
 /**
@@ -21,8 +27,15 @@ function requireAdmin(request: NextRequest): boolean {
  * Returns all coupons with stats, batches, and filters
  */
 export async function GET(request: NextRequest) {
-  if (!requireAdmin(request)) {
+  const auth = requireSuperAdmin(request);
+  if (!auth.authenticated) {
     return NextResponse.json({ success: false, error: "Unauthorized access." }, { status: 401 });
+  }
+  if (!auth.authorized) {
+    return NextResponse.json(
+      { success: false, error: "Access denied: Test Manager role does not have permission for Coupon Management." },
+      { status: 403 }
+    );
   }
 
   try {
@@ -55,8 +68,15 @@ export async function GET(request: NextRequest) {
  * Creates a new coupon
  */
 export async function POST(request: NextRequest) {
-  if (!requireAdmin(request)) {
+  const auth = requireSuperAdmin(request);
+  if (!auth.authenticated) {
     return NextResponse.json({ success: false, error: "Unauthorized access." }, { status: 401 });
+  }
+  if (!auth.authorized) {
+    return NextResponse.json(
+      { success: false, error: "Access denied: Test Manager role does not have permission for Coupon Management." },
+      { status: 403 }
+    );
   }
 
   try {
@@ -117,8 +137,15 @@ export async function POST(request: NextRequest) {
  * Updates an existing coupon
  */
 export async function PUT(request: NextRequest) {
-  if (!requireAdmin(request)) {
+  const auth = requireSuperAdmin(request);
+  if (!auth.authenticated) {
     return NextResponse.json({ success: false, error: "Unauthorized access." }, { status: 401 });
+  }
+  if (!auth.authorized) {
+    return NextResponse.json(
+      { success: false, error: "Access denied: Test Manager role does not have permission for Coupon Management." },
+      { status: 403 }
+    );
   }
 
   try {
@@ -175,8 +202,15 @@ export async function PUT(request: NextRequest) {
  * Permanently deletes an unredeemed coupon or safely archives/deactivates a redeemed coupon
  */
 export async function DELETE(request: NextRequest) {
-  if (!requireAdmin(request)) {
+  const auth = requireSuperAdmin(request);
+  if (!auth.authenticated) {
     return NextResponse.json({ success: false, error: "Unauthorized access." }, { status: 401 });
+  }
+  if (!auth.authorized) {
+    return NextResponse.json(
+      { success: false, error: "Access denied: Test Manager role does not have permission for Coupon Management." },
+      { status: 403 }
+    );
   }
 
   try {

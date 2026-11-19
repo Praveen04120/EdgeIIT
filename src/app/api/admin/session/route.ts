@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
+import { ADMIN_COOKIE_NAME, getAdminSession } from "@/lib/adminAuth";
 
 export async function GET(request: NextRequest) {
   const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  const isAuthenticated = verifyAdminSessionToken(token);
+  const session = getAdminSession(token);
 
-  if (!isAuthenticated) {
+  if (!session.valid) {
     return NextResponse.json(
       { authenticated: false },
       {
@@ -18,5 +18,5 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  return NextResponse.json({ authenticated: true });
+  return NextResponse.json({ authenticated: true, role: session.role });
 }

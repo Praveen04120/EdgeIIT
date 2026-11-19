@@ -5,7 +5,7 @@ import {
   checkRateLimit,
   recordFailedAttempt,
   resetRateLimit,
-  verifyAdminPassword,
+  verifyAdminPasswordAndRole,
   createAdminSessionToken,
 } from "@/lib/adminAuth";
 
@@ -38,9 +38,9 @@ export async function POST(request: NextRequest) {
     }
 
     // 2. Server-side Timing-Safe Password Verification
-    const isCorrect = verifyAdminPassword(password);
+    const authResult = verifyAdminPasswordAndRole(password);
 
-    if (!isCorrect) {
+    if (!authResult.valid || !authResult.role) {
       const failInfo = recordFailedAttempt(ip);
 
       // Add a progressive artificial delay to frustrate automated brute-force attacks
@@ -66,13 +66,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 3. Password is valid -> reset rate limit and issue secure session cookie
+    // 3. Password is valid -> reset rate limit and issue secure role-scoped session cookie
     resetRateLimit(ip);
-    const sessionToken = createAdminSessionToken();
+    const sessionToken = createAdminSessionToken(authResult.role);
 
     const response = NextResponse.json({
       success: true,
       message: "Admin authentication successful",
+      role: authResult.role,
     });
 
     response.cookies.set({

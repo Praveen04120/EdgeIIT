@@ -5,14 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, Sparkles, Check, ShieldCheck, Search, Filter } from "lucide-react";
 import { ALL_BATCHES, BatchDetail } from "@/lib/batchData";
-
-interface CoursePricingCardInfo {
-  actualPrice: number;
-  discountedPrice: number;
-  hasDiscount: boolean;
-  courseDiscount: number;
-  sellingPrice: number;
-}
+import { useLiveCoursePricing, CoursePricingCardInfo } from "@/lib/livePricingSync";
 
 interface BatchesCatalogueClientProps {
   initialPosters?: Record<string, { posterUrl: string; fit: "cover" | "contain"; position?: string; updatedAt?: string }>;
@@ -22,7 +15,7 @@ export default function BatchesCatalogueClient({ initialPosters }: BatchesCatalo
   const [streamFilter, setStreamFilter] = useState<"ALL" | "JEE" | "NEET">("ALL");
   const [classFilter, setClassFilter] = useState<"ALL" | "Class 11" | "Class 12" | "Dropper">("ALL");
   const [searchQuery, setSearchQuery] = useState("");
-  const [pricingMap, setPricingMap] = useState<Record<string, CoursePricingCardInfo>>({});
+  const { pricingMap, getPricingForProgram } = useLiveCoursePricing();
   const [postersMap, setPostersMap] = useState<Record<string, { posterUrl: string; fit: "cover" | "contain"; position?: string; updatedAt?: string }>>(
     initialPosters || {}
   );
@@ -41,32 +34,7 @@ export default function BatchesCatalogueClient({ initialPosters }: BatchesCatalo
           console.warn("[BatchesCatalogue Posters Fetch Error]:", err);
         });
     }
-
-    // Passive pricing check
-    fetch("/api/courses/pricing")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.pricing) {
-          setPricingMap(data.pricing);
-        }
-      })
-      .catch((err) => {
-        console.warn("[BatchesCatalogue Pricing Fetch Error]:", err);
-      });
   }, [initialPosters]);
-
-  const getPricingForProgram = (courseKey: string): CoursePricingCardInfo => {
-    const key = courseKey.toUpperCase().replace(/-/g, "_");
-    return (
-      pricingMap[key] || {
-        actualPrice: 1499,
-        discountedPrice: 999,
-        hasDiscount: true,
-        courseDiscount: 500,
-        sellingPrice: 999,
-      }
-    );
-  };
 
   const filteredBatches = ALL_BATCHES.filter((b) => {
     if (streamFilter !== "ALL" && b.stream !== streamFilter) return false;

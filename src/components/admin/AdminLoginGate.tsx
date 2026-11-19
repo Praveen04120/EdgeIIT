@@ -39,9 +39,11 @@ export default function AdminLoginGate({ onSuccess }: AdminLoginGateProps) {
         return;
       }
 
-      // Authentication successful -> refresh page to load authenticated dashboard
+      // Authentication successful -> navigate to tests if test_manager, else reload dashboard
       if (onSuccess) {
         onSuccess();
+      } else if (data.role === "test_manager") {
+        window.location.href = "/AB/BC/CD/admin/tests";
       } else {
         window.location.reload();
       }

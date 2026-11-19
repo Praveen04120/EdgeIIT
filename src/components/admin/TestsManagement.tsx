@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
 import QuestionPaperEditor from "./QuestionPaperEditor";
 import {
   FileQuestion,
@@ -116,8 +117,14 @@ interface StudentOption {
   full_name: string;
 }
 
-export default function TestsManagement() {
-  const [activeTab, setActiveTab] = useState<"tests" | "bank" | "folders" | "assignments">("tests");
+interface TestsManagementProps {
+  role?: "super_admin" | "test_manager";
+}
+
+export default function TestsManagement({ role = "super_admin" }: TestsManagementProps) {
+  const searchParams = useSearchParams();
+  const initialTab = searchParams?.get("tab") === "bank" ? "bank" : "tests";
+  const [activeTab, setActiveTab] = useState<"tests" | "bank" | "folders" | "assignments">(initialTab);
   const [editingTestId, setEditingTestId] = useState<string | null>(null);
   const [activeFolderFilter, setActiveFolderFilter] = useState<TestFolder | null>(null);
   const [tests, setTests] = useState<TestItem[]>([]);
@@ -303,34 +310,59 @@ export default function TestsManagement() {
     setIsLoading(true);
     setError(null);
     try {
-      const [tRes, fRes, qRes, aRes, bRes, sRes] = await Promise.all([
-        fetch("/api/admin/tests"),
-        fetch("/api/admin/tests/folders"),
-        fetch("/api/admin/questions"),
-        fetch("/api/admin/tests/assignments"),
-        fetch("/api/admin/batches"),
-        fetch("/api/admin/students?limit=200"),
-      ]);
+      if (role === "test_manager") {
+        const [tRes, fRes, qRes] = await Promise.all([
+          fetch("/api/admin/tests"),
+          fetch("/api/admin/tests/folders"),
+          fetch("/api/admin/questions"),
+        ]);
 
-      const tData = await tRes.json();
-      const fData = await fRes.json();
-      const qData = await qRes.json();
-      const aData = await aRes.json();
-      const bData = await bRes.json();
-      const sData = await sRes.json();
+        const tData = await tRes.json();
+        const fData = await fRes.json();
+        const qData = await qRes.json();
 
-      if (tData.success) setTests(tData.tests);
-      if (fData.success) setFolders(fData.folders);
-      if (qData.success) setQuestions(qData.questions);
-      if (aData.success) setAssignments(aData.assignments);
-      if (bData.success) setBatches(bData.batches);
-      if (sData.success) setStudents(sData.students);
+        if (tData.success) setTests(tData.tests);
+        if (fData.success) setFolders(fData.folders);
+        if (qData.success) setQuestions(qData.questions);
+      } else {
+        const [tRes, fRes, qRes, aRes, bRes, sRes] = await Promise.all([
+          fetch("/api/admin/tests"),
+          fetch("/api/admin/tests/folders"),
+          fetch("/api/admin/questions"),
+          fetch("/api/admin/tests/assignments"),
+          fetch("/api/admin/batches"),
+          fetch("/api/admin/students?limit=200"),
+        ]);
+
+        const tData = await tRes.json();
+        const fData = await fRes.json();
+        const qData = await qRes.json();
+        const aData = await aRes.json();
+        const bData = await bRes.json();
+        const sData = await sRes.json();
+
+        if (tData.success) setTests(tData.tests);
+        if (fData.success) setFolders(fData.folders);
+        if (qData.success) setQuestions(qData.questions);
+        if (aData.success) setAssignments(aData.assignments);
+        if (bData.success) setBatches(bData.batches);
+        if (sData.success) setStudents(sData.students);
+      }
     } catch {
       setError("Failed to fetch test data from server");
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [role]);
+
+  useEffect(() => {
+    const tabParam = searchParams?.get("tab");
+    if (tabParam === "bank") {
+      setActiveTab("bank");
+    } else if (tabParam === "tests") {
+      setActiveTab("tests");
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     fetchData();
@@ -1164,17 +1196,19 @@ export default function TestsManagement() {
           <Folder className="w-4 h-4" />
           Test Folders ({folders.length})
         </button>
-        <button
-          onClick={() => setActiveTab("assignments")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 whitespace-nowrap transition-colors ${
-            activeTab === "assignments"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <Share2 className="w-4 h-4" />
-          Test Assignments ({assignments.length})
-        </button>
+        {role !== "test_manager" && (
+          <button
+            onClick={() => setActiveTab("assignments")}
+            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 whitespace-nowrap transition-colors ${
+              activeTab === "assignments"
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Share2 className="w-4 h-4" />
+            Test Assignments ({assignments.length})
+          </button>
+        )}
       </div>
 
       {/* Notifications */}

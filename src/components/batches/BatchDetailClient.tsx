@@ -25,28 +25,16 @@ import {
 import { BatchDetail } from "@/lib/batchData";
 import CheckoutCouponModal from "@/components/CheckoutCouponModal";
 import PaymentSuccessModal from "@/components/PaymentSuccessModal";
+import { useLiveCoursePricing, CoursePricingCardInfo } from "@/lib/livePricingSync";
 
 interface BatchDetailClientProps {
   batch: BatchDetail;
   initialPosters?: Record<string, { posterUrl: string; fit: "cover" | "contain"; position?: string; updatedAt?: string }>;
 }
 
-interface CoursePricingCardInfo {
-  actualPrice: number;
-  discountedPrice: number;
-  hasDiscount: boolean;
-  courseDiscount: number;
-  sellingPrice: number;
-}
-
 export default function BatchDetailClient({ batch, initialPosters }: BatchDetailClientProps) {
-  const [pricing, setPricing] = useState<CoursePricingCardInfo>({
-    actualPrice: 1499,
-    discountedPrice: 999,
-    hasDiscount: true,
-    courseDiscount: 500,
-    sellingPrice: 999,
-  });
+  const { getPricingForProgram } = useLiveCoursePricing();
+  const pricing = getPricingForProgram(batch.courseKey);
 
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
@@ -76,7 +64,7 @@ export default function BatchDetailClient({ batch, initialPosters }: BatchDetail
     initialCustomPoster
   );
 
-  // Fetch live pricing and posters only if not provided by SSR
+  // Fetch live posters only if not provided by SSR
   useEffect(() => {
     if (!initialCustomPoster) {
       fetch("/api/batches/posters")
@@ -91,20 +79,6 @@ export default function BatchDetailClient({ batch, initialPosters }: BatchDetail
           console.warn("[BatchDetailClient Poster Fetch Error]:", err);
         });
     }
-
-    fetch("/api/courses/pricing")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.pricing) {
-          const key = batch.courseKey.toUpperCase().replace(/-/g, "_");
-          if (data.pricing[key]) {
-            setPricing(data.pricing[key]);
-          }
-        }
-      })
-      .catch((err) => {
-        console.warn("[BatchDetailClient Pricing Fetch Error]:", err);
-      });
   }, [batch.id, batch.courseKey, batch.batchUuid, initialCustomPoster]);
 
   const discountPercent =

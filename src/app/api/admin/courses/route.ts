@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
+import { revalidatePath } from "next/cache";
+import { ADMIN_COOKIE_NAME, verifyAdminSessionToken, isSuperAdmin } from "@/lib/adminAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import { getAllCoursePricing, updateCoursePricing, normalizeCourseCode } from "@/lib/coursePricing";
 
@@ -7,6 +8,12 @@ export async function GET(request: NextRequest) {
   const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
   if (!verifyAdminSessionToken(token)) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+  if (!isSuperAdmin(token)) {
+    return NextResponse.json(
+      { success: false, error: "Access denied: Test Manager role does not have permission for Course & Pricing Management." },
+      { status: 403 }
+    );
   }
 
   const supabase = getSupabaseServerClient();
@@ -72,6 +79,12 @@ export async function POST(request: NextRequest) {
   if (!verifyAdminSessionToken(token)) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
+  if (!isSuperAdmin(token)) {
+    return NextResponse.json(
+      { success: false, error: "Access denied: Test Manager role does not have permission for Course & Pricing Management." },
+      { status: 403 }
+    );
+  }
 
   const supabase = getSupabaseServerClient();
   if (!supabase) {
@@ -124,6 +137,12 @@ export async function PUT(request: NextRequest) {
   if (!verifyAdminSessionToken(token)) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
+  if (!isSuperAdmin(token)) {
+    return NextResponse.json(
+      { success: false, error: "Access denied: Test Manager role does not have permission for Course & Pricing Management." },
+      { status: 403 }
+    );
+  }
 
   const supabase = getSupabaseServerClient();
   if (!supabase) {
@@ -169,6 +188,22 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ success: false, error: error.message }, { status: 400 });
     }
 
+    // Trigger immediate ISR cache invalidation across all public pages displaying pricing
+    try {
+      revalidatePath("/");
+      revalidatePath("/batches");
+      revalidatePath("/batches/[batchId]", "page");
+      revalidatePath("/api/courses/pricing");
+      revalidatePath("/jee-preparation");
+      revalidatePath("/neet-preparation");
+      revalidatePath("/iitian-mentorship");
+      revalidatePath("/jee-test-series");
+      revalidatePath("/neet-test-series");
+      revalidatePath("/mind-maps-formula-sheets");
+    } catch (revErr) {
+      console.warn("[Course Pricing Cache Invalidation Warning]:", revErr);
+    }
+
     const finalCourse = {
       ...(updatedCourse || { id }),
       actual_price: updatedPricing?.actualPrice ?? updatedCourse?.actual_price ?? 750,
@@ -177,7 +212,9 @@ export async function PUT(request: NextRequest) {
       selling_price: updatedPricing?.sellingPrice ?? updatedCourse?.discounted_price ?? 750,
     };
 
-    return NextResponse.json({ success: true, course: finalCourse });
+    const latestPricingMap = await getAllCoursePricing(supabase);
+
+    return NextResponse.json({ success: true, course: finalCourse, pricing: latestPricingMap });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to update course";
     return NextResponse.json({ success: false, error: message }, { status: 500 });

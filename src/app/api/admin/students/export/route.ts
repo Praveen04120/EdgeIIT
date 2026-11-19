@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
+import { ADMIN_COOKIE_NAME, verifyAdminSessionToken, isSuperAdmin } from "@/lib/adminAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import * as XLSX from "xlsx";
 
@@ -17,6 +17,12 @@ export async function GET(request: NextRequest) {
     const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
     if (!verifyAdminSessionToken(token)) {
       return NextResponse.json({ success: false, error: "Unauthorized access." }, { status: 401 });
+    }
+    if (!isSuperAdmin(token)) {
+      return NextResponse.json(
+        { success: false, error: "Access denied: Test Manager role does not have permission for Student Management." },
+        { status: 403 }
+      );
     }
 
     const supabase = getSupabaseServerClient();

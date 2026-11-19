@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import {
   LayoutDashboard,
@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   ExternalLink,
   TicketPercent,
+  Layers,
 } from "lucide-react";
 
 const ADMIN_BASE = "/AB/BC/CD/admin";
@@ -27,9 +28,10 @@ interface NavItem {
   label: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
+  key?: string;
 }
 
-const NAV_ITEMS: NavItem[] = [
+const SUPER_ADMIN_NAV_ITEMS: NavItem[] = [
   { label: "Overview", href: ADMIN_BASE, icon: LayoutDashboard },
   { label: "Students & Access", href: `${ADMIN_BASE}/students`, icon: Users },
   { label: "Batches", href: `${ADMIN_BASE}/courses`, icon: GraduationCap },
@@ -41,11 +43,26 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Settings", href: `${ADMIN_BASE}/settings`, icon: Settings },
 ];
 
-export default function AdminSidebar() {
+const TEST_MANAGER_NAV_ITEMS: NavItem[] = [
+  { label: "Test Management", href: `${ADMIN_BASE}/tests`, icon: FileQuestion, key: "tests" },
+  { label: "Question Bank", href: `${ADMIN_BASE}/tests?tab=bank`, icon: Layers, key: "bank" },
+];
+
+interface AdminSidebarProps {
+  role?: "super_admin" | "test_manager";
+}
+
+export default function AdminSidebar({ role = "super_admin" }: AdminSidebarProps) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  const isTestManager = role === "test_manager";
+  const navItems = isTestManager ? TEST_MANAGER_NAV_ITEMS : SUPER_ADMIN_NAV_ITEMS;
+  const homeHref = isTestManager ? `${ADMIN_BASE}/tests` : ADMIN_BASE;
+  const currentTab = searchParams ? searchParams.get("tab") : null;
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -62,7 +79,7 @@ export default function AdminSidebar() {
     <div className="flex flex-col h-full bg-[#102A54] text-[#FFFDF9] select-none">
       {/* Brand Header */}
       <div className="p-5 border-b border-[#315C96]/30 flex items-center justify-between">
-        <Link href={ADMIN_BASE} className="flex flex-col gap-1">
+        <Link href={homeHref} className="flex flex-col gap-1">
           <div className="relative">
             <Image
               src="/images/logo-footer-transparent.png"
@@ -74,8 +91,14 @@ export default function AdminSidebar() {
             />
           </div>
           <div className="flex items-center gap-1.5 mt-1">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-[#E5CBA9] px-2 py-0.5 rounded-md bg-[#173F7A]/80 border border-[#E5CBA9]/30">
-              Admin Console
+            <span
+              className={`text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md border ${
+                isTestManager
+                  ? "bg-emerald-950/60 text-emerald-300 border-emerald-500/40"
+                  : "bg-[#173F7A]/80 text-[#E5CBA9] border-[#E5CBA9]/30"
+              }`}
+            >
+              {isTestManager ? "Test Manager" : "Admin Console"}
             </span>
             <span className="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
               <ShieldCheck className="w-3 h-3" /> Secure
@@ -86,12 +109,22 @@ export default function AdminSidebar() {
 
       {/* Navigation Links */}
       <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-        {NAV_ITEMS.map((item) => {
+        {navItems.map((item) => {
           const Icon = item.icon;
-          const isActive =
-            item.href === ADMIN_BASE
-              ? pathname === ADMIN_BASE || pathname === `${ADMIN_BASE}/`
-              : pathname.startsWith(item.href);
+          let isActive = false;
+
+          if (isTestManager) {
+            if (item.key === "bank") {
+              isActive = pathname === `${ADMIN_BASE}/tests` && currentTab === "bank";
+            } else {
+              isActive = pathname === `${ADMIN_BASE}/tests` && currentTab !== "bank";
+            }
+          } else {
+            isActive =
+              item.href === ADMIN_BASE
+                ? pathname === ADMIN_BASE || pathname === `${ADMIN_BASE}/`
+                : pathname.startsWith(item.href);
+          }
 
           return (
             <Link
@@ -157,7 +190,7 @@ export default function AdminSidebar() {
             className="h-6 w-auto object-contain"
           />
           <span className="text-[10px] font-bold uppercase tracking-wider text-[#E5CBA9] px-1.5 py-0.5 rounded bg-[#173F7A]">
-            Admin
+            {isTestManager ? "Test Manager" : "Admin"}
           </span>
         </div>
 

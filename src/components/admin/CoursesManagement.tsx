@@ -24,6 +24,7 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import BatchPosterModal from "./BatchPosterModal";
+import { broadcastPricingUpdate } from "@/lib/livePricingSync";
 
 interface Course {
   id: string;
@@ -275,6 +276,7 @@ export default function CoursesManagement() {
 
       const data = await res.json();
       if (data.success) {
+        broadcastPricingUpdate(data.pricing);
         setSuccessMessage(`Pricing for "${editingCoursePricing.name}" updated successfully! (Actual: ₹${actual}, Selling: ₹${discounted})`);
         setShowPricingModal(false);
         setEditingCoursePricing(null);

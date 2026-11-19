@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
+import { ADMIN_COOKIE_NAME, verifyAdminSessionToken, isSuperAdmin } from "@/lib/adminAuth";
 import { getSupabaseServerClient, isSupabaseConfigured } from "@/lib/supabaseServer";
 
 export async function GET(request: NextRequest) {
@@ -11,6 +11,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       { success: false, error: "Unauthorized admin access" },
       { status: 401 }
+    );
+  }
+
+  if (!isSuperAdmin(token)) {
+    return NextResponse.json(
+      { success: false, error: "Access denied: Test Manager role does not have permission for Overview Stats." },
+      { status: 403 }
     );
   }
 

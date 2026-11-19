@@ -75,6 +75,15 @@ export function resetRateLimit(ip: string): void {
   rateLimitMap.delete(ip);
 }
 
+export type AdminRole = "super_admin" | "test_manager";
+
+export interface AdminSessionPayload {
+  role: AdminRole;
+  iat: number;
+  exp: number;
+  nonce: string;
+}
+
 /**
  * Get the secret key used for HMAC signing of sessions
  */
@@ -87,33 +96,66 @@ function getSigningSecret(): string {
 }
 
 /**
- * Verify password against server-side ADMIN_PASSWORD using timing-safe comparison
+ * Verify candidate password against server-side credentials using timing-safe comparison.
+ * Authenticates either:
+ * - Super Admin via ADMIN_PASSWORD -> role: 'super_admin'
+ * - Test Manager via TEST_MANAGER_ACCESS_SECRET -> role: 'test_manager'
  */
-export function verifyAdminPassword(candidatePassword: string): boolean {
-  const configuredPassword = process.env.ADMIN_PASSWORD;
-  if (!configuredPassword || typeof candidatePassword !== "string") {
-    return false;
+export function verifyAdminPasswordAndRole(candidatePassword: string): {
+  valid: boolean;
+  role?: AdminRole;
+} {
+  if (!candidatePassword || typeof candidatePassword !== "string") {
+    return { valid: false };
   }
 
-  // Create SHA-256 hashes of both strings to ensure identical buffer lengths for timingSafeEqual
+  const superAdminPassword = process.env.ADMIN_PASSWORD;
+  const testManagerPassword = process.env.TEST_MANAGER_ACCESS_SECRET;
+
   const candidateHash = crypto.createHash("sha256").update(candidatePassword).digest();
-  const configuredHash = crypto.createHash("sha256").update(configuredPassword).digest();
 
-  try {
-    return crypto.timingSafeEqual(candidateHash, configuredHash);
-  } catch {
-    return false;
+  // 1. Check Super Admin credentials
+  if (superAdminPassword) {
+    const superAdminHash = crypto.createHash("sha256").update(superAdminPassword).digest();
+    try {
+      if (crypto.timingSafeEqual(candidateHash, superAdminHash)) {
+        return { valid: true, role: "super_admin" };
+      }
+    } catch {
+      // ignore length mismatch
+    }
   }
+
+  // 2. Check Test Manager credentials
+  if (testManagerPassword) {
+    const testManagerHash = crypto.createHash("sha256").update(testManagerPassword).digest();
+    try {
+      if (crypto.timingSafeEqual(candidateHash, testManagerHash)) {
+        return { valid: true, role: "test_manager" };
+      }
+    } catch {
+      // ignore length mismatch
+    }
+  }
+
+  return { valid: false };
 }
 
 /**
- * Generate a cryptographically signed HMAC token for the admin session
+ * Verify password against server-side ADMIN_PASSWORD or TEST_MANAGER_ACCESS_SECRET
  */
-export function createAdminSessionToken(): string {
+export function verifyAdminPassword(candidatePassword: string): boolean {
+  return verifyAdminPasswordAndRole(candidatePassword).valid;
+}
+
+/**
+ * Generate a cryptographically signed HMAC token for the admin session with specific role
+ */
+export function createAdminSessionToken(role: AdminRole = "super_admin"): string {
   const secret = getSigningSecret();
   const now = Date.now();
-  const payload = {
-    role: "admin",
+  const payload: AdminSessionPayload = {
+    role,
     iat: now,
     exp: now + SESSION_MAX_AGE_SECONDS * 1000,
     nonce: crypto.randomBytes(16).toString("hex"),
@@ -128,16 +170,19 @@ export function createAdminSessionToken(): string {
 }
 
 /**
- * Verify whether an admin session token is valid and unexpired
+ * Extract and verify admin session details from token
  */
-export function verifyAdminSessionToken(token?: string | null): boolean {
+export function getAdminSession(token?: string | null): {
+  valid: boolean;
+  role?: AdminRole;
+} {
   if (!token || typeof token !== "string") {
-    return false;
+    return { valid: false };
   }
 
   const parts = token.split(".");
   if (parts.length !== 2) {
-    return false;
+    return { valid: false };
   }
 
   const [payloadBase64, signature] = parts;
@@ -152,25 +197,59 @@ export function verifyAdminSessionToken(token?: string | null): boolean {
   const expectedSigBuffer = Buffer.from(expectedSignature);
 
   if (sigBuffer.length !== expectedSigBuffer.length) {
-    return false;
+    return { valid: false };
   }
 
   if (!crypto.timingSafeEqual(sigBuffer, expectedSigBuffer)) {
-    return false;
+    return { valid: false };
   }
 
-  // Verify expiry
+  // Verify expiry and extract role
   try {
     const payloadJson = Buffer.from(payloadBase64, "base64url").toString("utf-8");
     const payload = JSON.parse(payloadJson);
-    if (!payload || payload.role !== "admin" || typeof payload.exp !== "number") {
-      return false;
+    if (!payload || typeof payload.exp !== "number") {
+      return { valid: false };
     }
     if (Date.now() > payload.exp) {
-      return false; // Expired
+      return { valid: false }; // Expired
     }
-    return true;
+
+    const rawRole = payload.role;
+    let role: AdminRole = "super_admin";
+    if (rawRole === "test_manager") {
+      role = "test_manager";
+    } else if (rawRole === "super_admin" || rawRole === "admin") {
+      role = "super_admin";
+    } else {
+      return { valid: false };
+    }
+
+    return { valid: true, role };
   } catch {
-    return false;
+    return { valid: false };
   }
+}
+
+/**
+ * Verify whether an admin session token is valid and unexpired (any role)
+ */
+export function verifyAdminSessionToken(token?: string | null): boolean {
+  return getAdminSession(token).valid;
+}
+
+/**
+ * Check if the session belongs specifically to super_admin
+ */
+export function isSuperAdmin(token?: string | null): boolean {
+  const session = getAdminSession(token);
+  return session.valid && session.role === "super_admin";
+}
+
+/**
+ * Check if the session belongs to either test_manager or super_admin
+ */
+export function isTestManagerOrAdmin(token?: string | null): boolean {
+  const session = getAdminSession(token);
+  return session.valid && (session.role === "super_admin" || session.role === "test_manager");
 }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
+import { ADMIN_COOKIE_NAME, verifyAdminSessionToken, isSuperAdmin } from "@/lib/adminAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import {
   generateSecureTempPassword,
@@ -19,6 +19,12 @@ export async function GET(request: NextRequest) {
   const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
   if (!verifyAdminSessionToken(token)) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+  if (!isSuperAdmin(token)) {
+    return NextResponse.json(
+      { success: false, error: "Access denied: Test Manager role does not have permission for Student Management." },
+      { status: 403 }
+    );
   }
 
   const supabase = getSupabaseServerClient();
@@ -124,6 +130,12 @@ export async function POST(request: NextRequest) {
   const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
   if (!verifyAdminSessionToken(token)) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+  if (!isSuperAdmin(token)) {
+    return NextResponse.json(
+      { success: false, error: "Access denied: Test Manager role does not have permission for Student Management." },
+      { status: 403 }
+    );
   }
 
   const supabase = getSupabaseServerClient();
@@ -291,6 +303,12 @@ export async function PUT(request: NextRequest) {
   const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
   if (!verifyAdminSessionToken(token)) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+  if (!isSuperAdmin(token)) {
+    return NextResponse.json(
+      { success: false, error: "Access denied: Test Manager role does not have permission for Student Management." },
+      { status: 403 }
+    );
   }
 
   const supabase = getSupabaseServerClient();
@@ -658,6 +676,12 @@ export async function DELETE(request: NextRequest) {
   const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
   if (!verifyAdminSessionToken(token)) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+  if (!isSuperAdmin(token)) {
+    return NextResponse.json(
+      { success: false, error: "Access denied: Test Manager role does not have permission for Student Management." },
+      { status: 403 }
+    );
   }
 
   const supabase = getSupabaseServerClient();
