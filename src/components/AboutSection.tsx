@@ -14,7 +14,7 @@ export default function AboutSection() {
           {/* Left Column: Brand Story & Mission (7 cols) */}
           <div className="lg:col-span-7 space-y-4 sm:space-y-6 reveal-on-scroll">
             <span className="text-xs font-bold uppercase tracking-widest text-[#315C96] block">
-              ABOUT EDGEIIT (EDGE IIT) — OUR MISSION
+              ABOUT EDGEIIT — OUR MISSION
             </span>
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold font-display text-[#173F7A] tracking-tight leading-tight">
               About EdgeIIT — Built on Empathy for the Preparation Journey.
@@ -22,7 +22,7 @@ export default function AboutSection() {
             <div className="w-16 h-1 bg-[#173F7A] rounded-full" />
             
             <p className="text-sm sm:text-base md:text-lg text-[#202124] leading-relaxed font-normal">
-              EdgeIIT (also referred to as Edge IIT) was created to help students navigate JEE and NEET competitive-exam preparation
+              EdgeIIT was created to help students navigate JEE and NEET competitive-exam preparation
               through structured practice, visual revision resources, and grounded 1-on-1 mentor guidance from IITians.
             </p>
 

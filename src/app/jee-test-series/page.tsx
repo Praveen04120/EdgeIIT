@@ -59,8 +59,56 @@ export default async function JeeTestSeriesPage() {
   const initialPosters = await getAllBatchPosters();
   const jeeBatches = ALL_BATCHES.filter((b) => b.stream === "JEE");
 
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: SITE_URL,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "JEE Test Series",
+            item: `${SITE_URL}/jee-test-series`,
+          },
+        ],
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: [
+          {
+            "@type": "Question",
+            name: "What is the format of EdgeIIT JEE Mock Tests?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "EdgeIIT CBT mock tests exactly reproduce the official NTA 75-question layout (20 MCQs + 5 numericals per subject) with realistic timer synchronization.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "How do I analyze my test results?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Immediately upon test submission, you receive an in-depth scorecard highlighting your chapter-wise accuracy, speed, and negative-mark distribution.",
+            },
+          },
+        ],
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#FFFDF9] text-[#202124] antialiased">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       {/* Header */}
       <header className="sticky top-0 z-40 bg-[#FFFDF9]/95 backdrop-blur-md border-b border-[#315C96]/20 py-3.5 sm:py-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">

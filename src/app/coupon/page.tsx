@@ -433,7 +433,7 @@ export default function ReferralPortalPage() {
 
         {/* Footer */}
         <footer className="w-full max-w-7xl mx-auto p-6 text-center text-xs text-slate-500">
-          <p>© {new Date().getFullYear()} EdgeIIT (Edge IIT). All rights reserved.</p>
+          <p>© {new Date().getFullYear()} EdgeIIT. All rights reserved.</p>
         </footer>
       </div>
     );

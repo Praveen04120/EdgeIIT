@@ -59,8 +59,56 @@ export default async function IitianMentorshipPage() {
   const jeeBatches = ALL_BATCHES.filter((b) => b.stream === "JEE");
   const neetBatches = ALL_BATCHES.filter((b) => b.stream === "NEET");
 
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: SITE_URL,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "IITian Mentorship",
+            item: `${SITE_URL}/iitian-mentorship`,
+          },
+        ],
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: [
+          {
+            "@type": "Question",
+            name: "Who are the mentors at EdgeIIT?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "All academic mentors at EdgeIIT are verified alumni or graduates from premier Indian Institutes of Technology. They scored top percentiles in JEE Advanced and provide 1-on-1 guidance on study roadmaps, test review, and stress management.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Is mentorship really included with every batch?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Yes! One-on-One IITian Mentorship is included in every applicable JEE and NEET batch for a single one-time enrollment fee of ₹999. There are no extra monthly coaching subscriptions or hidden costs.",
+            },
+          },
+        ],
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#FFFDF9] text-[#202124] antialiased">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       {/* Header */}
       <header className="sticky top-0 z-40 bg-[#FFFDF9]/95 backdrop-blur-md border-b border-[#315C96]/20 py-3.5 sm:py-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">

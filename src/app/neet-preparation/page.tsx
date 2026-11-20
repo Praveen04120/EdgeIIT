@@ -58,8 +58,56 @@ export default async function NeetPreparationPage() {
   const initialPosters = await getAllBatchPosters();
   const neetBatches = ALL_BATCHES.filter((b) => b.stream === "NEET");
 
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: SITE_URL,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "NEET Preparation",
+            item: `${SITE_URL}/neet-preparation`,
+          },
+        ],
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: [
+          {
+            "@type": "Question",
+            name: "How does NEET mentorship help with Biology revision?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Your mentor helps prioritize high-yield NCERT chapters, sets weekly revision schedules, tracks your active recall across Botany and Zoology, and reviews mock test mistakes so you avoid repetitive negative marks.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "What are the terms of the NEET 100% fee refund offer?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "If you secure an All-India Rank (AIR) strictly under 50,000 in NEET UG after attempting all 6 scheduled CBT mock tests and attending 1:1 mentorship sessions, 100% of your course fee is refunded under verified offer terms.",
+            },
+          },
+        ],
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#FFFDF9] text-[#202124] antialiased">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       {/* Header */}
       <header className="sticky top-0 z-40 bg-[#FFFDF9]/95 backdrop-blur-md border-b border-[#315C96]/20 py-3.5 sm:py-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">

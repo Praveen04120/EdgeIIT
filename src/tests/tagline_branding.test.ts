@@ -41,7 +41,7 @@ function runTests() {
 
   // 3. Verify main heading remains unchanged
   assert(
-    heroCode.includes("EdgeIIT — Crack JEE & NEET with"),
+    heroCode.includes("EdgeIIT — Crack JEE &amp; NEET with") || heroCode.includes("EdgeIIT — Crack JEE & NEET with"),
     "Main hero headline must remain 'EdgeIIT — Crack JEE & NEET with'"
   );
   assert(

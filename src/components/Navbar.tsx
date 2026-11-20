@@ -77,8 +77,8 @@ export default function Navbar({ onOpenLogin }: NavbarProps) {
           <Link
             href="/"
             className="group flex items-center py-1 flex-shrink-0"
-            title="EdgeIIT (Edge IIT) — Official Website"
-            aria-label="EdgeIIT (Edge IIT) Homepage"
+            title="EdgeIIT — Official Website"
+            aria-label="EdgeIIT Homepage"
           >
             <ScoreGradeLogo variant="header" />
           </Link>

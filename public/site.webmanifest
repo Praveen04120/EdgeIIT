@@ -1,0 +1,23 @@
+{
+  "name": "EdgeIIT \u2014 Learn with an IITian, Excel like an IITian",
+  "short_name": "EdgeIIT",
+  "description": "EdgeIIT provides JEE & NEET preparation with 1:1 IITian mentorship, CBT mock tests, and chapter-wise mind maps.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFDF9",
+  "theme_color": "#102A54",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

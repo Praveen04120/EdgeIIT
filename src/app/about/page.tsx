@@ -24,7 +24,7 @@ import { BOOKING_URL, CONTACT_EMAIL, CONTACT_PHONE, SITE_URL } from "@/data/conf
 export const metadata: Metadata = {
   title: "About EdgeIIT | Premier JEE & NEET Exam Preparation & IITian Mentorship",
   description:
-    "Learn about EdgeIIT (Edge IIT) — a premier JEE and NEET preparation platform offering exam-focused mock tests, chapter-wise mind maps and 1-on-1 mentorship from verified IITian mentors.",
+    "Learn about EdgeIIT — a premier JEE and NEET preparation platform offering exam-focused mock tests, chapter-wise mind maps and 1-on-1 mentorship from verified IITian mentors.",
   alternates: {
     canonical: `${SITE_URL}/about`,
   },

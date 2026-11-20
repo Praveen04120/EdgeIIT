@@ -14,6 +14,48 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 1.0,
     },
     {
+      url: `${baseUrl}/batches`,
+      lastModified: lastUpdated,
+      changeFrequency: "daily",
+      priority: 0.95,
+    },
+    {
+      url: `${baseUrl}/batches/jee-11`,
+      lastModified: lastUpdated,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/batches/jee-12`,
+      lastModified: lastUpdated,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/batches/jee-dropper`,
+      lastModified: lastUpdated,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/batches/neet-11`,
+      lastModified: lastUpdated,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/batches/neet-12`,
+      lastModified: lastUpdated,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/batches/neet-dropper`,
+      lastModified: lastUpdated,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
       url: `${baseUrl}/jee-preparation`,
       lastModified: lastUpdated,
       changeFrequency: "weekly",

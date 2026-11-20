@@ -45,7 +45,6 @@ const SUPER_ADMIN_NAV_ITEMS: NavItem[] = [
 
 const TEST_MANAGER_NAV_ITEMS: NavItem[] = [
   { label: "Test Management", href: `${ADMIN_BASE}/tests`, icon: FileQuestion, key: "tests" },
-  { label: "Question Bank", href: `${ADMIN_BASE}/tests?tab=bank`, icon: Layers, key: "bank" },
 ];
 
 interface AdminSidebarProps {

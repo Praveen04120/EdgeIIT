@@ -57,8 +57,56 @@ export default async function NeetTestSeriesPage() {
   const initialPosters = await getAllBatchPosters();
   const neetBatches = ALL_BATCHES.filter((b) => b.stream === "NEET");
 
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: SITE_URL,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "NEET Test Series",
+            item: `${SITE_URL}/neet-test-series`,
+          },
+        ],
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: [
+          {
+            "@type": "Question",
+            name: "What does the EdgeIIT NEET CBT Test Series include?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "The NEET test series features 6 full-syllabus mock tests covering Physics, Chemistry, Botany, and Zoology with exact NTA negative marking.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Can I review solutions after attempting the mock test?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Yes, complete question-by-question explanations, step-by-step solutions, and diagrams are provided right after submission.",
+            },
+          },
+        ],
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#FFFDF9] text-[#202124] antialiased">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       {/* Header */}
       <header className="sticky top-0 z-40 bg-[#FFFDF9]/95 backdrop-blur-md border-b border-[#315C96]/20 py-3.5 sm:py-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">

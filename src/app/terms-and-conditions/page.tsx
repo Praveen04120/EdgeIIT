@@ -8,14 +8,14 @@ import { SITE_URL } from "@/data/config";
 export const metadata: Metadata = {
   title: "Terms and Conditions",
   description:
-    "Official Terms and Conditions for EdgeIIT (Edge IIT). Student enrollment, test series access, mentorship guidelines, and platform terms.",
+    "Official Terms and Conditions for EdgeIIT. Student enrollment, test series access, mentorship guidelines, and platform terms.",
   alternates: {
     canonical: `${SITE_URL}/terms-and-conditions`,
   },
   openGraph: {
     title: "Terms and Conditions | EdgeIIT",
     description:
-      "Official Terms and Conditions for EdgeIIT (Edge IIT). Student enrollment, test series access, mentorship guidelines, and platform terms.",
+      "Official Terms and Conditions for EdgeIIT. Student enrollment, test series access, mentorship guidelines, and platform terms.",
     url: `${SITE_URL}/terms-and-conditions`,
     siteName: "EdgeIIT",
     locale: "en_IN",
@@ -55,7 +55,7 @@ export default function TermsAndConditionsPage() {
           <Link
             href="/"
             className="group flex items-center"
-            title="EdgeIIT (Edge IIT) — Official Website"
+            title="EdgeIIT — Official Website"
             aria-label="EdgeIIT Home"
           >
             <ScoreGradeLogo variant="header" />

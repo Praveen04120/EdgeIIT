@@ -8,14 +8,14 @@ import { SITE_URL } from "@/data/config";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "Official Privacy Policy of EdgeIIT (Edge IIT). Learn about student data protection, assessment privacy, account confidentiality, and information handling practices.",
+    "Official Privacy Policy of EdgeIIT. Learn about student data protection, assessment privacy, account confidentiality, and information handling practices.",
   alternates: {
     canonical: `${SITE_URL}/privacy-policy`,
   },
   openGraph: {
     title: "Privacy Policy | EdgeIIT",
     description:
-      "Official Privacy Policy of EdgeIIT (Edge IIT). Learn about student data protection, assessment privacy, account confidentiality, and information handling practices.",
+      "Official Privacy Policy of EdgeIIT. Learn about student data protection, assessment privacy, account confidentiality, and information handling practices.",
     url: `${SITE_URL}/privacy-policy`,
     siteName: "EdgeIIT",
     locale: "en_IN",
@@ -55,7 +55,7 @@ export default function PrivacyPolicyPage() {
           <Link
             href="/"
             className="group flex items-center"
-            title="EdgeIIT (Edge IIT) — Official Website"
+            title="EdgeIIT — Official Website"
             aria-label="EdgeIIT Home"
           >
             <ScoreGradeLogo variant="header" />

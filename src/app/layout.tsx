@@ -96,15 +96,17 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/favicon-edgeiit.png?v=2", type: "image/png", sizes: "32x32" },
-      { url: "/icon.png?v=2", type: "image/png", sizes: "32x32" },
-      { url: "/favicon.ico?v=2", sizes: "any" },
+      { url: "/favicon-48x48.png", sizes: "48x48", type: "image/png" },
+      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+      { url: "/favicon.ico", sizes: "any" },
     ],
     apple: [
-      { url: "/apple-icon.png?v=2", sizes: "180x180", type: "image/png" },
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
     ],
-    shortcut: "/favicon-edgeiit.png?v=2",
+    shortcut: "/favicon.ico",
   },
+  manifest: "/site.webmanifest",
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || "CPXqAwrEmIS8dYUulPJg9Dez0KwqsexlXDJKx4H-W_s",
   },
@@ -358,11 +360,6 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${outfit.variable} ${plusJakartaSans.variable}`}>
       <head>
-        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-edgeiit.png?v=2" />
-        <link rel="icon" type="image/png" sizes="32x32" href="/icon.png?v=2" />
-        <link rel="icon" href="/favicon.ico?v=2" sizes="any" />
-        <link rel="shortcut icon" href="/favicon-edgeiit.png?v=2" />
-        <link rel="apple-touch-icon" href="/apple-icon.png?v=2" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}

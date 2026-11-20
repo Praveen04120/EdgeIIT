@@ -55,8 +55,56 @@ export const metadata: Metadata = {
 export default async function MindMapsFormulaSheetsPage() {
   const initialPosters = await getAllBatchPosters();
 
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: SITE_URL,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Mind Maps & Formula Sheets",
+            item: `${SITE_URL}/mind-maps-formula-sheets`,
+          },
+        ],
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: [
+          {
+            "@type": "Question",
+            name: "What subjects are covered in EdgeIIT mind maps?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "EdgeIIT provides chapter-wise visual mind maps for Physics, Chemistry, Mathematics, and Biology for both Class 11 and Class 12.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "How do visual mind maps accelerate revision?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "They condense expansive multi-page chapters into high-retention structural diagrams, connecting formulas and key reaction mechanisms on a single canvas.",
+            },
+          },
+        ],
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#FFFDF9] text-[#202124] antialiased">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       {/* Header */}
       <header className="sticky top-0 z-40 bg-[#FFFDF9]/95 backdrop-blur-md border-b border-[#315C96]/20 py-3.5 sm:py-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">

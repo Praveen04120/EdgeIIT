@@ -59,8 +59,56 @@ export default async function JeePreparationPage() {
   const initialPosters = await getAllBatchPosters();
   const jeeBatches = ALL_BATCHES.filter((b) => b.stream === "JEE");
 
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: SITE_URL,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "JEE Preparation",
+            item: `${SITE_URL}/jee-preparation`,
+          },
+        ],
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: [
+          {
+            "@type": "Question",
+            name: "How does 1-on-1 IITian mentorship work for JEE?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "After enrolling, you are paired with a verified IITian mentor who assesses your current syllabus completion, designs custom weekly schedules, resolves doubts, and analyzes your CBT mock test scores.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "What are the terms of the 100% fee refund offer?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "If you score above 97.00 percentile in official JEE Main after attempting all 6 scheduled CBT mock tests and attending 1:1 mentorship sessions, 100% of your course fee is refunded plus you get free JEE Advanced counselling and test series.",
+            },
+          },
+        ],
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#FFFDF9] text-[#202124] antialiased">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       {/* Header */}
       <header className="sticky top-0 z-40 bg-[#FFFDF9]/95 backdrop-blur-md border-b border-[#315C96]/20 py-3.5 sm:py-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">

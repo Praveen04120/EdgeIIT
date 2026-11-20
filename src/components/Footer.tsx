@@ -20,7 +20,7 @@ export default function Footer({ onOpenLogin }: FooterProps) {
           <div className="lg:col-span-4 space-y-4">
             <ScoreGradeLogo variant="footer" />
             <p className="text-xs sm:text-sm text-slate-300/80 leading-relaxed pt-2">
-              EdgeIIT (Edge IIT) is an education and exam-preparation platform dedicated to JEE and NEET aspirants. Built
+              EdgeIIT is an education and exam-preparation platform dedicated to JEE and NEET aspirants. Built
               around 1-on-1 mentorship from an IITian, structured mock test series, and chapter-wise visual mind maps.
             </p>
             <div className="pt-2 flex flex-col gap-2.5">
