@@ -165,6 +165,9 @@ export async function POST(request: NextRequest) {
               course_name: courseItem.name,
               batch_name: courseItem.batchName,
               is_zero_payment: true,
+              terms_accepted: Boolean(body.termsAccepted),
+              policy_version: body.policyVersion ? String(body.policyVersion) : "2026.11",
+              terms_accepted_at: body.termsAcceptedAt || new Date().toISOString(),
               timestamp: new Date().toISOString(),
             },
           });
@@ -228,6 +231,9 @@ export async function POST(request: NextRequest) {
       studentName: customerName || "",
       studentEmail: customerEmail || "",
       studentPhone: customerPhone || "",
+      termsAccepted: body.termsAccepted ? "true" : "false",
+      policyVersion: body.policyVersion ? String(body.policyVersion) : "2026.11",
+      termsAcceptedAt: body.termsAcceptedAt ? String(body.termsAcceptedAt) : new Date().toISOString(),
     };
 
     if (validatedCoupon) {

@@ -124,6 +124,9 @@ export default function BatchDetailClient({ batch, initialPosters }: BatchDetail
         body: JSON.stringify({
           programId: batch.id,
           couponCode: couponCode || undefined,
+          termsAccepted: true,
+          termsAcceptedAt: new Date().toISOString(),
+          policyVersion: "2026.11",
         }),
       });
 

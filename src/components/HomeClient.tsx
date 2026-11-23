@@ -115,6 +115,9 @@ export default function HomeClient({ initialPosters }: HomeClientProps) {
         body: JSON.stringify({
           programId,
           couponCode: couponCode || undefined,
+          termsAccepted: true,
+          termsAcceptedAt: new Date().toISOString(),
+          policyVersion: "2026.11",
         }),
       });
 

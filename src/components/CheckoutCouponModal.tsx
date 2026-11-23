@@ -55,6 +55,8 @@ export default function CheckoutCouponModal({
   const [validationError, setValidationError] = useState<string | null>(null);
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCouponInfo | null>(null);
   const [priceChangeNotice, setPriceChangeNotice] = useState<string | null>(null);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [termsError, setTermsError] = useState(false);
 
   const { getPricingForProgram } = useLiveCoursePricing();
   const livePricing = programId ? getPricingForProgram(programId) : null;
@@ -106,12 +108,14 @@ export default function CheckoutCouponModal({
     }
   }, [coursePricing, appliedCoupon]);
 
-  // Reset coupon state if the program changes
+  // Reset coupon and acceptance state if the program or modal status changes
   useEffect(() => {
     setAppliedCoupon(null);
     setCouponInput("");
     setValidationError(null);
-  }, [programId]);
+    setTermsAccepted(false);
+    setTermsError(false);
+  }, [programId, isOpen]);
 
   if (!isOpen) return null;
 
@@ -364,12 +368,64 @@ export default function CheckoutCouponModal({
             )}
           </div>
 
+          {/* Purchase Disclosure & Mandatory Terms Acceptance */}
+          <div className="p-3.5 rounded-2xl bg-[#F8F4EE] border border-[#E5CBA9]/70 space-y-2.5">
+            <p className="text-[11px] text-slate-700 leading-relaxed font-normal">
+              Please review your selected batch, course validity, included benefits and payment terms before proceeding. Course fees are non-refundable and non-transferable after successful enrolment or activation, subject to applicable law and any expressly applicable promotional refund commitment.
+            </p>
+            <label className="flex items-start gap-2.5 cursor-pointer select-none text-xs text-slate-800 font-medium pt-0.5">
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(e) => {
+                  setTermsAccepted(e.target.checked);
+                  if (e.target.checked) setTermsError(false);
+                }}
+                disabled={isProcessingPayment}
+                className="mt-0.5 w-4 h-4 rounded border-slate-300 text-[#173F7A] focus:ring-[#173F7A] cursor-pointer"
+              />
+              <span className="leading-snug">
+                I agree to the{" "}
+                <a
+                  href="/terms-and-conditions"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#173F7A] font-bold underline hover:text-[#315C96]"
+                >
+                  Terms &amp; Conditions
+                </a>{" "}
+                and{" "}
+                <a
+                  href="/privacy-policy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#173F7A] font-bold underline hover:text-[#315C96]"
+                >
+                  Privacy Policy
+                </a>
+                .
+              </span>
+            </label>
+            {termsError && (
+              <p className="text-[11px] font-semibold text-rose-600 flex items-center gap-1">
+                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                Please accept the Terms &amp; Conditions and Privacy Policy to proceed.
+              </p>
+            )}
+          </div>
+
           {/* Action Button */}
           <button
             type="button"
-            onClick={() => onProceedToPay(appliedCoupon?.code)}
-            disabled={!coursePricing || isProcessingPayment}
-            className="w-full py-3.5 px-6 rounded-2xl bg-[#173F7A] text-white font-bold text-sm hover:bg-[#1E4D8F] transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#173F7A]/25 disabled:opacity-70"
+            onClick={() => {
+              if (!termsAccepted) {
+                setTermsError(true);
+                return;
+              }
+              onProceedToPay(appliedCoupon?.code);
+            }}
+            disabled={!coursePricing || isProcessingPayment || !termsAccepted}
+            className="w-full py-3.5 px-6 rounded-2xl bg-[#173F7A] text-white font-bold text-sm hover:bg-[#1E4D8F] transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#173F7A]/25 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isProcessingPayment ? (
               <>
