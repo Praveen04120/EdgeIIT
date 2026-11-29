@@ -439,25 +439,25 @@ export default function MentorManagement() {
 
       {/* Notifications */}
       {successMessage && (
-        <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-xs font-semibold flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-950 dark:text-emerald-100 text-xs font-semibold flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-800 dark:text-emerald-300 shrink-0" />
             <span>{successMessage}</span>
           </div>
-          <button onClick={() => setSuccessMessage(null)} className="p-1 hover:opacity-75">
-            <X className="w-3.5 h-3.5" />
+          <button onClick={() => setSuccessMessage(null)} className="p-1 hover:opacity-75 cursor-pointer">
+            <X className="w-3.5 h-3.5 text-emerald-900 dark:text-emerald-200" />
           </button>
         </div>
       )}
 
       {error && (
-        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-800 dark:text-rose-300 text-xs font-semibold flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-950 dark:text-rose-100 text-xs font-semibold flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-rose-800 dark:text-rose-300 shrink-0" />
             <span>{error}</span>
           </div>
-          <button onClick={() => setError(null)} className="p-1 hover:opacity-75">
-            <X className="w-3.5 h-3.5" />
+          <button onClick={() => setError(null)} className="p-1 hover:opacity-75 cursor-pointer">
+            <X className="w-3.5 h-3.5 text-rose-900 dark:text-rose-200" />
           </button>
         </div>
       )}
@@ -816,10 +816,10 @@ export default function MentorManagement() {
             </div>
 
             <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs space-y-1">
-              <span className="font-bold text-amber-800 dark:text-amber-300 block">
+              <span className="font-bold text-amber-950 dark:text-amber-100 block">
                 Target Mentor: {selectedMentor.name}
               </span>
-              <p className="text-muted-foreground leading-relaxed text-[11px]">
+              <p className="text-amber-950 dark:text-amber-100 font-medium leading-relaxed text-[11px]">
                 When a mentor is marked temporarily unavailable, an active substitute mentor must be assigned.
                 The system will automatically resolve the substitute as the effective mentor for internal admin views while preserving the student&apos;s original assigned mentor.
               </p>
@@ -930,7 +930,7 @@ export default function MentorManagement() {
           <div className="w-full max-w-md bg-card rounded-3xl shadow-2xl border border-border p-6 space-y-4 text-foreground">
             <div className="flex items-center justify-between pb-3 border-b border-border/50">
               <div className="flex items-center gap-2">
-                <AlertCircle className={`w-5 h-5 ${statusModal.targetStatus ? "text-emerald-600" : "text-amber-600"}`} />
+                <AlertCircle className={`w-5 h-5 ${statusModal.targetStatus ? "text-emerald-800 dark:text-emerald-300" : "text-amber-800 dark:text-amber-300"}`} />
                 <h2 className="text-base font-bold text-foreground">
                   {statusModal.targetStatus ? "Confirm Mentor Activation" : "Confirm Mentor Deactivation"}
                 </h2>
@@ -945,13 +945,21 @@ export default function MentorManagement() {
 
             <div className={`p-4 rounded-2xl border text-xs space-y-2 ${
               statusModal.targetStatus
-                ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-900 dark:text-emerald-200"
-                : "bg-amber-500/10 border-amber-500/20 text-amber-900 dark:text-amber-200"
+                ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-950 dark:text-emerald-100"
+                : "bg-amber-500/10 border-amber-500/30 text-amber-950 dark:text-amber-100"
             }`}>
-              <p className="font-bold text-sm">
+              <p className={`font-bold text-sm ${
+                statusModal.targetStatus
+                  ? "text-emerald-950 dark:text-emerald-100"
+                  : "text-amber-950 dark:text-amber-100"
+              }`}>
                 Mentor: {statusModal.mentor.name}
               </p>
-              <p className="text-muted-foreground leading-relaxed">
+              <p className={`font-medium leading-relaxed ${
+                statusModal.targetStatus
+                  ? "text-emerald-950 dark:text-emerald-100"
+                  : "text-amber-950 dark:text-amber-100"
+              }`}>
                 {statusModal.targetStatus
                   ? `Are you sure you want to activate "${statusModal.mentor.name}"? This mentor will become active and available for student assignments and sessions.`
                   : `Are you sure you want to deactivate "${statusModal.mentor.name}"? While inactive, this mentor will be excluded from new student assignments. Existing assignments remain preserved.`}
@@ -1033,30 +1041,32 @@ export default function MentorManagement() {
                     <span>Verifying student assignments and substitution dependencies...</span>
                   </div>
                 ) : !deleteModal.canDelete ? (
-                  <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-900 dark:text-rose-200 space-y-2">
-                    <div className="flex items-center gap-2 font-bold text-rose-700 dark:text-rose-400">
-                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-950 dark:text-rose-100 space-y-2">
+                    <div className="flex items-center gap-2 font-bold text-rose-950 dark:text-rose-200">
+                      <AlertTriangle className="w-4 h-4 text-rose-800 dark:text-rose-300 shrink-0" />
                       <span>Deletion Blocked: Active Dependencies Detected</span>
                     </div>
-                    <p className="leading-relaxed text-[11px]">
+                    <p className="leading-relaxed text-[11px] text-rose-950 dark:text-rose-100 font-medium">
                       {deleteModal.depError}
                     </p>
-                    <p className="text-[11px] font-semibold text-rose-700 dark:text-rose-400">
+                    <p className="text-[11px] font-bold text-rose-950 dark:text-rose-200">
                       To preserve student academic continuity and data integrity, you must reassign all enrolled students or remove substitution configurations before permanently deleting this mentor.
                     </p>
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-900 dark:text-emerald-200 flex items-center gap-2 text-[11px] font-semibold">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span>Zero active student assignments. No substitute dependencies detected.</span>
+                    <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-950 dark:text-emerald-100 flex items-center gap-2.5 text-[11px] font-semibold">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-800 dark:text-emerald-300 shrink-0" />
+                      <span className="font-bold text-emerald-950 dark:text-emerald-100">
+                        Zero active student assignments. No substitute dependencies detected.
+                      </span>
                     </div>
-                    <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 space-y-1 text-[11px]">
-                      <div className="flex items-center gap-2 font-bold text-amber-700 dark:text-amber-400">
-                        <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-950 dark:text-amber-100 space-y-1.5 text-[11px]">
+                      <div className="flex items-center gap-2 font-bold text-amber-950 dark:text-amber-100">
+                        <AlertTriangle className="w-4 h-4 text-amber-800 dark:text-amber-300 shrink-0" />
                         <span>Warning: Permanent and Irreversible Action</span>
                       </div>
-                      <p className="leading-relaxed">
+                      <p className="leading-relaxed text-amber-950 dark:text-amber-100 font-medium">
                         Permanently deleting this mentor will remove their master record and create an immutable tombstone so they do not resurrect.
                       </p>
                     </div>
@@ -1100,12 +1110,12 @@ export default function MentorManagement() {
             {/* Step 2: Name Confirmation Input */}
             {deleteModal.step === 2 && (
               <div className="space-y-4 text-xs">
-                <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-900 dark:text-rose-200 space-y-2">
-                  <div className="flex items-center gap-2 font-bold text-rose-700 dark:text-rose-400">
-                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-950 dark:text-rose-100 space-y-2">
+                  <div className="flex items-center gap-2 font-bold text-rose-950 dark:text-rose-200">
+                    <AlertTriangle className="w-4 h-4 text-rose-800 dark:text-rose-300 shrink-0" />
                     <span>Final Confirmation Required</span>
                   </div>
-                  <p className="leading-relaxed text-[11px]">
+                  <p className="leading-relaxed text-[11px] text-rose-950 dark:text-rose-100 font-medium">
                     To confirm permanent deletion of <strong>{deleteModal.mentor.name}</strong>, please type the exact mentor name in the box below:
                   </p>
                 </div>
@@ -1127,8 +1137,8 @@ export default function MentorManagement() {
                 </div>
 
                 {deleteModal.submitError && (
-                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-400 text-xs font-semibold flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 shrink-0" />
+                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-950 dark:text-rose-100 text-xs font-semibold flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 text-rose-800 dark:text-rose-300 shrink-0" />
                     <span>{deleteModal.submitError}</span>
                   </div>
                 )}
