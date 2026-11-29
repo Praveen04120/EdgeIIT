@@ -40,6 +40,7 @@ const SUPER_ADMIN_NAV_ITEMS: NavItem[] = [
   { label: "Mind Maps", href: `${ADMIN_BASE}/mind-maps`, icon: BrainCircuit },
   { label: "Resource Assignments", href: `${ADMIN_BASE}/resources`, icon: FolderTree },
   { label: "Counselling Links", href: `${ADMIN_BASE}/counselling`, icon: CalendarCheck },
+  { label: "Mentor Management", href: `${ADMIN_BASE}/mentors`, icon: Users },
   { label: "Settings", href: `${ADMIN_BASE}/settings`, icon: Settings },
 ];
 

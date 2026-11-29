@@ -33,9 +33,9 @@ export async function POST(request: NextRequest) {
     }
 
     const todayIST = getTodayISTDateString();
-    if (bookingDate < todayIST) {
+    if (bookingDate <= todayIST) {
       return NextResponse.json(
-        { success: false, error: "Cannot schedule counselling appointments on past dates." },
+        { success: false, error: "Counselling sessions cannot be booked for today. Please select tomorrow or a later date." },
         { status: 400 }
       );
     }

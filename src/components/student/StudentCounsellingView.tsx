@@ -102,6 +102,8 @@ export default function StudentCounsellingView() {
   >([]);
 
   useEffect(() => {
+    // Part 4: Date Policy - Today's counselling slots must NEVER be bookable.
+    // Earliest selectable date is strictly tomorrow in Asia/Kolkata timezone.
     const list: Array<{
       dateString: string;
       dayName: string;
@@ -109,10 +111,18 @@ export default function StudentCounsellingView() {
       monthName: string;
       isSunday: boolean;
     }> = [];
-    const now = new Date();
 
-    for (let i = 0; i < 14; i++) {
-      const d = new Date(now.getTime() + i * 24 * 60 * 60 * 1000);
+    const todayKolkataStr = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+
+    const [todayY, todayM, todayD] = todayKolkataStr.split("-").map(Number);
+
+    for (let i = 1; i <= 14; i++) {
+      const d = new Date(Date.UTC(todayY, todayM - 1, todayD + i, 12, 0, 0));
       const dateString = new Intl.DateTimeFormat("en-CA", {
         timeZone: "Asia/Kolkata",
         year: "numeric",
@@ -383,6 +393,16 @@ export default function StudentCounsellingView() {
                       : "Upcoming 1-on-1 Mentorship Session"}
                   </h2>
 
+                  {/* Rescheduled Notice (Part 5.3) */}
+                  {(data.activeBooking.rescheduled_from_id ||
+                    data.activeBooking.status === "rescheduled" ||
+                    data.activeBooking.admin_notes?.toLowerCase().includes("rescheduled")) && (
+                    <div className="p-3.5 rounded-2xl bg-rose-500/25 border border-rose-400/50 text-rose-100 text-xs font-bold flex items-center gap-2.5 shadow-sm">
+                      <AlertCircle className="w-4 h-4 text-rose-300 shrink-0" />
+                      <span>Your counselling session has been rescheduled.</span>
+                    </div>
+                  )}
+
                   {/* Scheduled Slot Details Box */}
                   <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 space-y-2 text-xs">
                     <div className="flex items-center gap-2 text-[#E5CBA9] font-bold text-sm">
@@ -537,10 +557,17 @@ export default function StudentCounsellingView() {
                     No slots available for this date.
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
-                    {slotsData.slots
-                      .filter((slot) => !slot.isBlocked)
-                      .map((slot) => {
+                  <div className="space-y-3">
+                    {/* Part 3.3: All slots booked message when no bookable slots remain */}
+                    {slotsData.slots.every((s) => !s.isAvailable) && (
+                      <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                        <span>All counselling slots are booked for this day. Please choose another date.</span>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                      {slotsData.slots.map((slot) => {
                         const isSelected = selectedSlot?.timeString === slot.timeString;
                         const isUnavailable = !slot.isAvailable;
 
@@ -565,11 +592,11 @@ export default function StudentCounsellingView() {
                             <span className={`text-[10px] mt-1 font-bold ${
                               isSelected
                                 ? "text-[#E5CBA9]"
-                                : slot.isBooked
+                                : slot.isBooked || slot.isBlocked
                                 ? "text-rose-500"
                                 : "text-emerald-600"
                             }`}>
-                              {slot.isBooked
+                              {slot.isBooked || slot.isBlocked
                                 ? "Reserved"
                                 : isSelected
                                 ? "Selected"
@@ -578,6 +605,7 @@ export default function StudentCounsellingView() {
                           </button>
                         );
                       })}
+                    </div>
                   </div>
                 )}
               </div>

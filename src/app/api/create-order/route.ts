@@ -259,6 +259,38 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Durably record created order in database audit log for reliable recovery
+    if (supabaseClient) {
+      try {
+        await supabaseClient.from("admin_audit_logs").insert({
+          action: "PAYMENT_ORDER_CREATED",
+          entity_type: "payments",
+          entity_id: order.id,
+          details: {
+            order_id: order.id,
+            amount_paise: finalPricePaise,
+            amount_inr: finalPriceInr,
+            original_price_inr: originalPriceInr,
+            discount_amount_inr: discountAmountInr,
+            coupon_code: validatedCoupon ? validatedCoupon.code : null,
+            coupon_id: validatedCoupon ? validatedCoupon.id : null,
+            course_id: courseItem.id,
+            course_name: courseItem.name,
+            batch_name: courseItem.batchName,
+            exam_category: courseItem.examCategory,
+            customer_name: customerName || null,
+            customer_email: customerEmail || null,
+            customer_phone: customerPhone || null,
+            terms_accepted: body.termsAccepted ? true : false,
+            policy_version: body.policyVersion ? String(body.policyVersion) : "2026.11",
+            timestamp: new Date().toISOString(),
+          },
+        });
+      } catch (orderAuditErr) {
+        console.warn("[Create Order Audit Warning]:", orderAuditErr);
+      }
+    }
+
     // 9. Return required checkout details (NEVER leak secrets)
     return NextResponse.json(
       {

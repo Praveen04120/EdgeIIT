@@ -10,7 +10,13 @@ import {
   getSlotsForDate,
   getISTDayOfWeek,
   getTodayISTDateString,
+  createCounsellingBooking,
 } from "@/lib/counsellingSchedule";
+import {
+  getAllMentors,
+  getAllStudentMentorAssignments,
+  resolveEffectiveMentor,
+} from "@/lib/mentors";
 
 function isValidCalendlyUrl(url: string): boolean {
   if (!url || typeof url !== "string") return false;
@@ -153,10 +159,26 @@ export async function GET(request: NextRequest) {
       };
     }
 
+    // Part 7.1: Enrich bookings with assigned & effective mentor
+    const mentors = await getAllMentors(supabase);
+    const mentorAssignments = await getAllStudentMentorAssignments(supabase);
+
+    const enrichedBookings = bookings.map((b) => {
+      const assignedMentorId = mentorAssignments.get(b.student_id) || "anyone";
+      const resolution = resolveEffectiveMentor(assignedMentorId, mentors);
+      return {
+        ...b,
+        assigned_mentor_id: assignedMentorId,
+        assigned_mentor_name: resolution.assignedMentor?.name || "Anyone",
+        effective_mentor_name: resolution.displayEffectiveName,
+        is_mentor_substituted: resolution.isSubstituted,
+      };
+    });
+
     return NextResponse.json({
       success: true,
       batches: formattedBatches,
-      bookings,
+      bookings: enrichedBookings,
       blockedSlots,
       ...(dateSlots ? { dateSlots } : {}),
     });
@@ -286,6 +308,127 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
+
+    // Part 5: Admin Rescheduling Action
+    if (body.action === "reschedule") {
+      const bookingId = String(body.bookingId || "").trim();
+      const newDate = String(body.newDate || "").trim();
+      const newSlotTime = String(body.newSlotTime || "").trim();
+      const adminNotes = body.adminNotes ? String(body.adminNotes).trim() : "";
+
+      if (!bookingId) {
+        return NextResponse.json({ success: false, error: "Booking ID is required." }, { status: 400 });
+      }
+
+      if (!newDate || !/^\d{4}-\d{2}-\d{2}$/.test(newDate)) {
+        return NextResponse.json(
+          { success: false, error: "Valid date (YYYY-MM-DD) is required." },
+          { status: 400 }
+        );
+      }
+
+      const todayIST = getTodayISTDateString();
+      if (newDate <= todayIST) {
+        return NextResponse.json(
+          { success: false, error: "Counselling sessions cannot be rescheduled for today. Please select tomorrow or a later date." },
+          { status: 400 }
+        );
+      }
+
+      const validSlots = getSlotsForDate(newDate);
+      const matchedSlot = validSlots.find((s) => s.timeString === newSlotTime);
+      if (!matchedSlot) {
+        return NextResponse.json(
+          { success: false, error: `Invalid slot timing "${newSlotTime}" for ${newDate}.` },
+          { status: 400 }
+        );
+      }
+
+      const allBookings = await fetchAllCounsellingBookings(supabase);
+      const existing = allBookings.find((b) => b.id === bookingId);
+      if (!existing) {
+        return NextResponse.json({ success: false, error: "Booking record not found." }, { status: 404 });
+      }
+
+      // Concurrency check: is target slot already booked by another student?
+      const slotConflict = allBookings.find(
+        (b) =>
+          b.id !== bookingId &&
+          b.booking_date === newDate &&
+          b.slot_time === newSlotTime &&
+          b.status !== "cancelled" &&
+          b.status !== "rescheduled"
+      );
+      if (slotConflict) {
+        return NextResponse.json(
+          { success: false, error: `This slot is already booked by student ${slotConflict.student_name}.` },
+          { status: 409 }
+        );
+      }
+
+      // Check blocked slots
+      const blockedRecords = await fetchBlockedSlots(supabase);
+      const isDateBlocked = blockedRecords.some((b) => b.date === newDate && !b.slot_time);
+      const isSlotBlocked = blockedRecords.some((b) => b.date === newDate && b.slot_time === newSlotTime);
+      if (isDateBlocked || isSlotBlocked) {
+        return NextResponse.json(
+          { success: false, error: "This slot is administratively blocked and unavailable." },
+          { status: 409 }
+        );
+      }
+
+      // Mark existing booking as rescheduled
+      const now = new Date().toISOString();
+      await updateCounsellingBookingStatus(supabase, bookingId, "rescheduled", {
+        admin_notes: `Rescheduled by admin to ${newDate} at ${newSlotTime}. ${adminNotes}`.trim(),
+        updated_at: now,
+      });
+
+      // Create new booking record for the new slot
+      const result = await createCounsellingBooking(supabase, {
+        student_id: existing.student_id,
+        student_code: existing.student_code,
+        student_name: existing.student_name,
+        student_phone: existing.student_phone,
+        student_email: existing.student_email,
+        batch_id: existing.batch_id,
+        batch_name: existing.batch_name,
+        booking_date: newDate,
+        slot_time: newSlotTime,
+        slot_index: matchedSlot.index,
+        motto: existing.motto,
+        rescheduled_from_id: bookingId,
+      });
+
+      if (!result.success) {
+        return NextResponse.json({ success: false, error: result.error }, { status: 400 });
+      }
+
+      // Log admin action in admin_audit_logs
+      await supabase.from("admin_audit_logs").insert({
+        action: "ADMIN_RESCHEDULE_COUNSELLING",
+        entity_type: "counselling_bookings",
+        entity_id: result.booking?.id || bookingId,
+        details: {
+          previous_booking_id: bookingId,
+          previous_date: existing.booking_date,
+          previous_slot: existing.slot_time,
+          new_date: newDate,
+          new_slot: newSlotTime,
+          student_id: existing.student_id,
+          student_name: existing.student_name,
+          admin_notes: adminNotes,
+          rescheduled_at: now,
+        },
+      });
+
+      return NextResponse.json({
+        success: true,
+        message: `Successfully rescheduled appointment for ${existing.student_name} to ${newDate} at ${newSlotTime}.`,
+        booking: result.booking,
+      });
+    }
+
     const action = body.action === "unblock" ? "unblock" : "block";
     const date = String(body.date || "").trim();
     const slotTime = body.slot_time ? String(body.slot_time).trim() : undefined;

@@ -1,0 +1,337 @@
+import { SupabaseClient } from "@supabase/supabase-js";
+import crypto from "crypto";
+
+export interface Mentor {
+  id: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  is_active: boolean;
+  is_available: boolean;
+  substitute_mentor_id?: string | null;
+  substitution_notes?: string | null;
+  substitution_start_date?: string | null;
+  substitution_end_date?: string | null;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StudentMentorAssignment {
+  student_id: string;
+  mentor_id: string; // "anyone" or specific mentor ID
+  assigned_at: string;
+  updated_at?: string;
+}
+
+export const DEFAULT_INITIAL_MENTORS: Mentor[] = [
+  {
+    id: "mentor_shankar",
+    name: "Shankar",
+    email: "shankar@edgeiit.in",
+    phone: "",
+    is_active: true,
+    is_available: true,
+    substitute_mentor_id: null,
+    substitution_notes: null,
+    notes: "IITian Mentor - Mathematics & Physics",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: "mentor_praveen",
+    name: "Praveen",
+    email: "praveen@edgeiit.in",
+    phone: "",
+    is_active: true,
+    is_available: true,
+    substitute_mentor_id: null,
+    substitution_notes: null,
+    notes: "IITian Mentor - Chemistry & Strategy",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: "mentor_arun",
+    name: "Arun",
+    email: "arun@edgeiit.in",
+    phone: "",
+    is_active: true,
+    is_available: true,
+    substitute_mentor_id: null,
+    substitution_notes: null,
+    notes: "IITian Mentor - Test Strategy & Error Analysis",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+];
+
+/**
+ * Fetches all mentors from admin_audit_logs (entity_type: 'mentors')
+ */
+export async function getAllMentors(supabase: SupabaseClient): Promise<Mentor[]> {
+  try {
+    const { data, error } = await supabase
+      .from("admin_audit_logs")
+      .select("entity_id, details, created_at")
+      .eq("entity_type", "mentors")
+      .order("created_at", { ascending: false });
+
+    if (error || !data || data.length === 0) {
+      return DEFAULT_INITIAL_MENTORS;
+    }
+
+    const map = new Map<string, Mentor>();
+    data.forEach((row) => {
+      const d = (row.details as Record<string, any>) || {};
+      const mentorId = row.entity_id;
+      if (mentorId && !map.has(mentorId)) {
+        map.set(mentorId, {
+          id: mentorId,
+          name: d.name || "Mentor",
+          email: d.email || "",
+          phone: d.phone || "",
+          is_active: d.is_active !== undefined ? Boolean(d.is_active) : true,
+          is_available: d.is_available !== undefined ? Boolean(d.is_available) : true,
+          substitute_mentor_id: d.substitute_mentor_id || null,
+          substitution_notes: d.substitution_notes || null,
+          substitution_start_date: d.substitution_start_date || null,
+          substitution_end_date: d.substitution_end_date || null,
+          notes: d.notes || null,
+          created_at: d.created_at || row.created_at,
+          updated_at: d.updated_at || row.created_at,
+        });
+      }
+    });
+
+    const list = Array.from(map.values());
+    if (list.length === 0) {
+      return DEFAULT_INITIAL_MENTORS;
+    }
+
+    // Merge default mentors if they haven't been stored yet
+    for (const def of DEFAULT_INITIAL_MENTORS) {
+      if (!map.has(def.id)) {
+        list.push(def);
+      }
+    }
+
+    return list;
+  } catch {
+    return DEFAULT_INITIAL_MENTORS;
+  }
+}
+
+/**
+ * Creates a new mentor
+ */
+export async function createMentor(
+  supabase: SupabaseClient,
+  data: {
+    name: string;
+    email?: string;
+    phone?: string;
+    notes?: string;
+  }
+): Promise<{ success: boolean; mentor?: Mentor; error?: string }> {
+  const name = (data.name || "").trim();
+  if (!name || name.length < 2) {
+    return { success: false, error: "Mentor name is required (at least 2 characters)." };
+  }
+
+  const id = `mentor_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
+  const now = new Date().toISOString();
+
+  const newMentor: Mentor = {
+    id,
+    name,
+    email: data.email?.trim() || "",
+    phone: data.phone?.trim() || "",
+    is_active: true,
+    is_available: true,
+    substitute_mentor_id: null,
+    substitution_notes: null,
+    substitution_start_date: null,
+    substitution_end_date: null,
+    notes: data.notes?.trim() || null,
+    created_at: now,
+    updated_at: now,
+  };
+
+  const { error } = await supabase.from("admin_audit_logs").insert({
+    action: "CREATE_MENTOR",
+    entity_type: "mentors",
+    entity_id: id,
+    details: newMentor,
+  });
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  return { success: true, mentor: newMentor };
+}
+
+/**
+ * Updates an existing mentor's details or availability/substitution
+ */
+export async function updateMentor(
+  supabase: SupabaseClient,
+  mentorId: string,
+  updates: Partial<Mentor>
+): Promise<{ success: boolean; mentor?: Mentor; error?: string }> {
+  const mentors = await getAllMentors(supabase);
+  const existing = mentors.find((m) => m.id === mentorId);
+
+  if (!existing) {
+    return { success: false, error: "Mentor record not found." };
+  }
+
+  // Circular substitution guard: cannot substitute with self
+  if (updates.substitute_mentor_id && updates.substitute_mentor_id === mentorId) {
+    return { success: false, error: "A mentor cannot be their own substitute." };
+  }
+
+  // Check that substitute exists and is active
+  if (updates.substitute_mentor_id) {
+    const sub = mentors.find((m) => m.id === updates.substitute_mentor_id);
+    if (!sub || !sub.is_active) {
+      return { success: false, error: "Selected substitute mentor must be an active mentor." };
+    }
+  }
+
+  const now = new Date().toISOString();
+  const updatedMentor: Mentor = {
+    ...existing,
+    ...updates,
+    updated_at: now,
+  };
+
+  const { error } = await supabase.from("admin_audit_logs").insert({
+    action: "UPDATE_MENTOR",
+    entity_type: "mentors",
+    entity_id: mentorId,
+    details: updatedMentor,
+  });
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  return { success: true, mentor: updatedMentor };
+}
+
+/**
+ * Resolves Effective Mentor based on Assignment and Temporary Substitution rules (Requirement 6.4)
+ */
+export function resolveEffectiveMentor(
+  assignedMentorId: string | null | undefined,
+  mentors: Mentor[]
+): {
+  assignedMentor: Mentor | null;
+  effectiveMentor: Mentor | null;
+  isSubstituted: boolean;
+  displayEffectiveName: string;
+} {
+  if (!assignedMentorId || assignedMentorId === "anyone") {
+    return {
+      assignedMentor: null,
+      effectiveMentor: null,
+      isSubstituted: false,
+      displayEffectiveName: "Anyone",
+    };
+  }
+
+  const assigned = mentors.find((m) => m.id === assignedMentorId);
+  if (!assigned) {
+    return {
+      assignedMentor: null,
+      effectiveMentor: null,
+      isSubstituted: false,
+      displayEffectiveName: "Anyone",
+    };
+  }
+
+  // If mentor is active and available, they are the effective mentor
+  if (assigned.is_active && assigned.is_available) {
+    return {
+      assignedMentor: assigned,
+      effectiveMentor: assigned,
+      isSubstituted: false,
+      displayEffectiveName: assigned.name,
+    };
+  }
+
+  // Temporary Substitution: mentor is unavailable and has an active substitute
+  if (assigned.substitute_mentor_id) {
+    const substitute = mentors.find((m) => m.id === assigned.substitute_mentor_id);
+    if (substitute && substitute.id !== assigned.id && substitute.is_active && substitute.is_available) {
+      return {
+        assignedMentor: assigned,
+        effectiveMentor: substitute,
+        isSubstituted: true,
+        displayEffectiveName: `${substitute.name} (Sub for ${assigned.name})`,
+      };
+    }
+  }
+
+  return {
+    assignedMentor: assigned,
+    effectiveMentor: assigned,
+    isSubstituted: false,
+    displayEffectiveName: assigned.name,
+  };
+}
+
+/**
+ * Fetches all student mentor assignments
+ */
+export async function getAllStudentMentorAssignments(
+  supabase: SupabaseClient
+): Promise<Map<string, string>> {
+  const { data, error } = await supabase
+    .from("admin_audit_logs")
+    .select("entity_id, details, created_at")
+    .eq("entity_type", "student_mentor_assignments")
+    .order("created_at", { ascending: false });
+
+  const assignmentMap = new Map<string, string>();
+  if (error || !data) return assignmentMap;
+
+  data.forEach((row) => {
+    const studentId = row.entity_id;
+    const d = (row.details as Record<string, any>) || {};
+    if (studentId && !assignmentMap.has(studentId)) {
+      assignmentMap.set(studentId, d.mentor_id || "anyone");
+    }
+  });
+
+  return assignmentMap;
+}
+
+/**
+ * Assigns mentor to student (Requirement 6.3)
+ */
+export async function assignMentorToStudent(
+  supabase: SupabaseClient,
+  studentId: string,
+  mentorId: string
+): Promise<{ success: boolean; error?: string }> {
+  const now = new Date().toISOString();
+  const { error } = await supabase.from("admin_audit_logs").insert({
+    action: "ASSIGN_MENTOR",
+    entity_type: "student_mentor_assignments",
+    entity_id: studentId,
+    details: {
+      student_id: studentId,
+      mentor_id: mentorId || "anyone",
+      assigned_at: now,
+    },
+  });
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  return { success: true };
+}

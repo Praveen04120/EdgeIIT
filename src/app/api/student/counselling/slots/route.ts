@@ -30,7 +30,8 @@ export async function GET(request: NextRequest) {
 
   try {
     const todayIST = getTodayISTDateString();
-    const isPastDate = dateParam < todayIST;
+    // Strict date policy: today and past dates are not bookable (earliest is tomorrow)
+    const isPastDate = dateParam <= todayIST;
 
     const dayOfWeek = getISTDayOfWeek(dateParam);
     const dayName = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][dayOfWeek];
@@ -59,14 +60,13 @@ export async function GET(request: NextRequest) {
         .map((b) => b.slot_time)
     );
 
-    // Exclude administratively blocked slots completely from the student portal
-    const unblockedSlots = isDateBlocked
-      ? []
-      : scheduleSlots.filter((slot) => !blockedSlotsSet.has(slot.timeString));
-
-    const formattedSlots = unblockedSlots.map((slot) => {
+    // Part 3.2: Admin-blocked slots must NOT disappear from student interface.
+    // All schedule slots remain visible; blocked slots are displayed as Reserved (disabled).
+    const formattedSlots = scheduleSlots.map((slot) => {
+      const isSlotBlocked = isDateBlocked || blockedSlotsSet.has(slot.timeString);
       const isBooked = bookedSlotsSet.has(slot.timeString);
-      const isAvailable = !isPastDate && !isBooked;
+      const isReserved = isBooked || isSlotBlocked;
+      const isAvailable = !isPastDate && !isReserved;
 
       return {
         index: slot.index,
@@ -74,8 +74,8 @@ export async function GET(request: NextRequest) {
         startTime: slot.startTime,
         endTime: slot.endTime,
         period: slot.period,
-        isBooked,
-        isBlocked: false,
+        isBooked: isReserved,
+        isBlocked: isSlotBlocked,
         isPast: isPastDate,
         isAvailable,
       };

@@ -64,6 +64,21 @@ export function getTodayISTDateString(): string {
 }
 
 /**
+ * Returns tomorrow's date string in IST YYYY-MM-DD
+ */
+export function getTomorrowISTDateString(): string {
+  const todayStr = getTodayISTDateString();
+  const [y, m, d] = todayStr.split("-").map(Number);
+  const nextDate = new Date(Date.UTC(y, m - 1, d + 1, 12, 0, 0));
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(nextDate);
+}
+
+/**
  * Calculates IST Day of Week (0 = Sunday, 1 = Monday, ..., 6 = Saturday)
  */
 export function getISTDayOfWeek(dateString: string): number {
@@ -273,6 +288,15 @@ export async function createCounsellingBooking(
     rescheduled_from_id?: string | null;
   }
 ): Promise<{ success: boolean; booking?: CounsellingBooking; error?: string }> {
+  // 0. Enforce date policy: today's counselling slots cannot be booked (earliest is tomorrow)
+  const todayIST = getTodayISTDateString();
+  if (data.booking_date <= todayIST) {
+    return {
+      success: false,
+      error: "Counselling sessions cannot be booked for today. Please select tomorrow or a later date.",
+    };
+  }
+
   // 1. Verify motto is provided
   const mottoTrimmed = (data.motto || "").trim();
   if (!mottoTrimmed || mottoTrimmed.length < 5) {

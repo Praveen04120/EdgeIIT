@@ -55,6 +55,10 @@ interface Student {
   is_active: boolean;
   enrollment_date: string;
   created_at: string;
+  assigned_mentor_id?: string;
+  assigned_mentor_name?: string;
+  effective_mentor_name?: string;
+  is_mentor_substituted?: boolean;
   student_enrollments?: Array<{
     id: string;
     batch_id: string;
@@ -71,6 +75,7 @@ interface Student {
 export default function StudentsManagement() {
   const [students, setStudents] = useState<Student[]>([]);
   const [batches, setBatches] = useState<Batch[]>([]);
+  const [availableMentors, setAvailableMentors] = useState<Array<{ id: string; name: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [examFilter, setExamFilter] = useState("ALL");
@@ -96,6 +101,7 @@ export default function StudentsManagement() {
     target_year: new Date().getFullYear(),
     batch_id: "",
     current_batch_name: "",
+    assigned_mentor_id: "anyone",
     payment_status: "verified",
     is_active: true,
   });
@@ -175,6 +181,7 @@ export default function StudentsManagement() {
       if (res.ok) {
         const data = await res.json();
         if (data.students) setStudents(data.students);
+        if (data.mentors) setAvailableMentors(data.mentors);
       }
     } catch (err) {
       console.error("Error fetching students:", err);
@@ -344,6 +351,7 @@ export default function StudentsManagement() {
       target_year: student.target_year || new Date().getFullYear(),
       batch_id: activeEnrollment?.batch_id || "",
       current_batch_name: currentBatchLabel,
+      assigned_mentor_id: student.assigned_mentor_id || "anyone",
       payment_status: activeEnrollment?.payment_status || "verified",
       is_active: student.is_active ?? true,
     });
@@ -403,6 +411,7 @@ export default function StudentsManagement() {
           target_exam: editFormData.target_exam,
           target_year: Number(editFormData.target_year),
           batch_id: editFormData.batch_id,
+          assigned_mentor_id: editFormData.assigned_mentor_id,
           payment_status: editFormData.payment_status,
           is_active: editFormData.is_active,
         }),
@@ -823,6 +832,7 @@ export default function StudentsManagement() {
                   <th className="py-3.5 px-3 whitespace-nowrap">Email Address</th>
                   <th className="py-3.5 px-3 whitespace-nowrap">Course</th>
                   <th className="py-3.5 px-3 whitespace-nowrap">Batch</th>
+                  <th className="py-3.5 px-3 whitespace-nowrap">Assigned Mentor</th>
                   <th className="py-3.5 px-3 whitespace-nowrap">Payment Status</th>
                   <th className="py-3.5 px-3 whitespace-nowrap">Account Status</th>
                   <th className="py-3.5 px-3 text-right whitespace-nowrap">Actions</th>
@@ -922,6 +932,20 @@ export default function StudentsManagement() {
                       {/* 6. Batch */}
                       <td className="py-3 px-3 text-slate-700 font-medium whitespace-nowrap">
                         {batchName}
+                      </td>
+
+                      {/* 6.5 Assigned / Effective Mentor (Part 6.5) */}
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <div className="flex flex-col">
+                          <span className="font-semibold text-slate-800 text-xs">
+                            {student.effective_mentor_name || student.assigned_mentor_name || "Anyone"}
+                          </span>
+                          {student.is_mentor_substituted && (
+                            <span className="text-[9px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.2 rounded w-fit mt-0.5">
+                              Sub Active
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       {/* 7. Payment Status */}
@@ -1323,6 +1347,26 @@ export default function StudentsManagement() {
                     ))}
                   </select>
                 </div>
+              </div>
+
+              {/* Part 6.3: Assign Mentor (Internal Only, Default: Anyone) */}
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
+                <label className="block font-bold text-slate-700">Assign Mentor (Internal)</label>
+                <select
+                  value={editFormData.assigned_mentor_id}
+                  onChange={(e) => setEditFormData({ ...editFormData, assigned_mentor_id: e.target.value })}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] outline-none"
+                >
+                  <option value="anyone">Anyone (Default)</option>
+                  {availableMentors.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+                <span className="text-[10px] text-slate-500 block">
+                  Students never see mentor assignment details. If a temporary substitute is active, internal views display the effective substitute automatically.
+                </span>
               </div>
 
               {/* Access Status & Payment Status */}

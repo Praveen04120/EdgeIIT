@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { CheckCircle2, X, ShieldCheck } from "lucide-react";
+import { CheckCircle2, X, ShieldCheck, ArrowRight } from "lucide-react";
 
 interface PaymentSuccessModalProps {
   isOpen: boolean;
@@ -11,6 +11,7 @@ interface PaymentSuccessModalProps {
     paymentId: string;
     programName: string;
     amount: number;
+    redirectUrl?: string;
   } | null;
 }
 
@@ -99,12 +100,22 @@ export default function PaymentSuccessModal({
         </div>
 
         <div className="mt-6 flex flex-col gap-2.5">
-          <button
-            onClick={onClose}
-            className="w-full py-3 px-5 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] font-bold text-sm shadow-md transition-all"
-          >
-            Done
-          </button>
+          {data.redirectUrl ? (
+            <a
+              href={data.redirectUrl}
+              className="w-full py-3 px-5 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2"
+            >
+              <span>Complete Account Registration</span>
+              <ArrowRight className="w-4 h-4 text-[#E5CBA9]" />
+            </a>
+          ) : (
+            <button
+              onClick={onClose}
+              className="w-full py-3 px-5 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] font-bold text-sm shadow-md transition-all"
+            >
+              Done
+            </button>
+          )}
         </div>
 
         <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-[#202124]/60">

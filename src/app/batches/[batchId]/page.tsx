@@ -32,24 +32,42 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
+  // Part 9.3: Dynamic batch metadata reading authoritative latest poster
+  const posters = await getAllBatchPosters();
+  const rawPosterUrl = posters[batch.id]?.posterUrl || batch.posterUrl;
+  const canonicalUrl = `https://edgeiit.in/batches/${batch.id}`;
+  const posterUrl = rawPosterUrl.startsWith("http")
+    ? rawPosterUrl
+    : `https://edgeiit.in${rawPosterUrl.startsWith("/") ? "" : "/"}${rawPosterUrl}`;
+
+  const description = `${batch.tagline} Includes 100+ hours with an IITian every month, 6 full CBT mock tests, chapter-wise mind maps, and a 100% money-back guarantee.`;
+
   return {
     title: `${batch.name} | EdgeIIT Official Program`,
-    description: `${batch.tagline} Includes 100+ hours with an IITian every month, 6 full CBT mock tests, chapter-wise mind maps, and a 100% money-back guarantee.`,
+    description,
     alternates: {
-      canonical: `/batches/${batch.id}`,
+      canonical: canonicalUrl,
     },
     openGraph: {
       title: `${batch.name} — EdgeIIT`,
-      description: batch.tagline,
+      description,
+      type: "website",
+      url: canonicalUrl,
+      siteName: "EdgeIIT",
       images: [
         {
-          url: batch.posterUrl,
+          url: posterUrl,
           width: 1200,
           height: 675,
-          alt: batch.name,
+          alt: `${batch.name} Official Program Poster`,
         },
       ],
-      url: `https://edgeiit.in/batches/${batch.id}`,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${batch.name} — EdgeIIT`,
+      description,
+      images: [posterUrl],
     },
   };
 }

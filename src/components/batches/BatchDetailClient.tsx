@@ -48,6 +48,7 @@ export default function BatchDetailClient({ batch, initialPosters }: BatchDetail
     paymentId: string;
     programName: string;
     amount: number;
+    redirectUrl?: string;
   } | null>(null);
 
   const [activeTab, setActiveTab] = useState<
@@ -213,12 +214,26 @@ export default function BatchDetailClient({ batch, initialPosters }: BatchDetail
             const verifyData = await verifyRes.json();
 
             if (verifyData.success) {
+              const destUrl =
+                verifyData.redirectUrl ||
+                `/student?reg_token=${encodeURIComponent(verifyData.registrationToken || "")}`;
+
+              setToastNotice({
+                type: "info",
+                message: `Payment of ₹${verifyData.amount ?? finalAmountInr} verified! Directing to student portal to complete your registration...`,
+              });
+
               setSuccessPayment({
                 orderId: response.razorpay_order_id,
                 paymentId: response.razorpay_payment_id,
                 programName: batch.name,
                 amount: finalAmountInr,
+                redirectUrl: destUrl,
               });
+
+              setTimeout(() => {
+                window.location.href = destUrl;
+              }, 1200);
             } else {
               setToastNotice({
                 type: "error",

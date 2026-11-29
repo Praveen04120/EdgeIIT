@@ -135,30 +135,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 4. Enforce global mobile uniqueness BEFORE creating a new student account
-    const { data: existingPhoneOwner, error: phoneCheckError } = await supabase
-      .from("students")
-      .select("id")
-      .or(buildPhoneOrFilter(cleanPhone))
-      .limit(1)
-      .maybeSingle();
-
-    if (phoneCheckError) {
-      console.error("[Student Register Phone Check Error]:", phoneCheckError);
-      return NextResponse.json(
-        { success: false, error: "Unable to verify registration details. Please try again." },
-        { status: 500 }
-      );
-    }
-
-    if (existingPhoneOwner) {
-      return NextResponse.json(
-        { success: false, error: STUDENT_DUPLICATE_MOBILE_ERROR },
-        { status: 409 }
-      );
-    }
-
-    // 5. Resolve Target Batch in Supabase
+    // 4. Resolve Target Batch in Supabase
     let targetBatchId: string | null = null;
     const { data: batchData } = await supabase
       .from("batches")
@@ -178,6 +155,106 @@ export async function POST(request: NextRequest) {
         .limit(1)
         .maybeSingle();
       targetBatchId = anyBatch?.id || null;
+    }
+
+    // 4.1 Check if an existing student with this phone number is purchasing another batch or re-completing registration
+    const { data: existingPhoneOwner, error: phoneCheckError } = await supabase
+      .from("students")
+      .select("id, student_id, full_name, email, is_active")
+      .or(buildPhoneOrFilter(cleanPhone))
+      .limit(1)
+      .maybeSingle();
+
+    if (phoneCheckError) {
+      console.error("[Student Register Phone Check Error]:", phoneCheckError);
+      return NextResponse.json(
+        { success: false, error: "Unable to verify registration details. Please try again." },
+        { status: 500 }
+      );
+    }
+
+    if (existingPhoneOwner && existingPhoneOwner.is_active) {
+      // Idempotently enroll in target batch if not already enrolled
+      if (targetBatchId) {
+        const { data: existingEnrollment } = await supabase
+          .from("student_enrollments")
+          .select("id")
+          .eq("student_id", existingPhoneOwner.id)
+          .eq("batch_id", targetBatchId)
+          .maybeSingle();
+
+        if (!existingEnrollment) {
+          await supabase.from("student_enrollments").insert({
+            student_id: existingPhoneOwner.id,
+            batch_id: targetBatchId,
+            status: "active",
+            payment_status: "verified",
+          });
+        }
+      }
+
+      // Record audit link for payment
+      await supabase.from("admin_audit_logs").insert({
+        action: "STUDENT_ENROLLED_FROM_PAYMENT",
+        entity_type: "students",
+        entity_id: existingPhoneOwner.id,
+        details: {
+          student_id: existingPhoneOwner.student_id,
+          order_id: payload.orderId,
+          payment_id: payload.paymentId,
+          course_id: payload.courseId,
+          course_name: payload.courseName,
+          batch_name: payload.batchName,
+          batch_id: targetBatchId,
+          full_name: existingPhoneOwner.full_name,
+          phone: cleanPhone,
+          email: existingPhoneOwner.email,
+          is_new_student: false,
+          amount_paid: payload.amountPaise / 100,
+          timestamp: new Date().toISOString(),
+        },
+      });
+
+      // Sync coupon redemption if applicable
+      if (payload.paymentId) {
+        await syncStudentWithCouponRedemption({
+          paymentId: payload.paymentId,
+          studentId: existingPhoneOwner.student_id,
+          studentName: existingPhoneOwner.full_name,
+          studentEmail: existingPhoneOwner.email,
+          studentPhone: cleanPhone,
+        }).catch((err) => console.warn("[Coupon Redemption Sync Warning]:", err));
+      }
+
+      // Establish authenticated session
+      const sessionToken = createStudentSessionToken({
+        id: existingPhoneOwner.id,
+        student_id: existingPhoneOwner.student_id,
+        full_name: existingPhoneOwner.full_name,
+      });
+
+      const response = NextResponse.json({
+        success: true,
+        alreadyRegistered: true,
+        isNewStudent: false,
+        studentId: existingPhoneOwner.student_id,
+        fullName: existingPhoneOwner.full_name,
+        courseName: payload.courseName,
+        batchName: payload.batchName,
+        message: `Your account is active! Course ${payload.courseName} has been enrolled under Student ID: ${existingPhoneOwner.student_id}.`,
+      });
+
+      response.cookies.set({
+        name: STUDENT_COOKIE_NAME,
+        value: sessionToken,
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: STUDENT_SESSION_MAX_AGE_SECONDS,
+      });
+
+      return response;
     }
 
     // 6. Handle password setup: student preferred password (new flow) or generated temporary (fallback)

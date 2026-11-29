@@ -38,9 +38,9 @@ export async function POST(request: NextRequest) {
     }
 
     const todayIST = getTodayISTDateString();
-    if (newDate < todayIST) {
+    if (newDate <= todayIST) {
       return NextResponse.json(
-        { success: false, error: "Cannot reschedule to a past date." },
+        { success: false, error: "Counselling sessions cannot be rescheduled for today. Please select tomorrow or a later date." },
         { status: 400 }
       );
     }

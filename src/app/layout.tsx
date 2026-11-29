@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     template: "%s | EdgeIIT",
   },
   description:
-    "Explore EdgeIIT for JEE and NEET preparation with full-syllabus mock tests, chapter-wise mind maps and guidance from IITian mentors.",
+    "Explore EdgeIIT for one-on-one IITian mentorship for JEE and NEET preparation.",
   keywords: [
     "EdgeIIT",
     "Edge IIT",
@@ -62,17 +62,17 @@ export const metadata: Metadata = {
   openGraph: {
     title: "EdgeIIT | Learn with an IITian, Excel like an IITian",
     description:
-      "Explore EdgeIIT for JEE and NEET preparation with full-syllabus mock tests, chapter-wise mind maps and guidance from IITian mentors.",
+      "Explore EdgeIIT for one-on-one IITian mentorship for JEE and NEET preparation.",
     url: SITE_URL,
     siteName: "EdgeIIT",
     locale: "en_IN",
     type: "website",
     images: [
       {
-        url: "/images/hero-student.jpg",
+        url: "/images/edgeiit-og-banner.png",
         width: 1200,
         height: 630,
-        alt: "EdgeIIT — Structured JEE & NEET Exam Preparation with IITian Mentorship",
+        alt: "EdgeIIT — Learn with an IITian, Excel like an IITian",
       },
     ],
   },
@@ -80,8 +80,8 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "EdgeIIT | Learn with an IITian, Excel like an IITian",
     description:
-      "Explore EdgeIIT for JEE and NEET preparation with full-syllabus mock tests, chapter-wise mind maps and guidance from IITian mentors.",
-    images: ["/images/hero-student.jpg"],
+      "Explore EdgeIIT for one-on-one IITian mentorship for JEE and NEET preparation.",
+    images: ["/images/edgeiit-og-banner.png"],
   },
   robots: {
     index: true,

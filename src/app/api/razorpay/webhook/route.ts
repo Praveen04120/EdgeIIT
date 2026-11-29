@@ -139,12 +139,35 @@ export async function POST(request: NextRequest) {
         const courseItem = resolveCourseCatalogItem(programIdentifier);
 
         // Record coupon redemption atomically if coupon notes present (idempotent)
-        const couponCode = notes.couponCode;
-        const couponId = notes.couponId;
+        let couponCode = notes.couponCode || paymentEntity?.notes?.couponCode || orderEntity?.notes?.couponCode;
+        let couponId = notes.couponId || paymentEntity?.notes?.couponId || orderEntity?.notes?.couponId;
+        let discountInr = notes.discountInr || paymentEntity?.notes?.discountInr || orderEntity?.notes?.discountInr;
+
+        if (!couponCode && supabase && orderId) {
+          try {
+            const { data: orderLog } = await supabase
+              .from("admin_audit_logs")
+              .select("details")
+              .eq("entity_type", "payments")
+              .eq("entity_id", orderId)
+              .eq("action", "PAYMENT_ORDER_CREATED")
+              .maybeSingle();
+
+            if (orderLog?.details) {
+              const d = orderLog.details as any;
+              if (d.coupon_code) couponCode = d.coupon_code;
+              if (d.coupon_id) couponId = d.coupon_id;
+              if (d.discount_amount_inr) discountInr = d.discount_amount_inr;
+            }
+          } catch (err) {
+            console.warn("[Webhook Order Log Lookup Warning]:", err);
+          }
+        }
+
         if (couponCode || couponId) {
           try {
-            const discountAmountPaise = notes.discountInr
-              ? Math.round(Number(notes.discountInr) * 100)
+            const discountAmountPaise = discountInr
+              ? Math.round(Number(discountInr) * 100)
               : Math.max(0, COURSE_PRICE_PAISE - amountPaise);
 
             await recordCouponRedemption({
@@ -165,7 +188,7 @@ export async function POST(request: NextRequest) {
         }
 
         // Idempotently ensure student enrollment is marked verified in Supabase
-        await enrollStudentAfterVerifiedPayment({
+        const enrollResult = await enrollStudentAfterVerifiedPayment({
           courseItem,
           orderId,
           paymentId,
@@ -175,6 +198,32 @@ export async function POST(request: NextRequest) {
           phone: notes.studentPhone || paymentEntity?.contact,
           targetExam: courseItem.examCategory,
         });
+
+        if (!enrollResult.success && supabase) {
+          try {
+            await supabase.from("admin_audit_logs").insert({
+              action: "PAYMENT_ACTIVATION_PENDING",
+              entity_type: "payments",
+              entity_id: paymentId,
+              details: {
+                order_id: orderId,
+                payment_id: paymentId,
+                amount_paise: amountPaise,
+                amount_inr: amountPaise / 100,
+                course_id: courseItem.id,
+                course_name: courseItem.name,
+                batch_name: courseItem.batchName,
+                customer_email: notes.studentEmail || paymentEntity?.email || null,
+                customer_phone: notes.studentPhone || paymentEntity?.contact || null,
+                coupon_code: couponCode || null,
+                reason: enrollResult.error || "Awaiting student registration details submission",
+                timestamp: new Date().toISOString(),
+              },
+            });
+          } catch (pendingErr) {
+            console.warn("[Webhook Payment Activation Pending Log Warning]:", pendingErr);
+          }
+        }
 
         // Audit log in database
         if (supabase) {

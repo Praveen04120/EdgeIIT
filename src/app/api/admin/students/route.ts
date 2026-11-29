@@ -13,6 +13,12 @@ import {
   isUniqueMobileViolation,
   normalizeStudentMobile,
 } from "@/lib/phone";
+import {
+  getAllMentors,
+  getAllStudentMentorAssignments,
+  resolveEffectiveMentor,
+  assignMentorToStudent,
+} from "@/lib/mentors";
 
 // GET: List and filter students
 export async function GET(request: NextRequest) {
@@ -109,8 +115,28 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // Part 6: Enrich with Mentor Assignment and Effective Mentor Resolution
+    const mentors = await getAllMentors(supabase);
+    const mentorAssignments = await getAllStudentMentorAssignments(supabase);
+
+    const enrichedStudents = result.map((s: any) => {
+      const assignedMentorId = mentorAssignments.get(s.id) || "anyone";
+      const resolution = resolveEffectiveMentor(assignedMentorId, mentors);
+      return {
+        ...s,
+        assigned_mentor_id: assignedMentorId,
+        assigned_mentor_name: resolution.assignedMentor?.name || "Anyone",
+        effective_mentor_name: resolution.displayEffectiveName,
+        is_mentor_substituted: resolution.isSubstituted,
+      };
+    });
+
     return NextResponse.json(
-      { success: true, students: result },
+      {
+        success: true,
+        students: enrichedStudents,
+        mentors: mentors.filter((m) => m.is_active),
+      },
       {
         headers: {
           "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
@@ -615,6 +641,11 @@ export async function PUT(request: NextRequest) {
       }
     }
 
+    // Handle Mentor Assignment (Part 6.3)
+    if (body.assigned_mentor_id !== undefined) {
+      await assignMentorToStudent(supabase, id, String(body.assigned_mentor_id).trim());
+    }
+
     // Fetch refreshed, authentic student record from database
     const { data: updatedStudent, error: fetchUpdatedError } = await supabase
       .from("students")
@@ -649,6 +680,22 @@ export async function PUT(request: NextRequest) {
       console.error("[Fetch updated student error]:", fetchUpdatedError);
     }
 
+    // Resolve mentor details for response
+    const mentors = await getAllMentors(supabase);
+    const mentorAssignments = await getAllStudentMentorAssignments(supabase);
+    const currentMentorId = mentorAssignments.get(id) || "anyone";
+    const mentorResolution = resolveEffectiveMentor(currentMentorId, mentors);
+
+    const enrichedStudent = updatedStudent
+      ? {
+          ...updatedStudent,
+          assigned_mentor_id: currentMentorId,
+          assigned_mentor_name: mentorResolution.assignedMentor?.name || "Anyone",
+          effective_mentor_name: mentorResolution.displayEffectiveName,
+          is_mentor_substituted: mentorResolution.isSubstituted,
+        }
+      : updatedStudent;
+
     await supabase.from("admin_audit_logs").insert({
       action: "UPDATE_STUDENT",
       entity_type: "students",
@@ -657,12 +704,13 @@ export async function PUT(request: NextRequest) {
         ...updatePayload,
         batch_id: body.batch_id,
         payment_status: body.payment_status,
+        assigned_mentor_id: body.assigned_mentor_id,
       },
     });
 
     return NextResponse.json({
       success: true,
-      student: updatedStudent,
+      student: enrichedStudent,
       message: `Student details for ${updatedStudent?.full_name || body.full_name || "student"} updated successfully.`,
     });
   } catch (err: unknown) {

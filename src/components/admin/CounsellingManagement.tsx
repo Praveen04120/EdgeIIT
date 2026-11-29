@@ -24,6 +24,7 @@ import {
   MessageSquare,
   ShieldAlert,
   CalendarCheck,
+  RotateCcw,
 } from "lucide-react";
 
 interface BatchItem {
@@ -57,6 +58,9 @@ interface CounsellingBookingItem {
   status: "requested" | "confirmed" | "completed" | "cancelled" | "rescheduled";
   rescheduled_from_id?: string | null;
   admin_notes?: string | null;
+  assigned_mentor_name?: string;
+  effective_mentor_name?: string;
+  is_mentor_substituted?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -117,6 +121,83 @@ export default function CounsellingManagement() {
   const [completingBooking, setCompletingBooking] = useState<CounsellingBookingItem | null>(null);
   const [adminNotesInput, setAdminNotesInput] = useState("");
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+
+  // Rescheduling Flow State (Part 5)
+  const [reschedulingBooking, setReschedulingBooking] = useState<CounsellingBookingItem | null>(null);
+  const [rescheduleDate, setRescheduleDate] = useState("");
+  const [rescheduleSlots, setRescheduleSlots] = useState<AvailableSlotItem[]>([]);
+  const [rescheduleLoadingSlots, setRescheduleLoadingSlots] = useState(false);
+  const [rescheduleSelectedSlot, setRescheduleSelectedSlot] = useState<AvailableSlotItem | null>(null);
+  const [rescheduleNotes, setRescheduleNotes] = useState("");
+  const [isSubmittingReschedule, setIsSubmittingReschedule] = useState(false);
+
+  // Helper for tomorrow in IST YYYY-MM-DD
+  const tomorrowMinDate = (() => {
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+    const [y, m, d] = today.split("-").map(Number);
+    const tmrw = new Date(Date.UTC(y, m - 1, d + 1, 12, 0, 0));
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(tmrw);
+  })();
+
+  const fetchRescheduleDateSlots = async (date: string) => {
+    if (!date) return;
+    setRescheduleLoadingSlots(true);
+    setRescheduleSelectedSlot(null);
+    try {
+      const res = await fetch(`/api/admin/counselling?date=${encodeURIComponent(date)}`);
+      const data = await res.json();
+      if (data.success && data.dateSlots) {
+        setRescheduleSlots(data.dateSlots.allSlots || []);
+      } else {
+        setRescheduleSlots([]);
+      }
+    } catch {
+      setRescheduleSlots([]);
+    } finally {
+      setRescheduleLoadingSlots(false);
+    }
+  };
+
+  const handleAdminReschedule = async () => {
+    if (!reschedulingBooking || !rescheduleDate || !rescheduleSelectedSlot) return;
+    setIsSubmittingReschedule(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/counselling", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "reschedule",
+          bookingId: reschedulingBooking.id,
+          newDate: rescheduleDate,
+          newSlotTime: rescheduleSelectedSlot.timeString,
+          adminNotes: rescheduleNotes,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSuccessMessage(data.message || "Session rescheduled successfully.");
+        setReschedulingBooking(null);
+        fetchData();
+      } else {
+        setError(data.error || "Failed to reschedule session.");
+      }
+    } catch {
+      setError("Network error while rescheduling session.");
+    } finally {
+      setIsSubmittingReschedule(false);
+    }
+  };
 
   const fetchData = useCallback(async () => {
     setIsLoading(true);
@@ -918,9 +999,33 @@ export default function CounsellingManagement() {
 
                 <div className="col-span-2 pt-2 border-t border-border/40">
                   <span className="text-[10px] uppercase font-bold text-muted-foreground block">Scheduled Slot</span>
-                  <span className="font-bold text-[#173F7A] text-sm">
-                    {selectedBooking.booking_date} &bull; {selectedBooking.slot_time}
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="font-bold text-[#173F7A] text-sm">
+                      {selectedBooking.booking_date} &bull; {selectedBooking.slot_time}
+                    </span>
+                    {selectedBooking.rescheduled_from_id && (
+                      <span className="text-[9px] font-bold text-rose-700 bg-rose-500/10 border border-rose-500/30 px-2 py-0.5 rounded-full">
+                        Rescheduled Session
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Assigned Mentor Details (Part 7.1) */}
+                <div className="col-span-2 pt-2 border-t border-border/40">
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">
+                    Assigned Mentor (Internal Only)
                   </span>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="font-bold text-foreground">
+                      {selectedBooking.effective_mentor_name || selectedBooking.assigned_mentor_name || "Anyone"}
+                    </span>
+                    {selectedBooking.is_mentor_substituted && (
+                      <span className="text-[9px] font-bold text-amber-700 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full">
+                        Temporary Substitute
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -970,23 +1075,181 @@ export default function CounsellingManagement() {
               </div>
             </div>
 
+            <div className="flex items-center justify-between pt-3 border-t border-border/50">
+              <button
+                type="button"
+                onClick={() => {
+                  setReschedulingBooking(selectedBooking);
+                  setRescheduleDate("");
+                  setRescheduleSelectedSlot(null);
+                  setRescheduleSlots([]);
+                  setRescheduleNotes("");
+                  setSelectedBooking(null);
+                }}
+                className="px-3.5 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-bold flex items-center gap-1.5 transition-colors"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reschedule Counselling</span>
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedBooking(null)}
+                  className="px-4 py-2 rounded-xl border border-border text-xs font-semibold text-muted-foreground hover:bg-muted/40"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  disabled={isUpdatingStatus}
+                  onClick={() =>
+                    handleUpdateBookingStatus(selectedBooking.id, selectedBooking.status, adminNotesInput)
+                  }
+                  className="px-4 py-2 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-xs shadow-xs"
+                >
+                  {isUpdatingStatus ? "Saving..." : "Save Notes"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ADMIN RESCHEDULE MODAL (Part 5) */}
+      {reschedulingBooking && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+          <div className="w-full max-w-lg bg-card rounded-3xl shadow-2xl border border-border p-6 space-y-4 text-foreground">
+            <div className="flex items-center justify-between pb-3 border-b border-border/50">
+              <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
+                <RotateCcw className="w-5 h-5 text-amber-600" />
+                <h2 className="text-base font-bold text-foreground">Reschedule Mentorship Session</h2>
+              </div>
+              <button
+                onClick={() => setReschedulingBooking(null)}
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div className="p-3.5 rounded-2xl bg-muted/40 border border-border/60 space-y-1.5">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground font-medium">Student:</span>
+                  <span className="font-bold text-foreground">{reschedulingBooking.student_name}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground font-medium">Batch:</span>
+                  <span className="font-semibold text-foreground">{reschedulingBooking.batch_name}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground font-medium">Current Appointment:</span>
+                  <span className="font-bold text-[#173F7A] dark:text-[#E5CBA9]">
+                    {reschedulingBooking.booking_date} &bull; {reschedulingBooking.slot_time}
+                  </span>
+                </div>
+              </div>
+
+              {/* Step 1: Select New Date */}
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-bold text-foreground uppercase tracking-wider">
+                  Select New Appointment Date (Earliest: Tomorrow)
+                </label>
+                <input
+                  type="date"
+                  min={tomorrowMinDate}
+                  value={rescheduleDate}
+                  onChange={(e) => {
+                    const newD = e.target.value;
+                    setRescheduleDate(newD);
+                    fetchRescheduleDateSlots(newD);
+                  }}
+                  className="w-full p-2.5 text-xs rounded-xl bg-muted/30 border border-border/80 focus:outline-none focus:ring-1 focus:ring-primary font-medium"
+                />
+              </div>
+
+              {/* Step 2: Slot Selection */}
+              {rescheduleDate && (
+                <div className="space-y-2">
+                  <label className="block text-[11px] font-bold text-foreground uppercase tracking-wider">
+                    Select Available Time Slot
+                  </label>
+                  {rescheduleLoadingSlots ? (
+                    <div className="py-4 text-center text-xs text-muted-foreground flex items-center justify-center gap-2">
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>Checking slot availability...</span>
+                    </div>
+                  ) : rescheduleSlots.length === 0 ? (
+                    <p className="text-xs text-muted-foreground py-2">No slots found for this date.</p>
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-48 overflow-y-auto p-1">
+                      {rescheduleSlots.map((slot) => {
+                        const isSelected = rescheduleSelectedSlot?.timeString === slot.timeString;
+                        const isUnavailable = !slot.isAvailable;
+                        return (
+                          <button
+                            key={slot.index}
+                            type="button"
+                            disabled={isUnavailable}
+                            onClick={() => setRescheduleSelectedSlot(slot)}
+                            className={`p-2 rounded-xl border text-[11px] font-semibold flex flex-col items-center justify-center transition-all ${
+                              isSelected
+                                ? "bg-[#173F7A] text-white border-[#173F7A] shadow-xs"
+                                : isUnavailable
+                                ? "bg-muted/40 text-muted-foreground/60 border-border/50 cursor-not-allowed opacity-50"
+                                : "bg-card text-foreground border-border hover:border-primary"
+                            }`}
+                          >
+                            <span className="font-bold">{slot.timeString}</span>
+                            <span className={`text-[9px] mt-0.5 font-bold ${
+                              isSelected
+                                ? "text-[#E5CBA9]"
+                                : slot.isBooked || slot.isBlocked
+                                ? "text-rose-500"
+                                : "text-emerald-600"
+                            }`}>
+                              {slot.isBooked || slot.isBlocked ? "Reserved" : "Available"}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Admin Note Input */}
+              <div className="space-y-1">
+                <label className="block text-[11px] font-semibold text-muted-foreground">
+                  Reason / Coordinator Note for Reschedule
+                </label>
+                <textarea
+                  rows={2}
+                  value={rescheduleNotes}
+                  onChange={(e) => setRescheduleNotes(e.target.value)}
+                  placeholder="e.g. Rescheduled upon student request due to school exams."
+                  className="w-full p-2.5 text-xs rounded-xl bg-muted/30 border border-border/80 focus:outline-none focus:ring-1 focus:ring-primary font-medium"
+                />
+              </div>
+            </div>
+
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-border/50">
               <button
                 type="button"
-                onClick={() => setSelectedBooking(null)}
+                disabled={isSubmittingReschedule}
+                onClick={() => setReschedulingBooking(null)}
                 className="px-4 py-2 rounded-xl border border-border text-xs font-semibold text-muted-foreground hover:bg-muted/40"
               >
-                Close
+                Cancel
               </button>
               <button
                 type="button"
-                disabled={isUpdatingStatus}
-                onClick={() =>
-                  handleUpdateBookingStatus(selectedBooking.id, selectedBooking.status, adminNotesInput)
-                }
-                className="px-4 py-2 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-xs shadow-xs"
+                disabled={!rescheduleDate || !rescheduleSelectedSlot || isSubmittingReschedule}
+                onClick={handleAdminReschedule}
+                className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-xs disabled:opacity-50 transition-colors"
               >
-                {isUpdatingStatus ? "Saving..." : "Save Notes"}
+                {isSubmittingReschedule ? "Rescheduling..." : "Confirm Reschedule"}
               </button>
             </div>
           </div>

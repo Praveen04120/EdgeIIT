@@ -194,12 +194,36 @@ export async function POST(request: NextRequest) {
     const customerName = rawCustomerName && !rawCustomerName.includes("@") ? rawCustomerName : null;
 
     // 6. Record Coupon Redemption (Atomic, Idempotent, and counts ONLY upon verified capture)
-    const couponCode = paymentDetails?.notes?.couponCode;
-    const couponId = paymentDetails?.notes?.couponId;
+    let couponCode = paymentDetails?.notes?.couponCode || body.couponCode || undefined;
+    let couponId = paymentDetails?.notes?.couponId || body.couponId || undefined;
+    let discountInr = paymentDetails?.notes?.discountInr || undefined;
+
+    const supabase = getSupabaseServerClient();
+    if (!couponCode && supabase && orderId) {
+      try {
+        const { data: orderLog } = await supabase
+          .from("admin_audit_logs")
+          .select("details")
+          .eq("entity_type", "payments")
+          .eq("entity_id", orderId)
+          .eq("action", "PAYMENT_ORDER_CREATED")
+          .maybeSingle();
+
+        if (orderLog?.details) {
+          const d = orderLog.details as any;
+          if (d.coupon_code) couponCode = d.coupon_code;
+          if (d.coupon_id) couponId = d.coupon_id;
+          if (d.discount_amount_inr) discountInr = d.discount_amount_inr;
+        }
+      } catch (err) {
+        console.warn("[Verify Payment Order Log Fetch Warning]:", err);
+      }
+    }
+
     if (couponCode || couponId) {
       try {
-        const discountAmountPaise = paymentDetails?.notes?.discountInr
-          ? Math.round(Number(paymentDetails.notes.discountInr) * 100)
+        const discountAmountPaise = discountInr
+          ? Math.round(Number(discountInr) * 100)
           : Math.max(0, COURSE_PRICE_PAISE - verifiedAmountPaise);
 
         await recordCouponRedemption({
@@ -220,7 +244,6 @@ export async function POST(request: NextRequest) {
     }
 
     // 7. Audit Log verified payment in database (Idempotent: prevent duplicate audit rows)
-    const supabase = getSupabaseServerClient();
     if (supabase) {
       try {
         const { data: existingAudit } = await supabase
