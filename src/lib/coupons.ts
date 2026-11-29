@@ -1870,12 +1870,20 @@ export async function syncStudentWithCouponRedemption(params: {
   studentName?: string;
   studentEmail?: string;
   studentPhone?: string;
+  batchId?: string;
 }): Promise<boolean> {
   const supabase = getSupabaseServerClient();
   if (!supabase || !params.paymentId) return false;
 
   try {
-    const validStudentName = params.studentName && !params.studentName.includes("@") ? params.studentName.trim() : undefined;
+    const isTestName = (name?: string) => {
+      const n = (name || "").trim().toLowerCase();
+      return n === "test" || n === "testing" || n === "test user" || /^test\s+id/i.test(n);
+    };
+    const validStudentName =
+      params.studentName && !params.studentName.includes("@") && !isTestName(params.studentName)
+        ? params.studentName.trim()
+        : undefined;
 
     const mode = await getStorageMode(supabase);
     if (mode === "coupons_table") {
@@ -1884,6 +1892,15 @@ export async function syncStudentWithCouponRedemption(params: {
       };
       if (validStudentName) {
         updates.student_name = validStudentName;
+      }
+      if (params.studentEmail && !params.studentEmail.toLowerCase().startsWith("test@")) {
+        updates.student_email = params.studentEmail.trim().toLowerCase();
+      }
+      if (params.studentPhone) {
+        updates.student_phone = params.studentPhone.trim();
+      }
+      if (params.batchId) {
+        updates.batch_id = params.batchId;
       }
       await supabase
         .from("coupon_redemptions")
@@ -1907,9 +1924,10 @@ export async function syncStudentWithCouponRedemption(params: {
       const updated: CouponRedemption = {
         ...details,
         student_id: params.studentId || details.student_id,
-        student_name: validStudentName || (details.student_name && !details.student_name.includes("@") ? details.student_name : undefined),
-        student_email: params.studentEmail || details.student_email,
+        student_name: validStudentName || (details.student_name && !details.student_name.includes("@") && !isTestName(details.student_name) ? details.student_name : undefined),
+        student_email: params.studentEmail && !params.studentEmail.toLowerCase().startsWith("test@") ? params.studentEmail.trim().toLowerCase() : details.student_email,
         student_phone: params.studentPhone || (details as any).student_phone,
+        batch_id: params.batchId || details.batch_id,
       };
 
       await supabase

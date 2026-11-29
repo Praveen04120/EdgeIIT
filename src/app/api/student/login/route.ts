@@ -82,6 +82,7 @@ export async function POST(request: NextRequest) {
             batch_id,
             status,
             payment_status,
+            created_at,
             batches (
               id,
               name,
@@ -111,8 +112,11 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      // Duplicate phone-number check: ambiguous account protection
-      if (matchingStudents.length > 1) {
+      // Duplicate phone-number check: ambiguous account protection (prioritizing active accounts)
+      const activeMatching = matchingStudents.filter((s) => s.is_active);
+      const candidates = activeMatching.length > 0 ? activeMatching : matchingStudents;
+
+      if (candidates.length > 1) {
         console.warn(`[Student Auth] Multiple accounts detected for phone ending in ...${cleanPhone.slice(-4)}`);
         return NextResponse.json(
           {
@@ -123,7 +127,7 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      student = matchingStudents[0];
+      student = candidates[0];
     } else {
       // 2B. Default Student ID login mode
       if (!studentId || !password) {
@@ -151,6 +155,7 @@ export async function POST(request: NextRequest) {
             batch_id,
             status,
             payment_status,
+            created_at,
             batches (
               id,
               name,
@@ -228,9 +233,15 @@ export async function POST(request: NextRequest) {
       full_name: student.full_name,
     });
 
-    const activeEnrollment = (student.student_enrollments as any[])?.find(
-      (e) => e.status === "active"
-    ) || (student.student_enrollments as any[])?.[0];
+    const rawEnrollments = ((student.student_enrollments as any[]) || []).slice();
+    const sortedEnrollments = rawEnrollments.sort((a, b) => {
+      const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
+      const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
+      return timeB - timeA;
+    });
+
+    const activeEnrollment =
+      sortedEnrollments.find((e) => e.status === "active") || sortedEnrollments[0];
 
     const response = NextResponse.json({
       success: true,

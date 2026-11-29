@@ -527,6 +527,7 @@ export async function getAuthenticatedStudent(
           batch_id,
           status,
           payment_status,
+          created_at,
           batches (
             id,
             name,
@@ -550,10 +551,16 @@ export async function getAuthenticatedStudent(
       return null;
     }
 
-    // Attach active enrollment
-    const activeEnrollment = (student.student_enrollments as any[])?.find(
-      (e) => e.status === "active"
-    ) || (student.student_enrollments as any[])?.[0];
+    // Attach active enrollment: prioritize the most recently enrolled active batch
+    const rawEnrollments = ((student.student_enrollments as any[]) || []).slice();
+    const sortedEnrollments = rawEnrollments.sort((a, b) => {
+      const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
+      const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
+      return timeB - timeA;
+    });
+
+    const activeEnrollment =
+      sortedEnrollments.find((e) => e.status === "active") || sortedEnrollments[0];
 
     return {
       id: student.id,

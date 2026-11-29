@@ -31,7 +31,7 @@ import { POST as createOrderHandler } from "../app/api/create-order/route";
 import { POST as verifyPaymentHandler } from "../app/api/verify-payment/route";
 import { POST as webhookHandler } from "../app/api/razorpay/webhook/route";
 import { getSupabaseServerClient } from "../lib/supabaseServer";
-import { createCoupon, deleteCoupon, STANDARD_BATCH_MAP } from "../lib/coupons";
+import { createCoupon, deleteCoupon, STANDARD_BATCH_MAP, getMinBatchSellingPrice } from "../lib/coupons";
 
 async function runPurchaseIsolationTests() {
   console.log("==================================================");
@@ -58,6 +58,7 @@ async function runPurchaseIsolationTests() {
   // Helper to cleanup test records
   const createdStudentIds: string[] = [];
   const createdPaymentIds: string[] = [];
+  const createdCouponIds: string[] = [];
 
   // =========================================================================
   // TEST 1 — Normal Paid Purchase & Unique Student ID
@@ -255,9 +256,14 @@ async function runPurchaseIsolationTests() {
   // =========================================================================
   console.log("\n--- TEST 3: Zero-Rupee Coupon Purchase Flow ---");
   const freeCouponCode = `FREE${testRunId}`;
-  await createCoupon({
+  const { minPrice: jee12Price } = supabase
+    ? await getMinBatchSellingPrice([STANDARD_BATCH_MAP["JEE 12"]], supabase)
+    : { minPrice: 1499 };
+  const freeDiscountAmount = jee12Price || 1499;
+
+  const createRes = await createCoupon({
     code: freeCouponCode,
-    discount_amount: 10000,
+    discount_amount: freeDiscountAmount,
     applicable_batch_ids: [STANDARD_BATCH_MAP["JEE 12"]],
     max_redemptions: 10,
     starts_at: null,
@@ -265,6 +271,9 @@ async function runPurchaseIsolationTests() {
     is_active: true,
     description: "100% Free Enrollment Test Coupon",
   });
+  if (createRes.coupon) {
+    createdCouponIds.push(createRes.coupon.id);
+  }
 
   const freeOrderReq = new NextRequest("http://localhost:3000/api/create-order", {
     method: "POST",

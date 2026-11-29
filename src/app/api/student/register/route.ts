@@ -157,10 +157,23 @@ export async function POST(request: NextRequest) {
       targetBatchId = anyBatch?.id || null;
     }
 
+    // Helper: Detect legacy placeholder/mock test accounts from initial development
+    const isLegacyTestStudentRecord = (st: { full_name?: string | null; email?: string | null; student_id?: string | null }): boolean => {
+      const name = String(st.full_name || "").trim().toLowerCase();
+      const email = String(st.email || "").trim().toLowerCase();
+      if (name === "test" || name === "testing" || name === "test user" || name === "test student" || /^test\s+id/i.test(name)) {
+        return true;
+      }
+      if (/^test\d*@gmail\.com$/i.test(email) || email === "test@gmail.com") {
+        return true;
+      }
+      return false;
+    };
+
     // 4.1 Check if an existing student with this phone number is purchasing another batch or re-completing registration
-    const { data: existingPhoneOwner, error: phoneCheckError } = await supabase
+    const { data: matchedPhoneOwner, error: phoneCheckError } = await supabase
       .from("students")
-      .select("id, student_id, full_name, email, is_active")
+      .select("id, student_id, full_name, email, is_active, target_exam")
       .or(buildPhoneOrFilter(cleanPhone))
       .limit(1)
       .maybeSingle();
@@ -173,7 +186,79 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    let existingPhoneOwner = matchedPhoneOwner;
+
+    // Strict Rule: Never hijack a real purchaser into an old test/mock student account.
+    // If the matched account is a legacy test record, archive its dummy phone number so the authentic purchaser receives their own Student ID.
+    if (existingPhoneOwner && isLegacyTestStudentRecord(existingPhoneOwner)) {
+      console.log(`[Student Register] Archiving legacy test account ${existingPhoneOwner.student_id} (${existingPhoneOwner.full_name}) to free phone ${cleanPhone}`);
+      const numSuffix = String(existingPhoneOwner.student_id).replace(/\D/g, "").slice(-4).padStart(4, "0");
+      const archivedPhone = `999999${numSuffix}`;
+      await supabase
+        .from("students")
+        .update({
+          phone: archivedPhone,
+          is_active: false,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", existingPhoneOwner.id);
+
+      existingPhoneOwner = null;
+    }
+
     if (existingPhoneOwner && existingPhoneOwner.is_active) {
+      // Check if this is the same student purchasing another batch / re-registering,
+      // or a different user attempting to register with an already claimed mobile number.
+      const existingName = (existingPhoneOwner.full_name || "").trim().toLowerCase();
+      const inputName = fullName.toLowerCase();
+
+      const nameMatches =
+        existingName === inputName ||
+        existingName.includes(inputName) ||
+        inputName.includes(existingName);
+
+      if (!nameMatches) {
+        return NextResponse.json(
+          { success: false, error: STUDENT_DUPLICATE_MOBILE_ERROR },
+          { status: 409 }
+        );
+      }
+
+      // Authenticated returning student flow: Update profile with submitted legal name & password if provided
+      const rawCustomPassword = String(body.preferredPassword || body.password || "").trim();
+      let updatedPasswordHash: string | undefined = undefined;
+      if (rawCustomPassword) {
+        if (rawCustomPassword.length < 8) {
+          return NextResponse.json(
+            { success: false, error: "Password must be at least 8 characters in length." },
+            { status: 400 }
+          );
+        }
+        updatedPasswordHash = hashStudentPassword(rawCustomPassword);
+      }
+
+      const profileUpdates: Record<string, any> = {
+        full_name: fullName,
+        target_exam: payload.examCategory || existingPhoneOwner.target_exam || "JEE",
+        updated_at: new Date().toISOString(),
+      };
+      if (updatedPasswordHash) {
+        profileUpdates.password_hash = updatedPasswordHash;
+      }
+      if (userEmail && userEmail.includes("@") && userEmail !== existingPhoneOwner.email) {
+        const { data: existingEmail } = await supabase
+          .from("students")
+          .select("id")
+          .eq("email", userEmail)
+          .neq("id", existingPhoneOwner.id)
+          .maybeSingle();
+        if (!existingEmail) {
+          profileUpdates.email = userEmail;
+        }
+      }
+
+      await supabase.from("students").update(profileUpdates).eq("id", existingPhoneOwner.id);
+
       // Idempotently enroll in target batch if not already enrolled
       if (targetBatchId) {
         const { data: existingEnrollment } = await supabase
@@ -193,7 +278,9 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      // Record audit link for payment
+      const resolvedStudentEmail = profileUpdates.email || userEmail || existingPhoneOwner.email;
+
+      // Record audit link for payment with authentic purchaser details
       await supabase.from("admin_audit_logs").insert({
         action: "STUDENT_ENROLLED_FROM_PAYMENT",
         entity_type: "students",
@@ -206,31 +293,32 @@ export async function POST(request: NextRequest) {
           course_name: payload.courseName,
           batch_name: payload.batchName,
           batch_id: targetBatchId,
-          full_name: existingPhoneOwner.full_name,
+          full_name: fullName,
           phone: cleanPhone,
-          email: existingPhoneOwner.email,
+          email: resolvedStudentEmail,
           is_new_student: false,
           amount_paid: payload.amountPaise / 100,
           timestamp: new Date().toISOString(),
         },
       });
 
-      // Sync coupon redemption if applicable
+      // Sync coupon redemption with authentic purchaser details
       if (payload.paymentId) {
         await syncStudentWithCouponRedemption({
           paymentId: payload.paymentId,
           studentId: existingPhoneOwner.student_id,
-          studentName: existingPhoneOwner.full_name,
-          studentEmail: existingPhoneOwner.email,
+          studentName: fullName,
+          studentEmail: resolvedStudentEmail,
           studentPhone: cleanPhone,
+          batchId: targetBatchId || undefined,
         }).catch((err) => console.warn("[Coupon Redemption Sync Warning]:", err));
       }
 
-      // Establish authenticated session
+      // Establish authenticated session with authentic purchaser details
       const sessionToken = createStudentSessionToken({
         id: existingPhoneOwner.id,
         student_id: existingPhoneOwner.student_id,
-        full_name: existingPhoneOwner.full_name,
+        full_name: fullName,
       });
 
       const response = NextResponse.json({
@@ -238,7 +326,7 @@ export async function POST(request: NextRequest) {
         alreadyRegistered: true,
         isNewStudent: false,
         studentId: existingPhoneOwner.student_id,
-        fullName: existingPhoneOwner.full_name,
+        fullName: fullName,
         courseName: payload.courseName,
         batchName: payload.batchName,
         message: `Your account is active! Course ${payload.courseName} has been enrolled under Student ID: ${existingPhoneOwner.student_id}.`,
@@ -383,6 +471,7 @@ export async function POST(request: NextRequest) {
         studentName: fullName,
         studentEmail: finalEmail,
         studentPhone: cleanPhone,
+        batchId: targetBatchId || undefined,
       }).catch((syncErr) => {
         console.warn("[Coupon Redemption Student Sync Warning]:", syncErr);
       });
