@@ -201,9 +201,14 @@ export default function BatchDetailClient({ batch, initialPosters }: BatchDetail
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
+                // Official Razorpay parameters (snake_case)
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+                // Backward-compatible camelCase aliases
                 orderCreationId: response.razorpay_order_id,
-                razorpayPaymentId: response.razorpay_payment_id,
                 razorpayOrderId: response.razorpay_order_id,
+                razorpayPaymentId: response.razorpay_payment_id,
                 razorpaySignature: response.razorpay_signature,
                 programId: batch.id,
                 programName: batch.name,

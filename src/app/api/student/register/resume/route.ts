@@ -98,7 +98,27 @@ export async function POST(request: NextRequest) {
 
     // 3. Issue a fresh Registration Token for this verified payment
     const notes = paymentDetails.notes || {};
-    const programIdentifier = notes.courseId || notes.courseName || notes.batchName || "";
+    let programIdentifier = notes.courseId || notes.courseName || notes.batchName || "";
+
+    if (!programIdentifier && supabase && paymentDetails.order_id) {
+      try {
+        const { data: orderLog } = await supabase
+          .from("admin_audit_logs")
+          .select("details")
+          .eq("entity_type", "payments")
+          .eq("entity_id", paymentDetails.order_id)
+          .eq("action", "PAYMENT_ORDER_CREATED")
+          .maybeSingle();
+
+        if (orderLog?.details) {
+          const d = orderLog.details as any;
+          programIdentifier = d.course_id || d.batch_name || d.course_name || "";
+        }
+      } catch (err) {
+        console.warn("[Resume Order Log Fetch Warning]:", err);
+      }
+    }
+
     const courseItem = resolveCourseCatalogItem(programIdentifier);
 
     const registrationToken = createRegistrationToken({

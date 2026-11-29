@@ -200,7 +200,12 @@ export default function HomeClient({ initialPosters }: HomeClientProps) {
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature: response.razorpay_signature,
+                orderCreationId: response.razorpay_order_id,
+                razorpayOrderId: response.razorpay_order_id,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpaySignature: response.razorpay_signature,
                 programId,
+                couponCode: couponCode || undefined,
               }),
             });
 

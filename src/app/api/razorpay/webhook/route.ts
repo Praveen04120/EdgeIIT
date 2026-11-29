@@ -126,49 +126,84 @@ export async function POST(request: NextRequest) {
       const amountPaise = Number(paymentEntity?.amount || orderEntity?.amount || 0);
       const notes = paymentEntity?.notes || orderEntity?.notes || {};
 
-      // Calculate expected amount (either standard ₹750 or discounted final amount)
-      let expectedPaise = COURSE_PRICE_PAISE;
+      // Calculate expected amount (supports dynamic batch pricing and coupon discounts)
+      let expectedPaise: number | null = null;
       if (notes.finalInr) {
         expectedPaise = Math.round(Number(notes.finalInr) * 100);
-      } else if (notes.discountInr) {
+      } else if (orderEntity?.amount && typeof orderEntity.amount === "number") {
+        expectedPaise = orderEntity.amount;
+      }
+
+      let orderLogDetails: any = null;
+      if (supabase && orderId) {
+        try {
+          const { data: orderLog } = await supabase
+            .from("admin_audit_logs")
+            .select("details")
+            .eq("entity_type", "payments")
+            .eq("entity_id", orderId)
+            .eq("action", "PAYMENT_ORDER_CREATED")
+            .maybeSingle();
+
+          if (orderLog?.details) {
+            orderLogDetails = orderLog.details;
+            if (expectedPaise === null) {
+              if (typeof orderLogDetails.amount_paise === "number") {
+                expectedPaise = orderLogDetails.amount_paise;
+              } else if (typeof orderLogDetails.amount_inr === "number") {
+                expectedPaise = Math.round(orderLogDetails.amount_inr * 100);
+              }
+            }
+          }
+        } catch (err) {
+          console.warn("[Webhook Order Log Lookup Warning]:", err);
+        }
+      }
+
+      if (expectedPaise === null && notes.discountInr) {
         expectedPaise = Math.max(0, COURSE_PRICE_PAISE - Math.round(Number(notes.discountInr) * 100));
       }
 
+      if (expectedPaise === null) {
+        expectedPaise = COURSE_PRICE_PAISE;
+      }
+
       if (amountPaise === expectedPaise && orderId && paymentId) {
-        const programIdentifier = notes.courseId || notes.courseName || notes.batchName || "";
+        const programIdentifier =
+          notes.courseId ||
+          notes.courseName ||
+          notes.batchName ||
+          orderLogDetails?.course_id ||
+          orderLogDetails?.batch_name ||
+          "";
         const courseItem = resolveCourseCatalogItem(programIdentifier);
 
         // Record coupon redemption atomically if coupon notes present (idempotent)
-        let couponCode = notes.couponCode || paymentEntity?.notes?.couponCode || orderEntity?.notes?.couponCode;
-        let couponId = notes.couponId || paymentEntity?.notes?.couponId || orderEntity?.notes?.couponId;
-        let discountInr = notes.discountInr || paymentEntity?.notes?.discountInr || orderEntity?.notes?.discountInr;
+        let couponCode =
+          notes.couponCode ||
+          paymentEntity?.notes?.couponCode ||
+          orderEntity?.notes?.couponCode ||
+          orderLogDetails?.coupon_code;
+        let couponId =
+          notes.couponId ||
+          paymentEntity?.notes?.couponId ||
+          orderEntity?.notes?.couponId ||
+          orderLogDetails?.coupon_id;
+        let discountInr =
+          notes.discountInr ||
+          paymentEntity?.notes?.discountInr ||
+          orderEntity?.notes?.discountInr ||
+          orderLogDetails?.discount_amount_inr;
 
-        if (!couponCode && supabase && orderId) {
-          try {
-            const { data: orderLog } = await supabase
-              .from("admin_audit_logs")
-              .select("details")
-              .eq("entity_type", "payments")
-              .eq("entity_id", orderId)
-              .eq("action", "PAYMENT_ORDER_CREATED")
-              .maybeSingle();
-
-            if (orderLog?.details) {
-              const d = orderLog.details as any;
-              if (d.coupon_code) couponCode = d.coupon_code;
-              if (d.coupon_id) couponId = d.coupon_id;
-              if (d.discount_amount_inr) discountInr = d.discount_amount_inr;
-            }
-          } catch (err) {
-            console.warn("[Webhook Order Log Lookup Warning]:", err);
-          }
-        }
+        let originalAmountPaise = typeof orderLogDetails?.original_price_inr === "number"
+          ? Math.round(orderLogDetails.original_price_inr * 100)
+          : COURSE_PRICE_PAISE;
 
         if (couponCode || couponId) {
           try {
             const discountAmountPaise = discountInr
               ? Math.round(Number(discountInr) * 100)
-              : Math.max(0, COURSE_PRICE_PAISE - amountPaise);
+              : Math.max(0, originalAmountPaise - amountPaise);
 
             await recordCouponRedemption({
               couponId: couponId || undefined,
@@ -178,7 +213,7 @@ export async function POST(request: NextRequest) {
               studentEmail: notes.studentEmail || paymentEntity?.email || "",
               razorpayOrderId: orderId,
               razorpayPaymentId: paymentId,
-              originalAmountPaise: COURSE_PRICE_PAISE,
+              originalAmountPaise,
               discountAmountPaise,
               finalAmountPaise: amountPaise,
             });

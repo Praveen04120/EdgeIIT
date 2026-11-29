@@ -26,9 +26,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const orderId = String(body.razorpay_order_id || body.orderId || "").trim();
-    const paymentId = String(body.razorpay_payment_id || body.paymentId || "").trim();
-    const signature = String(body.razorpay_signature || body.signature || "").trim();
+    const orderId = String(
+      body.razorpay_order_id ||
+      body.razorpayOrderId ||
+      body.orderCreationId ||
+      body.orderId ||
+      body.order_id ||
+      ""
+    ).trim();
+    const paymentId = String(
+      body.razorpay_payment_id ||
+      body.razorpayPaymentId ||
+      body.paymentId ||
+      body.payment_id ||
+      ""
+    ).trim();
+    const signature = String(
+      body.razorpay_signature ||
+      body.razorpaySignature ||
+      body.signature ||
+      ""
+    ).trim();
 
     // 1. Mandatory Field Validation
     if (!orderId || !paymentId || !signature) {
@@ -92,15 +110,12 @@ export async function POST(request: NextRequest) {
         }
 
         // Security check: Calculate expected amount based on order/notes (supports coupon discounts)
-        let expectedAmountPaise = COURSE_PRICE_PAISE;
+        let expectedAmountPaise: number | null = null;
         if (paymentDetails.notes?.finalInr) {
           expectedAmountPaise = Math.round(Number(paymentDetails.notes.finalInr) * 100);
-        } else if (paymentDetails.notes?.discountInr) {
-          expectedAmountPaise = Math.max(
-            0,
-            COURSE_PRICE_PAISE - Math.round(Number(paymentDetails.notes.discountInr) * 100)
-          );
-        } else if (orderId) {
+        }
+
+        if (expectedAmountPaise === null && orderId) {
           try {
             const orderObj = await razorpay.orders.fetch(orderId);
             if (orderObj && typeof orderObj.amount === "number") {
@@ -109,6 +124,43 @@ export async function POST(request: NextRequest) {
           } catch (orderFetchErr) {
             console.warn("[Razorpay Order Fetch Warning]:", orderFetchErr);
           }
+        }
+
+        if (expectedAmountPaise === null && paymentDetails.notes?.discountInr) {
+          expectedAmountPaise = Math.max(
+            0,
+            COURSE_PRICE_PAISE - Math.round(Number(paymentDetails.notes.discountInr) * 100)
+          );
+        }
+
+        if (expectedAmountPaise === null) {
+          const supabaseLogClient = getSupabaseServerClient();
+          if (supabaseLogClient && orderId) {
+            try {
+              const { data: orderLog } = await supabaseLogClient
+                .from("admin_audit_logs")
+                .select("details")
+                .eq("entity_type", "payments")
+                .eq("entity_id", orderId)
+                .eq("action", "PAYMENT_ORDER_CREATED")
+                .maybeSingle();
+
+              if (orderLog?.details) {
+                const d = orderLog.details as any;
+                if (typeof d.amount_paise === "number") {
+                  expectedAmountPaise = d.amount_paise;
+                } else if (typeof d.amount_inr === "number") {
+                  expectedAmountPaise = Math.round(d.amount_inr * 100);
+                }
+              }
+            } catch (auditErr) {
+              console.warn("[Verify Payment Amount Audit Fetch Warning]:", auditErr);
+            }
+          }
+        }
+
+        if (expectedAmountPaise === null) {
+          expectedAmountPaise = COURSE_PRICE_PAISE;
         }
 
         if (Number(paymentDetails.amount) !== expectedAmountPaise) {
@@ -197,9 +249,10 @@ export async function POST(request: NextRequest) {
     let couponCode = paymentDetails?.notes?.couponCode || body.couponCode || undefined;
     let couponId = paymentDetails?.notes?.couponId || body.couponId || undefined;
     let discountInr = paymentDetails?.notes?.discountInr || undefined;
+    let originalPricePaise = COURSE_PRICE_PAISE;
 
     const supabase = getSupabaseServerClient();
-    if (!couponCode && supabase && orderId) {
+    if (supabase && orderId) {
       try {
         const { data: orderLog } = await supabase
           .from("admin_audit_logs")
@@ -211,9 +264,12 @@ export async function POST(request: NextRequest) {
 
         if (orderLog?.details) {
           const d = orderLog.details as any;
-          if (d.coupon_code) couponCode = d.coupon_code;
-          if (d.coupon_id) couponId = d.coupon_id;
-          if (d.discount_amount_inr) discountInr = d.discount_amount_inr;
+          if (!couponCode && d.coupon_code) couponCode = d.coupon_code;
+          if (!couponId && d.coupon_id) couponId = d.coupon_id;
+          if (!discountInr && d.discount_amount_inr) discountInr = d.discount_amount_inr;
+          if (typeof d.original_price_inr === "number") {
+            originalPricePaise = Math.round(d.original_price_inr * 100);
+          }
         }
       } catch (err) {
         console.warn("[Verify Payment Order Log Fetch Warning]:", err);
@@ -224,7 +280,7 @@ export async function POST(request: NextRequest) {
       try {
         const discountAmountPaise = discountInr
           ? Math.round(Number(discountInr) * 100)
-          : Math.max(0, COURSE_PRICE_PAISE - verifiedAmountPaise);
+          : Math.max(0, originalPricePaise - verifiedAmountPaise);
 
         await recordCouponRedemption({
           couponId: couponId || undefined,
@@ -234,7 +290,7 @@ export async function POST(request: NextRequest) {
           studentEmail: customerEmail || "",
           razorpayOrderId: orderId,
           razorpayPaymentId: paymentId,
-          originalAmountPaise: COURSE_PRICE_PAISE,
+          originalAmountPaise: originalPricePaise,
           discountAmountPaise,
           finalAmountPaise: verifiedAmountPaise,
         });
