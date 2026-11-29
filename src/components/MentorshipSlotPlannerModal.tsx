@@ -36,12 +36,12 @@ export default function MentorshipSlotPlannerModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="planner-modal-title"
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 animate-fadeIn"
+      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-5 overflow-y-auto overscroll-contain animate-fadeIn"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[94vh] flex flex-col">
+      <div className="w-full max-w-4xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] my-auto flex flex-col">
         {/* Modal Header */}
         <div className="bg-gradient-to-r from-[#173F7A] via-[#1E4D8F] to-[#315C96] p-4 sm:p-5 text-white flex items-center justify-between shrink-0">
           <div className="space-y-0.5">
@@ -67,7 +67,7 @@ export default function MentorshipSlotPlannerModal({
 
             <button
               onClick={onClose}
-              className="p-1.5 rounded-full hover:bg-white/15 text-white/90 hover:text-white transition-colors"
+              className="p-1.5 rounded-full hover:bg-white/15 text-white/90 hover:text-white transition-colors cursor-pointer"
               aria-label="Close modal"
             >
               <X className="w-5 h-5" />
@@ -76,7 +76,7 @@ export default function MentorshipSlotPlannerModal({
         </div>
 
         {/* Modal Body: Uncropped Image Viewer with smooth scroll */}
-        <div className="p-3 sm:p-6 overflow-y-auto overflow-x-auto bg-[#F8FAFC] flex-1 flex flex-col items-center justify-start min-h-[320px]">
+        <div className="p-3 sm:p-6 flex-1 min-h-0 overflow-y-auto overflow-x-auto overscroll-contain bg-[#F8FAFC] flex flex-col items-center justify-start">
           <div className="w-full max-w-4xl rounded-2xl overflow-hidden border border-slate-200 shadow-md bg-white">
             <Image
               src="/images/mentorship-weekly-slot-planner.jpg"

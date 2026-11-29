@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import {
   TicketPercent,
@@ -108,6 +108,29 @@ export default function CheckoutCouponModal({
     }
   }, [coursePricing, appliedCoupon]);
 
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const termsContainerRef = useRef<HTMLDivElement>(null);
+
+  // Body scroll lock & keyboard escape accessibility
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !isProcessingPayment) {
+        onClose();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, onClose, isProcessingPayment]);
+
   // Reset coupon and acceptance state if the program or modal status changes
   useEffect(() => {
     setAppliedCoupon(null);
@@ -176,35 +199,57 @@ export default function CheckoutCouponModal({
   const totalSavings = (coursePricing?.hasDiscount ? courseDiscount : 0) + couponDiscount;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
-      <div className="bg-[#FFFDF9] w-full max-w-lg rounded-3xl border border-[#E5CBA9]/50 shadow-2xl overflow-hidden flex flex-col text-slate-800 animate-in zoom-in-95">
-        {/* Modal Header */}
-        <div className="p-5 sm:p-6 bg-gradient-to-r from-[#102A54] to-[#173F7A] text-[#FFFDF9] flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center border border-white/20">
-              <TicketPercent className="w-5 h-5 text-[#E5CBA9]" />
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="checkout-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 md:p-6 bg-black/70 backdrop-blur-xs overflow-y-auto overscroll-contain animate-in fade-in"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isProcessingPayment) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        className="relative w-full max-w-lg bg-[#FFFDF9] rounded-2xl sm:rounded-3xl border border-[#E5CBA9]/60 shadow-2xl flex flex-col text-slate-800 my-auto max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] overflow-hidden animate-in zoom-in-95"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Modal Header (Sticky / Non-scrolling top) */}
+        <div className="shrink-0 px-4 py-3.5 sm:px-6 sm:py-4 bg-gradient-to-r from-[#102A54] to-[#173F7A] text-[#FFFDF9] flex items-center justify-between border-b border-white/10">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 pr-2">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-white/10 flex items-center justify-center border border-white/20 shrink-0">
+              <TicketPercent className="w-4 h-4 sm:w-5 sm:h-5 text-[#E5CBA9]" />
             </div>
-            <div>
-              <span className="text-[10px] uppercase font-bold tracking-wider text-[#E5CBA9]">
+            <div className="min-w-0">
+              <span className="text-[10px] uppercase font-bold tracking-wider text-[#E5CBA9] block">
                 Secure Checkout
               </span>
-              <h3 className="text-base sm:text-lg font-bold text-white !text-white leading-tight">
+              <h3
+                id="checkout-modal-title"
+                className="text-sm sm:text-base md:text-lg font-bold text-white !text-white leading-tight truncate"
+                title={programName}
+              >
                 {programName}
               </h3>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={onClose}
             disabled={isProcessingPayment}
-            className="p-2 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-50"
+            aria-label="Close checkout modal"
+            className="p-1.5 sm:p-2 rounded-xl text-white/80 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-50 shrink-0 min-w-[36px] min-h-[36px] flex items-center justify-center cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Modal Body */}
-        <div className="p-6 space-y-5 text-sm overflow-y-auto">
+        {/* Scrollable Modal Content (Flex-1, auto scroll with safe containment) */}
+        <div
+          ref={scrollContainerRef}
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4 text-sm"
+        >
           {/* Coupon Code Input Area */}
           <div className="space-y-2">
             <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
@@ -216,7 +261,7 @@ export default function CheckoutCouponModal({
                 <button
                   type="button"
                   onClick={handleRemoveCoupon}
-                  className="text-[11px] font-bold text-rose-600 hover:underline"
+                  className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
                 >
                   Remove Coupon
                 </button>
@@ -245,7 +290,7 @@ export default function CheckoutCouponModal({
                 <button
                   type="button"
                   onClick={handleRemoveCoupon}
-                  className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-200 text-slate-700 hover:bg-slate-300 transition-colors"
+                  className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-200 text-slate-700 hover:bg-slate-300 transition-colors cursor-pointer shrink-0"
                 >
                   Remove
                 </button>
@@ -253,7 +298,7 @@ export default function CheckoutCouponModal({
                 <button
                   type="submit"
                   disabled={!couponInput.trim() || isValidating || isProcessingPayment}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-bold bg-[#173F7A] text-white hover:bg-[#1E4D8F] transition-all disabled:opacity-50 shrink-0 shadow-sm"
+                  className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-xl text-xs font-bold bg-[#173F7A] text-white hover:bg-[#1E4D8F] transition-all disabled:opacity-50 shrink-0 shadow-xs cursor-pointer"
                 >
                   {isValidating ? (
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -283,6 +328,7 @@ export default function CheckoutCouponModal({
                 <span>{validationError}</span>
               </div>
             )}
+
             {/* Price Change Notice */}
             {priceChangeNotice && (
               <div className="flex items-center gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs animate-in fade-in">
@@ -293,7 +339,7 @@ export default function CheckoutCouponModal({
           </div>
 
           {/* Price Summary Breakdown */}
-          <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2.5">
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2.5">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Payment Summary
             </h4>
@@ -354,7 +400,7 @@ export default function CheckoutCouponModal({
                     <span className="text-[10px] text-slate-500">All taxes &amp; course access included</span>
                   </div>
                   <div className="text-right">
-                    <span className="text-xl font-extrabold text-[#173F7A]">
+                    <span className="text-lg sm:text-xl font-extrabold text-[#173F7A]">
                       ₹{payableAmount}
                     </span>
                     {totalSavings > 0 && (
@@ -369,7 +415,14 @@ export default function CheckoutCouponModal({
           </div>
 
           {/* Purchase Disclosure & Mandatory Terms Acceptance */}
-          <div className="p-3.5 rounded-2xl bg-[#F8F4EE] border border-[#E5CBA9]/70 space-y-2.5">
+          <div
+            ref={termsContainerRef}
+            className={`p-3 sm:p-3.5 rounded-2xl transition-all duration-200 text-xs space-y-2 ${
+              termsError
+                ? "bg-rose-50/90 border-2 border-rose-400 ring-2 ring-rose-200"
+                : "bg-[#F8F4EE] border border-[#E5CBA9]/70"
+            }`}
+          >
             <p className="text-[11px] text-slate-700 leading-relaxed font-normal">
               Please review your selected batch, course validity, included benefits and payment terms before proceeding. Course fees are non-refundable and non-transferable after successful enrolment or activation, subject to applicable law and any expressly applicable promotional refund commitment.
             </p>
@@ -382,7 +435,7 @@ export default function CheckoutCouponModal({
                   if (e.target.checked) setTermsError(false);
                 }}
                 disabled={isProcessingPayment}
-                className="mt-0.5 w-4 h-4 rounded border-slate-300 text-[#173F7A] focus:ring-[#173F7A] cursor-pointer"
+                className="mt-0.5 w-4 h-4 rounded border-slate-300 text-[#173F7A] focus:ring-[#173F7A] cursor-pointer shrink-0"
               />
               <span className="leading-snug">
                 I agree to the{" "}
@@ -407,29 +460,32 @@ export default function CheckoutCouponModal({
               </span>
             </label>
             {termsError && (
-              <p className="text-[11px] font-semibold text-rose-600 flex items-center gap-1">
+              <p className="text-[11px] font-semibold text-rose-600 flex items-center gap-1 animate-in fade-in">
                 <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                 Please accept the Terms &amp; Conditions and Privacy Policy to proceed.
               </p>
             )}
           </div>
+        </div>
 
-          {/* Action Button */}
+        {/* Dedicated Modal Footer (Sticky bottom, always reachable, zero cut-off) */}
+        <div className="shrink-0 p-3.5 sm:px-6 sm:py-4 bg-[#FFFDF9] border-t border-slate-200 shadow-[0_-4px_16px_rgba(0,0,0,0.04)] space-y-2.5">
           <button
             type="button"
             onClick={() => {
               if (!termsAccepted) {
                 setTermsError(true);
+                termsContainerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
                 return;
               }
               onProceedToPay(appliedCoupon?.code);
             }}
-            disabled={!coursePricing || isProcessingPayment || !termsAccepted}
-            className="w-full py-3.5 px-6 rounded-2xl bg-[#173F7A] text-white font-bold text-sm hover:bg-[#1E4D8F] transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#173F7A]/25 disabled:opacity-60 disabled:cursor-not-allowed"
+            disabled={!coursePricing || isProcessingPayment}
+            className="w-full py-3 sm:py-3.5 px-5 sm:px-6 rounded-xl sm:rounded-2xl bg-[#173F7A] text-white font-bold text-xs sm:text-sm hover:bg-[#1E4D8F] active:scale-[0.99] transition-all flex items-center justify-center gap-2 shadow-md shadow-[#173F7A]/25 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
           >
             {isProcessingPayment ? (
               <>
-                <RefreshCw className="w-4 h-4 animate-spin" />
+                <RefreshCw className="w-4 h-4 animate-spin text-[#E5CBA9]" />
                 <span>Initializing Secure Checkout...</span>
               </>
             ) : (
@@ -448,9 +504,10 @@ export default function CheckoutCouponModal({
           </button>
 
           {/* Trust Badges */}
-          <div className="flex items-center justify-center gap-4 text-[11px] text-slate-500 pt-1">
+          <div className="flex items-center justify-center gap-2 sm:gap-4 text-[10px] sm:text-[11px] text-slate-500 font-medium">
             <span className="flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Secure Payment
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <span>Secure Payment</span>
             </span>
             <span>•</span>
             <span>Instant Portal Access</span>

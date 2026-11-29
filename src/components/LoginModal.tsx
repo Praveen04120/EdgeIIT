@@ -117,14 +117,14 @@ export default function LoginModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#0C1E38]/80 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#0C1E38]/80 backdrop-blur-sm animate-fadeIn overflow-y-auto overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-labelledby="login-modal-title"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-md bg-[#FFFDF9] rounded-2xl shadow-2xl border border-[#315C96]/30 max-h-[92vh] flex flex-col overflow-hidden"
+        className="relative w-full max-w-md bg-[#FFFDF9] rounded-2xl shadow-2xl border border-[#315C96]/30 max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] my-auto flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header with prominent, high-contrast close button */}
@@ -145,14 +145,14 @@ export default function LoginModal({
           <button
             onClick={onClose}
             aria-label="Close modal"
-            className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white flex items-center justify-center min-w-[36px] min-h-[36px]"
+            className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white flex items-center justify-center min-w-[36px] min-h-[36px] cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Scrollable Modal Content */}
-        <div className="p-5 sm:p-6 space-y-4 overflow-y-auto">
+        <div className="p-5 sm:p-6 space-y-4 flex-1 min-h-0 overflow-y-auto overscroll-contain">
           <div className="bg-[#F1E4D2]/50 border border-[#315C96]/20 rounded-xl p-3.5 flex items-start gap-3 text-xs text-[#202124]">
             <Info className="w-5 h-5 text-[#315C96] flex-shrink-0 mt-0.5" />
             <div className="space-y-1">

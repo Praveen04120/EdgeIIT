@@ -955,10 +955,20 @@ export default function ReferralPortalPage() {
 
       {/* 5. Student Details Modal */}
       {selectedStudent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white w-full max-w-lg rounded-3xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col">
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-xs overflow-y-auto overscroll-contain animate-in fade-in"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelectedStudent(null);
+          }}
+        >
+          <div
+            className="bg-white w-full max-w-lg rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col my-auto max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)]"
+            onClick={(e) => e.stopPropagation()}
+          >
             {/* Header */}
-            <div className="p-6 border-b border-slate-200 bg-gradient-to-r from-[#102A54] to-[#173F7A] text-white flex items-center justify-between">
+            <div className="p-4 sm:p-6 border-b border-slate-200 bg-gradient-to-r from-[#102A54] to-[#173F7A] text-white flex items-center justify-between shrink-0">
               <div className="space-y-0.5">
                 <span className="text-[10px] font-bold text-amber-300 uppercase tracking-wider">
                   Referral Student Profile
@@ -979,7 +989,7 @@ export default function ReferralPortalPage() {
             </div>
 
             {/* Modal Body */}
-            <div className="p-6 space-y-4 text-xs">
+            <div className="p-4 sm:p-6 space-y-4 text-xs overflow-y-auto overscroll-contain flex-1 min-h-0">
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
                   <div className="text-[10px] text-slate-500 font-bold uppercase">EdgeIIT Student ID</div>
@@ -1080,15 +1090,16 @@ export default function ReferralPortalPage() {
                   </div>
                 </div>
               </div>
+            </div>
 
-              <div className="pt-2 flex justify-end">
-                <button
-                  onClick={() => setSelectedStudent(null)}
-                  className="px-5 py-2.5 rounded-xl font-bold bg-[#173F7A] text-white hover:bg-[#1E4D8F] transition-colors cursor-pointer"
-                >
-                  Close Details
-                </button>
-              </div>
+            {/* Modal Footer */}
+            <div className="p-3.5 sm:p-4 border-t border-slate-200 bg-slate-50 flex justify-end shrink-0">
+              <button
+                onClick={() => setSelectedStudent(null)}
+                className="px-5 py-2.5 rounded-xl font-bold bg-[#173F7A] text-white hover:bg-[#1E4D8F] transition-colors cursor-pointer text-xs"
+              >
+                Close Details
+              </button>
             </div>
           </div>
         </div>
