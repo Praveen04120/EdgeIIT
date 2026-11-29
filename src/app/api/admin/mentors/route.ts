@@ -5,6 +5,8 @@ import {
   getAllMentors,
   createMentor,
   updateMentor,
+  checkMentorDeletionDependencies,
+  deleteMentorPermanently,
 } from "@/lib/mentors";
 
 export async function GET(request: NextRequest) {
@@ -24,6 +26,20 @@ export async function GET(request: NextRequest) {
   const supabase = getSupabaseServerClient();
   if (!supabase) {
     return NextResponse.json({ success: false, error: "Database not configured" }, { status: 500 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const action = searchParams.get("action");
+  const mentorId = searchParams.get("mentorId");
+
+  if (action === "check_dependencies" && mentorId) {
+    try {
+      const depCheck = await checkMentorDeletionDependencies(supabase, mentorId);
+      return NextResponse.json({ success: true, ...depCheck });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Failed to check dependencies";
+      return NextResponse.json({ success: false, error: message }, { status: 500 });
+    }
   }
 
   try {
@@ -128,6 +144,64 @@ export async function PATCH(request: NextRequest) {
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to update mentor";
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
+  if (!verifyAdminSessionToken(token)) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
+  if (!isSuperAdmin(token)) {
+    return NextResponse.json(
+      { success: false, error: "Access denied: Test Manager role does not have permission for Mentor Management." },
+      { status: 403 }
+    );
+  }
+
+  const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json({ success: false, error: "Database not configured" }, { status: 500 });
+  }
+
+  try {
+    const body = await request.json();
+    const mentorId = String(body.mentorId || "").trim();
+    const confirmationName = String(body.confirmationName || "").trim();
+
+    if (!mentorId) {
+      return NextResponse.json({ success: false, error: "Mentor ID is required." }, { status: 400 });
+    }
+
+    const allMentors = await getAllMentors(supabase);
+    const mentor = allMentors.find((m) => m.id === mentorId);
+    if (!mentor) {
+      return NextResponse.json({ success: false, error: "Mentor not found." }, { status: 404 });
+    }
+
+    if (confirmationName.toLowerCase() !== mentor.name.trim().toLowerCase()) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Name confirmation failed. You must type "${mentor.name}" exactly to proceed with permanent deletion.`,
+        },
+        { status: 400 }
+      );
+    }
+
+    const result = await deleteMentorPermanently(supabase, mentorId);
+    if (!result.success) {
+      return NextResponse.json({ success: false, error: result.error }, { status: 409 });
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: `Mentor "${mentor.name}" was permanently deleted.`,
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to delete mentor";
     return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }

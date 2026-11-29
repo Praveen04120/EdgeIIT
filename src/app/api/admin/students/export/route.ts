@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ADMIN_COOKIE_NAME, verifyAdminSessionToken, isSuperAdmin } from "@/lib/adminAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import * as XLSX from "xlsx";
+import { getAllMentors, getAllStudentMentorAssignments, resolveEffectiveMentor } from "@/lib/mentors";
 
 /**
  * GET /api/admin/students/export
@@ -38,6 +39,7 @@ export async function GET(request: NextRequest) {
     const targetExam = searchParams.get("target_exam")?.trim() || "";
     const status = searchParams.get("status")?.trim() || "";
     const paymentFilter = searchParams.get("payment")?.trim() || "";
+    const assignedMentorFilter = searchParams.get("assigned_mentor")?.trim() || "";
 
     // Chunked fetching to ensure complete dataset without truncation (Supabase PostgREST default limit is 1000)
     const chunkSize = 1000;
@@ -135,6 +137,20 @@ export async function GET(request: NextRequest) {
       });
     }
 
+    // Mentor resolution and optional assigned mentor filter
+    const mentors = await getAllMentors(supabase);
+    const mentorAssignments = await getAllStudentMentorAssignments(supabase);
+
+    if (assignedMentorFilter && assignedMentorFilter !== "ALL") {
+      finalStudents = finalStudents.filter((s) => {
+        const assignedMId = mentorAssignments.get(s.id) || "anyone";
+        if (assignedMentorFilter === "anyone") {
+          return !assignedMId || assignedMId === "anyone";
+        }
+        return assignedMId === assignedMentorFilter;
+      });
+    }
+
     // Map rows strictly to authorized business data (NO passwords, NO hashes, NO tokens)
     const rows = finalStudents.map((s) => {
       const enrollment =
@@ -162,6 +178,10 @@ export async function GET(request: NextRequest) {
         ? "Active"
         : "Pending";
 
+      const assignedMId = mentorAssignments.get(s.id) || "anyone";
+      const mentorResolution = resolveEffectiveMentor(assignedMId, mentors);
+      const mentorDisplay = mentorResolution.displayEffectiveName || "Anyone";
+
       return {
         "Student ID": s.student_id || "—",
         "Student Name": s.full_name || "—",
@@ -172,6 +192,7 @@ export async function GET(request: NextRequest) {
         "Target Year": s.target_year || "—",
         "Batch / Course": batchDisplay,
         "Academic Year": academicYear,
+        "Assigned Mentor": mentorDisplay,
         "Enrollment Date": formattedDate,
         "Enrollment Status": enrollmentStatus,
         "Payment Status": paymentDisplay,
@@ -193,6 +214,7 @@ export async function GET(request: NextRequest) {
       { wch: 12 }, // Target Year
       { wch: 28 }, // Batch / Course
       { wch: 16 }, // Academic Year
+      { wch: 20 }, // Assigned Mentor
       { wch: 16 }, // Enrollment Date
       { wch: 18 }, // Enrollment Status
       { wch: 22 }, // Payment Status

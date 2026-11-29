@@ -71,47 +71,50 @@ export const DEFAULT_INITIAL_MENTORS: Mentor[] = [
  */
 export async function getAllMentors(supabase: SupabaseClient): Promise<Mentor[]> {
   try {
+    // 1. Check tombstoned / permanently deleted mentors
+    const { data: tombstones } = await supabase
+      .from("admin_audit_logs")
+      .select("entity_id")
+      .eq("entity_type", "deleted_mentors");
+
+    const deletedSet = new Set((tombstones || []).map((t) => t.entity_id));
+
     const { data, error } = await supabase
       .from("admin_audit_logs")
       .select("entity_id, details, created_at")
       .eq("entity_type", "mentors")
       .order("created_at", { ascending: false });
 
-    if (error || !data || data.length === 0) {
-      return DEFAULT_INITIAL_MENTORS;
-    }
-
     const map = new Map<string, Mentor>();
-    data.forEach((row) => {
-      const d = (row.details as Record<string, any>) || {};
-      const mentorId = row.entity_id;
-      if (mentorId && !map.has(mentorId)) {
-        map.set(mentorId, {
-          id: mentorId,
-          name: d.name || "Mentor",
-          email: d.email || "",
-          phone: d.phone || "",
-          is_active: d.is_active !== undefined ? Boolean(d.is_active) : true,
-          is_available: d.is_available !== undefined ? Boolean(d.is_available) : true,
-          substitute_mentor_id: d.substitute_mentor_id || null,
-          substitution_notes: d.substitution_notes || null,
-          substitution_start_date: d.substitution_start_date || null,
-          substitution_end_date: d.substitution_end_date || null,
-          notes: d.notes || null,
-          created_at: d.created_at || row.created_at,
-          updated_at: d.updated_at || row.created_at,
-        });
-      }
-    });
+    if (data && data.length > 0) {
+      data.forEach((row) => {
+        const d = (row.details as Record<string, any>) || {};
+        const mentorId = row.entity_id;
+        if (mentorId && !deletedSet.has(mentorId) && !map.has(mentorId)) {
+          map.set(mentorId, {
+            id: mentorId,
+            name: d.name || "Mentor",
+            email: d.email || "",
+            phone: d.phone || "",
+            is_active: d.is_active !== undefined ? Boolean(d.is_active) : true,
+            is_available: d.is_available !== undefined ? Boolean(d.is_available) : true,
+            substitute_mentor_id: d.substitute_mentor_id || null,
+            substitution_notes: d.substitution_notes || null,
+            substitution_start_date: d.substitution_start_date || null,
+            substitution_end_date: d.substitution_end_date || null,
+            notes: d.notes || null,
+            created_at: d.created_at || row.created_at,
+            updated_at: d.updated_at || row.created_at,
+          });
+        }
+      });
+    }
 
     const list = Array.from(map.values());
-    if (list.length === 0) {
-      return DEFAULT_INITIAL_MENTORS;
-    }
 
-    // Merge default mentors if they haven't been stored yet
+    // Merge default mentors if they haven't been stored yet and are not deleted
     for (const def of DEFAULT_INITIAL_MENTORS) {
-      if (!map.has(def.id)) {
+      if (!map.has(def.id) && !deletedSet.has(def.id)) {
         list.push(def);
       }
     }
@@ -334,4 +337,104 @@ export async function assignMentorToStudent(
   }
 
   return { success: true };
+}
+
+/**
+ * Checks if a mentor can be safely deleted without breaking student assignments or substitutions
+ */
+export async function checkMentorDeletionDependencies(
+  supabase: SupabaseClient,
+  mentorId: string
+): Promise<{
+  canDelete: boolean;
+  assignedStudentsCount: number;
+  substitutedForNames: string[];
+  error?: string;
+}> {
+  // 1. Check student assignments
+  const assignments = await getAllStudentMentorAssignments(supabase);
+  let assignedStudentsCount = 0;
+  for (const [, assignedMId] of assignments.entries()) {
+    if (assignedMId === mentorId) {
+      assignedStudentsCount++;
+    }
+  }
+
+  // 2. Check if configured as substitute for other mentors
+  const allMentors = await getAllMentors(supabase);
+  const substitutedFor = allMentors.filter((m) => m.substitute_mentor_id === mentorId);
+  const substitutedForNames = substitutedFor.map((m) => m.name);
+
+  if (assignedStudentsCount > 0) {
+    return {
+      canDelete: false,
+      assignedStudentsCount,
+      substitutedForNames,
+      error: `Cannot permanently delete mentor: ${assignedStudentsCount} student(s) are currently assigned to this mentor. Please reassign these students before deleting.`,
+    };
+  }
+
+  if (substitutedForNames.length > 0) {
+    return {
+      canDelete: false,
+      assignedStudentsCount: 0,
+      substitutedForNames,
+      error: `Cannot permanently delete mentor: this mentor is currently configured as a temporary substitute for: ${substitutedForNames.join(", ")}. Please clear or change that substitution first.`,
+    };
+  }
+
+  return {
+    canDelete: true,
+    assignedStudentsCount: 0,
+    substitutedForNames: [],
+  };
+}
+
+/**
+ * Permanently deletes a mentor with dependency check and tombstoning
+ */
+export async function deleteMentorPermanently(
+  supabase: SupabaseClient,
+  mentorId: string
+): Promise<{ success: boolean; error?: string; mentorName?: string }> {
+  // 1. Dependency check
+  const depCheck = await checkMentorDeletionDependencies(supabase, mentorId);
+  if (!depCheck.canDelete) {
+    return { success: false, error: depCheck.error };
+  }
+
+  const allMentors = await getAllMentors(supabase);
+  const targetMentor = allMentors.find((m) => m.id === mentorId);
+  if (!targetMentor) {
+    return { success: false, error: "Mentor not found." };
+  }
+
+  const now = new Date().toISOString();
+
+  // 2. Record tombstone in admin_audit_logs to prevent re-appearance
+  const { error: tombstoneError } = await supabase.from("admin_audit_logs").insert({
+    action: "PERMANENT_DELETE_MENTOR",
+    entity_type: "deleted_mentors",
+    entity_id: mentorId,
+    details: {
+      mentor_id: mentorId,
+      mentor_name: targetMentor.name,
+      deleted_at: now,
+      deleted_by: "super_admin",
+      prior_details: targetMentor,
+    },
+  });
+
+  if (tombstoneError) {
+    return { success: false, error: tombstoneError.message };
+  }
+
+  // 3. Remove all 'mentors' audit log entries for this mentor
+  await supabase
+    .from("admin_audit_logs")
+    .delete()
+    .eq("entity_type", "mentors")
+    .eq("entity_id", mentorId);
+
+  return { success: true, mentorName: targetMentor.name };
 }

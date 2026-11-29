@@ -28,7 +28,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "EdgeIIT | Learn with an IITian, Excel like an IITian",
+    default: "EdgeIIT — Learn with an IITian, Excel like an IITian",
     template: "%s | EdgeIIT",
   },
   description:
@@ -60,7 +60,7 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   openGraph: {
-    title: "EdgeIIT | Learn with an IITian, Excel like an IITian",
+    title: "EdgeIIT — Learn with an IITian, Excel like an IITian",
     description:
       "Explore EdgeIIT for one-on-one IITian mentorship for JEE and NEET preparation.",
     url: SITE_URL,
@@ -69,7 +69,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/images/edgeiit-og-banner.png",
+        url: `${SITE_URL}/images/edgeiit-official-og.png`,
         width: 1200,
         height: 630,
         alt: "EdgeIIT — Learn with an IITian, Excel like an IITian",
@@ -78,10 +78,10 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "EdgeIIT | Learn with an IITian, Excel like an IITian",
+    title: "EdgeIIT — Learn with an IITian, Excel like an IITian",
     description:
       "Explore EdgeIIT for one-on-one IITian mentorship for JEE and NEET preparation.",
-    images: ["/images/edgeiit-og-banner.png"],
+    images: [`${SITE_URL}/images/edgeiit-official-og.png`],
   },
   robots: {
     index: true,

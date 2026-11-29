@@ -81,6 +81,7 @@ export default function StudentsManagement() {
   const [examFilter, setExamFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [paymentFilter, setPaymentFilter] = useState("ALL");
+  const [mentorFilter, setMentorFilter] = useState("ALL");
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
 
@@ -213,6 +214,7 @@ export default function StudentsManagement() {
       if (examFilter !== "ALL") params.set("target_exam", examFilter);
       if (statusFilter !== "ALL") params.set("status", statusFilter);
       if (paymentFilter !== "ALL") params.set("payment", paymentFilter);
+      if (mentorFilter !== "ALL") params.set("assigned_mentor", mentorFilter);
 
       const res = await fetch(`/api/admin/students/export?${params.toString()}`);
       if (!res.ok) {
@@ -266,9 +268,14 @@ export default function StudentsManagement() {
       const payment = activeEnrollment?.payment_status || "pending";
       const matchesPayment = paymentFilter === "ALL" || payment.toLowerCase() === paymentFilter.toLowerCase();
 
-      return matchesSearch && matchesExam && matchesStatus && matchesPayment;
+      const matchesMentor =
+        mentorFilter === "ALL" ||
+        (mentorFilter === "anyone" && (!s.assigned_mentor_id || s.assigned_mentor_id === "anyone")) ||
+        s.assigned_mentor_id === mentorFilter;
+
+      return matchesSearch && matchesExam && matchesStatus && matchesPayment && matchesMentor;
     });
-  }, [students, search, examFilter, statusFilter, paymentFilter]);
+  }, [students, search, examFilter, statusFilter, paymentFilter, mentorFilter]);
 
   // Handle student creation
   const handleCreateSubmit = async (e: React.FormEvent) => {
@@ -790,6 +797,21 @@ export default function StudentsManagement() {
             <option value="verified">Verified Paid</option>
             <option value="pending">Pending Verification</option>
             <option value="rejected">Rejected / Unpaid</option>
+          </select>
+
+          <select
+            value={mentorFilter}
+            onChange={(e) => setMentorFilter(e.target.value)}
+            className="px-3 py-2 bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 rounded-xl focus:outline-none"
+            title="Filter by assigned mentor"
+          >
+            <option value="ALL">All Mentors</option>
+            <option value="anyone">Anyone (Default / Unassigned)</option>
+            {availableMentors.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
           </select>
 
           <button

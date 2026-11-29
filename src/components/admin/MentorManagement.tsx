@@ -7,6 +7,7 @@ import {
   Edit2,
   CheckCircle2,
   AlertCircle,
+  AlertTriangle,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -21,6 +22,7 @@ import {
   Phone,
   HelpCircle,
   Sparkles,
+  Trash2,
 } from "lucide-react";
 import { Mentor } from "@/lib/mentors";
 
@@ -36,6 +38,46 @@ export default function MentorManagement() {
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [substitutionModalOpen, setSubstitutionModalOpen] = useState(false);
   const [selectedMentor, setSelectedMentor] = useState<Mentor | null>(null);
+
+  // Status Change Confirmation Modal
+  const [statusModal, setStatusModal] = useState<{
+    open: boolean;
+    mentor: Mentor | null;
+    targetStatus: boolean;
+    submitting: boolean;
+  }>({
+    open: false,
+    mentor: null,
+    targetStatus: true,
+    submitting: false,
+  });
+
+  // Permanent Delete Modal (Two-Step with dependency check)
+  const [deleteModal, setDeleteModal] = useState<{
+    open: boolean;
+    mentor: Mentor | null;
+    step: 1 | 2;
+    confirmationName: string;
+    assignedStudentsCount: number;
+    substitutedForNames: string[];
+    checkingDeps: boolean;
+    canDelete: boolean;
+    depError: string | null;
+    deleting: boolean;
+    submitError: string | null;
+  }>({
+    open: false,
+    mentor: null,
+    step: 1,
+    confirmationName: "",
+    assignedStudentsCount: 0,
+    substitutedForNames: [],
+    checkingDeps: false,
+    canDelete: false,
+    depError: null,
+    deleting: false,
+    submitError: null,
+  });
 
   // Form states
   const [formData, setFormData] = useState({
@@ -183,29 +225,145 @@ export default function MentorManagement() {
     }
   };
 
-  // Toggle Active/Inactive
-  const handleToggleActive = async (mentor: Mentor) => {
-    setIsSubmitting(true);
+  // Open Activate/Deactivate Confirmation Modal
+  const handleOpenStatusModal = (mentor: Mentor) => {
+    setStatusModal({
+      open: true,
+      mentor,
+      targetStatus: !mentor.is_active,
+      submitting: false,
+    });
+  };
+
+  // Confirm Status Change
+  const handleConfirmStatusChange = async () => {
+    if (!statusModal.mentor) return;
+    setStatusModal((prev) => ({ ...prev, submitting: true }));
     try {
       const res = await fetch("/api/admin/mentors", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          mentorId: mentor.id,
-          is_active: !mentor.is_active,
+          mentorId: statusModal.mentor.id,
+          is_active: statusModal.targetStatus,
         }),
       });
       const data = await res.json();
       if (data.success) {
-        setSuccessMessage(`Mentor ${mentor.name} is now ${!mentor.is_active ? "active" : "inactive"}.`);
+        setSuccessMessage(
+          `Mentor "${statusModal.mentor.name}" is now ${statusModal.targetStatus ? "active" : "inactive"}.`
+        );
+        setStatusModal({ open: false, mentor: null, targetStatus: true, submitting: false });
         fetchMentors();
       } else {
-        setError(data.error);
+        setError(data.error || "Failed to update mentor status.");
+        setStatusModal((prev) => ({ ...prev, submitting: false }));
       }
     } catch {
       setError("Failed to toggle mentor status.");
-    } finally {
-      setIsSubmitting(false);
+      setStatusModal((prev) => ({ ...prev, submitting: false }));
+    }
+  };
+
+  // Open Permanent Delete Modal (Step 1 with dependency checking)
+  const handleOpenDeleteModal = async (mentor: Mentor) => {
+    setDeleteModal({
+      open: true,
+      mentor,
+      step: 1,
+      confirmationName: "",
+      assignedStudentsCount: 0,
+      substitutedForNames: [],
+      checkingDeps: true,
+      canDelete: false,
+      depError: null,
+      deleting: false,
+      submitError: null,
+    });
+
+    try {
+      const res = await fetch(`/api/admin/mentors?action=check_dependencies&mentorId=${mentor.id}`);
+      const data = await res.json();
+      if (data.success) {
+        setDeleteModal((prev) => ({
+          ...prev,
+          checkingDeps: false,
+          canDelete: Boolean(data.canDelete),
+          assignedStudentsCount: data.assignedStudentsCount || 0,
+          substitutedForNames: data.substitutedForNames || [],
+          depError: data.canDelete ? null : data.error || "Cannot delete mentor due to active dependencies.",
+        }));
+      } else {
+        setDeleteModal((prev) => ({
+          ...prev,
+          checkingDeps: false,
+          canDelete: false,
+          depError: data.error || "Failed to verify mentor dependencies.",
+        }));
+      }
+    } catch {
+      setDeleteModal((prev) => ({
+        ...prev,
+        checkingDeps: false,
+        canDelete: false,
+        depError: "Network error checking mentor dependencies.",
+      }));
+    }
+  };
+
+  const handleProceedDeleteStep2 = () => {
+    setDeleteModal((prev) => ({
+      ...prev,
+      step: 2,
+      submitError: null,
+    }));
+  };
+
+  const handleConfirmPermanentDelete = async () => {
+    if (!deleteModal.mentor) return;
+    setDeleteModal((prev) => ({ ...prev, deleting: true, submitError: null }));
+
+    try {
+      const res = await fetch("/api/admin/mentors", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mentorId: deleteModal.mentor.id,
+          confirmationName: deleteModal.confirmationName.trim(),
+        }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success) {
+        const deletedName = deleteModal.mentor.name;
+        setDeleteModal({
+          open: false,
+          mentor: null,
+          step: 1,
+          confirmationName: "",
+          assignedStudentsCount: 0,
+          substitutedForNames: [],
+          checkingDeps: false,
+          canDelete: false,
+          depError: null,
+          deleting: false,
+          submitError: null,
+        });
+        setSuccessMessage(data.message || `Mentor "${deletedName}" has been permanently deleted.`);
+        fetchMentors();
+      } else {
+        setDeleteModal((prev) => ({
+          ...prev,
+          deleting: false,
+          submitError: data.error || "Failed to permanently delete mentor.",
+        }));
+      }
+    } catch {
+      setDeleteModal((prev) => ({
+        ...prev,
+        deleting: false,
+        submitError: "Network error while connecting to server.",
+      }));
     }
   };
 
@@ -456,17 +614,26 @@ export default function MentorManagement() {
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
 
-                          {/* Toggle Active */}
+                          {/* Toggle Active (with confirmation) */}
                           <button
-                            onClick={() => handleToggleActive(mentor)}
+                            onClick={() => handleOpenStatusModal(mentor)}
                             className={`p-1.5 rounded-lg transition-colors ${
                               mentor.is_active
-                                ? "text-slate-400 hover:text-rose-600 hover:bg-rose-500/10"
+                                ? "text-slate-400 hover:text-amber-600 hover:bg-amber-500/10"
                                 : "text-slate-400 hover:text-emerald-600 hover:bg-emerald-500/10"
                             }`}
                             title={mentor.is_active ? "Deactivate Mentor" : "Activate Mentor"}
                           >
                             {mentor.is_active ? <UserX className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
+                          </button>
+
+                          {/* Delete Permanently (Two-step with dependency safety) */}
+                          <button
+                            onClick={() => handleOpenDeleteModal(mentor)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-500/10 transition-colors"
+                            title="Delete Mentor Permanently"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </td>
@@ -753,6 +920,253 @@ export default function MentorManagement() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* STATUS TOGGLE CONFIRMATION MODAL */}
+      {statusModal.open && statusModal.mentor && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
+          <div className="w-full max-w-md bg-card rounded-3xl shadow-2xl border border-border p-6 space-y-4 text-foreground">
+            <div className="flex items-center justify-between pb-3 border-b border-border/50">
+              <div className="flex items-center gap-2">
+                <AlertCircle className={`w-5 h-5 ${statusModal.targetStatus ? "text-emerald-600" : "text-amber-600"}`} />
+                <h2 className="text-base font-bold text-foreground">
+                  {statusModal.targetStatus ? "Confirm Mentor Activation" : "Confirm Mentor Deactivation"}
+                </h2>
+              </div>
+              <button
+                onClick={() => setStatusModal({ open: false, mentor: null, targetStatus: true, submitting: false })}
+                className="p-1 rounded-lg text-muted-foreground hover:text-foreground"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className={`p-4 rounded-2xl border text-xs space-y-2 ${
+              statusModal.targetStatus
+                ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-900 dark:text-emerald-200"
+                : "bg-amber-500/10 border-amber-500/20 text-amber-900 dark:text-amber-200"
+            }`}>
+              <p className="font-bold text-sm">
+                Mentor: {statusModal.mentor.name}
+              </p>
+              <p className="text-muted-foreground leading-relaxed">
+                {statusModal.targetStatus
+                  ? `Are you sure you want to activate "${statusModal.mentor.name}"? This mentor will become active and available for student assignments and sessions.`
+                  : `Are you sure you want to deactivate "${statusModal.mentor.name}"? While inactive, this mentor will be excluded from new student assignments. Existing assignments remain preserved.`}
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-border/50">
+              <button
+                type="button"
+                onClick={() => setStatusModal({ open: false, mentor: null, targetStatus: true, submitting: false })}
+                className="px-4 py-2 rounded-xl border border-border text-muted-foreground hover:bg-muted font-semibold text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={statusModal.submitting}
+                onClick={handleConfirmStatusChange}
+                className={`px-5 py-2 rounded-xl text-white font-bold text-xs disabled:opacity-50 transition-colors shadow-xs ${
+                  statusModal.targetStatus ? "bg-emerald-600 hover:bg-emerald-700" : "bg-amber-600 hover:bg-amber-700"
+                }`}
+              >
+                {statusModal.submitting ? "Updating..." : statusModal.targetStatus ? "Confirm Activation" : "Confirm Deactivation"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PERMANENT DELETE TWO-STEP MODAL */}
+      {deleteModal.open && deleteModal.mentor && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
+          <div className="w-full max-w-lg bg-card rounded-3xl shadow-2xl border border-border p-6 space-y-5 text-foreground">
+            <div className="flex items-center justify-between pb-3 border-b border-border/50">
+              <div className="flex items-center gap-2 text-rose-600">
+                <Trash2 className="w-5 h-5 text-rose-600 shrink-0" />
+                <h2 className="text-base font-bold text-foreground">
+                  {deleteModal.step === 1 ? "Permanently Delete Mentor" : "Confirm Deletion (Step 2 of 2)"}
+                </h2>
+              </div>
+              <button
+                onClick={() =>
+                  setDeleteModal({
+                    open: false,
+                    mentor: null,
+                    step: 1,
+                    confirmationName: "",
+                    assignedStudentsCount: 0,
+                    substitutedForNames: [],
+                    checkingDeps: false,
+                    canDelete: false,
+                    depError: null,
+                    deleting: false,
+                    submitError: null,
+                  })
+                }
+                className="p-1 rounded-lg text-muted-foreground hover:text-foreground"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Step 1: Explanation & Dependency Protection */}
+            {deleteModal.step === 1 && (
+              <div className="space-y-4 text-xs">
+                <div className="p-4 rounded-2xl bg-muted/30 border border-border space-y-1">
+                  <div className="font-bold text-sm text-foreground">{deleteModal.mentor.name}</div>
+                  {deleteModal.mentor.email && (
+                    <div className="text-muted-foreground">{deleteModal.mentor.email}</div>
+                  )}
+                  {deleteModal.mentor.notes && (
+                    <div className="text-[11px] text-muted-foreground italic">{deleteModal.mentor.notes}</div>
+                  )}
+                </div>
+
+                {deleteModal.checkingDeps ? (
+                  <div className="p-6 rounded-2xl bg-muted/20 border border-border flex items-center justify-center gap-2 text-muted-foreground font-semibold">
+                    <RefreshCw className="w-4 h-4 animate-spin text-primary" />
+                    <span>Verifying student assignments and substitution dependencies...</span>
+                  </div>
+                ) : !deleteModal.canDelete ? (
+                  <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-900 dark:text-rose-200 space-y-2">
+                    <div className="flex items-center gap-2 font-bold text-rose-700 dark:text-rose-400">
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                      <span>Deletion Blocked: Active Dependencies Detected</span>
+                    </div>
+                    <p className="leading-relaxed text-[11px]">
+                      {deleteModal.depError}
+                    </p>
+                    <p className="text-[11px] font-semibold text-rose-700 dark:text-rose-400">
+                      To preserve student academic continuity and data integrity, you must reassign all enrolled students or remove substitution configurations before permanently deleting this mentor.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-900 dark:text-emerald-200 flex items-center gap-2 text-[11px] font-semibold">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span>Zero active student assignments. No substitute dependencies detected.</span>
+                    </div>
+                    <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 space-y-1 text-[11px]">
+                      <div className="flex items-center gap-2 font-bold text-amber-700 dark:text-amber-400">
+                        <AlertTriangle className="w-4 h-4 shrink-0" />
+                        <span>Warning: Permanent and Irreversible Action</span>
+                      </div>
+                      <p className="leading-relaxed">
+                        Permanently deleting this mentor will remove their master record and create an immutable tombstone so they do not resurrect.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-end gap-2 pt-3 border-t border-border/50">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDeleteModal({
+                        open: false,
+                        mentor: null,
+                        step: 1,
+                        confirmationName: "",
+                        assignedStudentsCount: 0,
+                        substitutedForNames: [],
+                        checkingDeps: false,
+                        canDelete: false,
+                        depError: null,
+                        deleting: false,
+                        submitError: null,
+                      })
+                    }
+                    className="px-4 py-2 rounded-xl border border-border text-muted-foreground hover:bg-muted font-semibold text-xs"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={deleteModal.checkingDeps || !deleteModal.canDelete}
+                    onClick={handleProceedDeleteStep2}
+                    className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs disabled:opacity-40 disabled:cursor-not-allowed transition-colors shadow-xs"
+                  >
+                    Proceed to Confirmation (Step 2)
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Step 2: Name Confirmation Input */}
+            {deleteModal.step === 2 && (
+              <div className="space-y-4 text-xs">
+                <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-900 dark:text-rose-200 space-y-2">
+                  <div className="flex items-center gap-2 font-bold text-rose-700 dark:text-rose-400">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>Final Confirmation Required</span>
+                  </div>
+                  <p className="leading-relaxed text-[11px]">
+                    To confirm permanent deletion of <strong>{deleteModal.mentor.name}</strong>, please type the exact mentor name in the box below:
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-foreground mb-1 text-[11px]">
+                    Type &quot;<span className="text-rose-600 font-extrabold">{deleteModal.mentor.name}</span>&quot; to confirm:
+                  </label>
+                  <input
+                    type="text"
+                    autoFocus
+                    value={deleteModal.confirmationName}
+                    onChange={(e) =>
+                      setDeleteModal((prev) => ({ ...prev, confirmationName: e.target.value }))
+                    }
+                    placeholder={`Type ${deleteModal.mentor.name}`}
+                    className="w-full p-2.5 rounded-xl bg-muted/30 border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500 font-semibold"
+                  />
+                </div>
+
+                {deleteModal.submitError && (
+                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-400 text-xs font-semibold flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{deleteModal.submitError}</span>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between pt-3 border-t border-border/50">
+                  <button
+                    type="button"
+                    onClick={() => setDeleteModal((prev) => ({ ...prev, step: 1, submitError: null }))}
+                    className="px-4 py-2 rounded-xl border border-border text-muted-foreground hover:bg-muted font-semibold text-xs"
+                  >
+                    Back to Step 1
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={
+                      deleteModal.deleting ||
+                      deleteModal.confirmationName.trim().toLowerCase() !==
+                        deleteModal.mentor.name.trim().toLowerCase()
+                    }
+                    onClick={handleConfirmPermanentDelete}
+                    className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs disabled:opacity-40 disabled:cursor-not-allowed transition-colors shadow-xs flex items-center gap-1.5"
+                  >
+                    {deleteModal.deleting ? (
+                      <>
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        <span>Deleting Permanently...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Delete Permanently</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

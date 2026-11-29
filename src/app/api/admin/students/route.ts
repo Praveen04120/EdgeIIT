@@ -43,6 +43,7 @@ export async function GET(request: NextRequest) {
   const targetExam = searchParams.get("target_exam")?.trim() || "";
   const status = searchParams.get("status")?.trim() || "";
   const batchId = searchParams.get("batch_id")?.trim() || "";
+  const assignedMentorFilter = searchParams.get("assigned_mentor")?.trim() || "";
 
   try {
     let query = supabase
@@ -131,10 +132,23 @@ export async function GET(request: NextRequest) {
       };
     });
 
+    let finalStudents = enrichedStudents;
+    if (assignedMentorFilter && assignedMentorFilter !== "ALL") {
+      if (assignedMentorFilter === "anyone") {
+        finalStudents = enrichedStudents.filter(
+          (s: any) => !s.assigned_mentor_id || s.assigned_mentor_id === "anyone"
+        );
+      } else {
+        finalStudents = enrichedStudents.filter(
+          (s: any) => s.assigned_mentor_id === assignedMentorFilter
+        );
+      }
+    }
+
     return NextResponse.json(
       {
         success: true,
-        students: enrichedStudents,
+        students: finalStudents,
         mentors: mentors.filter((m) => m.is_active),
       },
       {
