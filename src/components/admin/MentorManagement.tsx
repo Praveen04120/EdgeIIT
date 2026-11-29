@@ -439,25 +439,31 @@ export default function MentorManagement() {
 
       {/* Notifications */}
       {successMessage && (
-        <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-950 dark:text-emerald-100 text-xs font-semibold flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-800 dark:text-emerald-300 shrink-0" />
-            <span>{successMessage}</span>
+        <div 
+          style={{ color: "#000000" }}
+          className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 !text-black text-xs font-semibold flex items-center justify-between"
+        >
+          <div style={{ color: "#000000" }} className="flex items-center gap-2 !text-black">
+            <CheckCircle2 className="w-4 h-4 text-emerald-800 shrink-0" />
+            <span style={{ color: "#000000" }} className="!text-black">{successMessage}</span>
           </div>
           <button onClick={() => setSuccessMessage(null)} className="p-1 hover:opacity-75 cursor-pointer">
-            <X className="w-3.5 h-3.5 text-emerald-900 dark:text-emerald-200" />
+            <X className="w-3.5 h-3.5 text-black" />
           </button>
         </div>
       )}
 
       {error && (
-        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-950 dark:text-rose-100 text-xs font-semibold flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-800 dark:text-rose-300 shrink-0" />
-            <span>{error}</span>
+        <div 
+          style={{ color: "#000000" }}
+          className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 !text-black text-xs font-semibold flex items-center justify-between"
+        >
+          <div style={{ color: "#000000" }} className="flex items-center gap-2 !text-black">
+            <AlertCircle className="w-4 h-4 text-rose-800 shrink-0" />
+            <span style={{ color: "#000000" }} className="!text-black">{error}</span>
           </div>
           <button onClick={() => setError(null)} className="p-1 hover:opacity-75 cursor-pointer">
-            <X className="w-3.5 h-3.5 text-rose-900 dark:text-rose-200" />
+            <X className="w-3.5 h-3.5 text-black" />
           </button>
         </div>
       )}
@@ -815,11 +821,14 @@ export default function MentorManagement() {
               </button>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs space-y-1">
-              <span className="font-bold text-amber-950 dark:text-amber-100 block">
+            <div 
+              style={{ color: "#000000" }}
+              className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs space-y-1 !text-black"
+            >
+              <span style={{ color: "#000000" }} className="font-bold !text-black block">
                 Target Mentor: {selectedMentor.name}
               </span>
-              <p className="text-amber-950 dark:text-amber-100 font-medium leading-relaxed text-[11px]">
+              <p style={{ color: "#000000" }} className="!text-black font-medium leading-relaxed text-[11px]">
                 When a mentor is marked temporarily unavailable, an active substitute mentor must be assigned.
                 The system will automatically resolve the substitute as the effective mentor for internal admin views while preserving the student&apos;s original assigned mentor.
               </p>
@@ -943,23 +952,18 @@ export default function MentorManagement() {
               </button>
             </div>
 
-            <div className={`p-4 rounded-2xl border text-xs space-y-2 ${
-              statusModal.targetStatus
-                ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-950 dark:text-emerald-100"
-                : "bg-amber-500/10 border-amber-500/30 text-amber-950 dark:text-amber-100"
-            }`}>
-              <p className={`font-bold text-sm ${
+            <div 
+              style={{ color: "#000000" }}
+              className={`p-4 rounded-2xl border text-xs space-y-2 !text-black ${
                 statusModal.targetStatus
-                  ? "text-emerald-950 dark:text-emerald-100"
-                  : "text-amber-950 dark:text-amber-100"
-              }`}>
+                  ? "bg-emerald-500/10 border-emerald-500/30"
+                  : "bg-amber-500/10 border-amber-500/30"
+              }`}
+            >
+              <p style={{ color: "#000000" }} className="font-bold text-sm !text-black">
                 Mentor: {statusModal.mentor.name}
               </p>
-              <p className={`font-medium leading-relaxed ${
-                statusModal.targetStatus
-                  ? "text-emerald-950 dark:text-emerald-100"
-                  : "text-amber-950 dark:text-amber-100"
-              }`}>
+              <p style={{ color: "#000000" }} className="font-medium leading-relaxed !text-black">
                 {statusModal.targetStatus
                   ? `Are you sure you want to activate "${statusModal.mentor.name}"? This mentor will become active and available for student assignments and sessions.`
                   : `Are you sure you want to deactivate "${statusModal.mentor.name}"? While inactive, this mentor will be excluded from new student assignments. Existing assignments remain preserved.`}
@@ -1041,32 +1045,41 @@ export default function MentorManagement() {
                     <span>Verifying student assignments and substitution dependencies...</span>
                   </div>
                 ) : !deleteModal.canDelete ? (
-                  <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-950 dark:text-rose-100 space-y-2">
-                    <div className="flex items-center gap-2 font-bold text-rose-950 dark:text-rose-200">
-                      <AlertTriangle className="w-4 h-4 text-rose-800 dark:text-rose-300 shrink-0" />
-                      <span>Deletion Blocked: Active Dependencies Detected</span>
+                  <div 
+                    style={{ color: "#000000" }}
+                    className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 !text-black space-y-2"
+                  >
+                    <div style={{ color: "#000000" }} className="flex items-center gap-2 font-bold !text-black">
+                      <AlertTriangle className="w-4 h-4 text-rose-800 shrink-0" />
+                      <span style={{ color: "#000000" }} className="!text-black">Deletion Blocked: Active Dependencies Detected</span>
                     </div>
-                    <p className="leading-relaxed text-[11px] text-rose-950 dark:text-rose-100 font-medium">
+                    <p style={{ color: "#000000" }} className="leading-relaxed text-[11px] !text-black font-medium">
                       {deleteModal.depError}
                     </p>
-                    <p className="text-[11px] font-bold text-rose-950 dark:text-rose-200">
+                    <p style={{ color: "#000000" }} className="text-[11px] font-bold !text-black">
                       To preserve student academic continuity and data integrity, you must reassign all enrolled students or remove substitution configurations before permanently deleting this mentor.
                     </p>
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-950 dark:text-emerald-100 flex items-center gap-2.5 text-[11px] font-semibold">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-800 dark:text-emerald-300 shrink-0" />
-                      <span className="font-bold text-emerald-950 dark:text-emerald-100">
+                    <div 
+                      style={{ color: "#000000" }}
+                      className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 !text-black flex items-center gap-2.5 text-[11px] font-semibold"
+                    >
+                      <CheckCircle2 className="w-4 h-4 text-emerald-800 shrink-0" />
+                      <span style={{ color: "#000000" }} className="font-bold !text-black">
                         Zero active student assignments. No substitute dependencies detected.
                       </span>
                     </div>
-                    <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-950 dark:text-amber-100 space-y-1.5 text-[11px]">
-                      <div className="flex items-center gap-2 font-bold text-amber-950 dark:text-amber-100">
-                        <AlertTriangle className="w-4 h-4 text-amber-800 dark:text-amber-300 shrink-0" />
-                        <span>Warning: Permanent and Irreversible Action</span>
+                    <div 
+                      style={{ color: "#000000" }}
+                      className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 !text-black space-y-1.5 text-[11px]"
+                    >
+                      <div style={{ color: "#000000" }} className="flex items-center gap-2 font-bold !text-black">
+                        <AlertTriangle className="w-4 h-4 text-amber-800 shrink-0" />
+                        <span style={{ color: "#000000" }} className="!text-black">Warning: Permanent and Irreversible Action</span>
                       </div>
-                      <p className="leading-relaxed text-amber-950 dark:text-amber-100 font-medium">
+                      <p style={{ color: "#000000" }} className="leading-relaxed !text-black font-medium">
                         Permanently deleting this mentor will remove their master record and create an immutable tombstone so they do not resurrect.
                       </p>
                     </div>
@@ -1110,13 +1123,16 @@ export default function MentorManagement() {
             {/* Step 2: Name Confirmation Input */}
             {deleteModal.step === 2 && (
               <div className="space-y-4 text-xs">
-                <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-950 dark:text-rose-100 space-y-2">
-                  <div className="flex items-center gap-2 font-bold text-rose-950 dark:text-rose-200">
-                    <AlertTriangle className="w-4 h-4 text-rose-800 dark:text-rose-300 shrink-0" />
-                    <span>Final Confirmation Required</span>
+                <div 
+                  style={{ color: "#000000" }}
+                  className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 !text-black space-y-2"
+                >
+                  <div style={{ color: "#000000" }} className="flex items-center gap-2 font-bold !text-black">
+                    <AlertTriangle className="w-4 h-4 text-rose-800 shrink-0" />
+                    <span style={{ color: "#000000" }} className="!text-black">Final Confirmation Required</span>
                   </div>
-                  <p className="leading-relaxed text-[11px] text-rose-950 dark:text-rose-100 font-medium">
-                    To confirm permanent deletion of <strong>{deleteModal.mentor.name}</strong>, please type the exact mentor name in the box below:
+                  <p style={{ color: "#000000" }} className="leading-relaxed text-[11px] !text-black font-medium">
+                    To confirm permanent deletion of <strong style={{ color: "#000000" }} className="!text-black font-extrabold">{deleteModal.mentor.name}</strong>, please type the exact mentor name in the box below:
                   </p>
                 </div>
 
@@ -1137,9 +1153,12 @@ export default function MentorManagement() {
                 </div>
 
                 {deleteModal.submitError && (
-                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-950 dark:text-rose-100 text-xs font-semibold flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 text-rose-800 dark:text-rose-300 shrink-0" />
-                    <span>{deleteModal.submitError}</span>
+                  <div 
+                    style={{ color: "#000000" }}
+                    className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 !text-black text-xs font-semibold flex items-center gap-2"
+                  >
+                    <AlertCircle className="w-4 h-4 text-rose-800 shrink-0" />
+                    <span style={{ color: "#000000" }} className="!text-black">{deleteModal.submitError}</span>
                   </div>
                 )}
 
