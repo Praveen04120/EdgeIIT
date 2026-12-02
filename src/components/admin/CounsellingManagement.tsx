@@ -25,6 +25,11 @@ import {
   ShieldAlert,
   CalendarCheck,
   RotateCcw,
+  Download,
+  Sliders,
+  Plus,
+  Minus,
+  UserCheck,
 } from "lucide-react";
 
 interface BatchItem {
@@ -79,10 +84,21 @@ interface AvailableSlotItem {
   startTime: string;
   endTime: string;
   period: "morning" | "afternoon" | "evening";
+  capacity?: number;
+  bookedCount?: number;
+  remainingCapacity?: number;
   isBooked: boolean;
   isBlocked: boolean;
   isPast: boolean;
   isAvailable: boolean;
+}
+
+interface SlotCapacityOverviewItem {
+  date: string;
+  slot_time: string;
+  capacity: number;
+  bookedCount: number;
+  remainingCapacity: number;
 }
 
 function formatDisplayDate(dateStr: string): string {
@@ -102,11 +118,13 @@ function formatDisplayDate(dateStr: string): string {
 }
 
 export default function CounsellingManagement() {
-  const [activeTab, setActiveTab] = useState<"bookings" | "availability">("bookings");
+  const [activeTab, setActiveTab] = useState<"bookings" | "capacity" | "availability">("bookings");
   const [batches, setBatches] = useState<BatchItem[]>([]);
   const [bookings, setBookings] = useState<CounsellingBookingItem[]>([]);
   const [blockedSlots, setBlockedSlots] = useState<BlockedSlotItem[]>([]);
+  const [customCapacities, setCustomCapacities] = useState<SlotCapacityOverviewItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isExportingExcel, setIsExportingExcel] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -209,6 +227,7 @@ export default function CounsellingManagement() {
         setBatches(data.batches || []);
         setBookings(data.bookings || []);
         setBlockedSlots(data.blockedSlots || []);
+        setCustomCapacities(data.slotCapacities || []);
       } else {
         setError(data.error);
       }
@@ -218,6 +237,150 @@ export default function CounsellingManagement() {
       setIsLoading(false);
     }
   }, []);
+
+  // Slot Capacity Management State (Part 1.2)
+  const upcomingCapacityDates = React.useMemo(() => {
+    const list: Array<{ dateString: string; dayName: string; dayNumber: number; monthName: string; isSunday: boolean }> = [];
+    const todayStr = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+    const [y, m, d] = todayStr.split("-").map(Number);
+
+    for (let i = 1; i <= 14; i++) {
+      const dt = new Date(Date.UTC(y, m - 1, d + i, 12, 0, 0));
+      const dateString = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(dt);
+      const dayName = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kolkata", weekday: "short" }).format(dt);
+      const monthName = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kolkata", month: "short" }).format(dt);
+      const dayNumber = parseInt(
+        new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kolkata", day: "numeric" }).format(dt),
+        10
+      );
+      list.push({ dateString, dayName, dayNumber, monthName, isSunday: dayName === "Sun" });
+    }
+    return list;
+  }, []);
+
+  const [capacityDate, setCapacityDate] = useState<string>(() => tomorrowMinDate);
+  const [capacityDateSlots, setCapacityDateSlots] = useState<AvailableSlotItem[]>([]);
+  const [capacityDayName, setCapacityDayName] = useState<string>("");
+  const [capacityLoading, setCapacityLoading] = useState(false);
+  const [selectedCapacitySlotTime, setSelectedCapacitySlotTime] = useState<string | null>(null);
+  const [capacityInputValue, setCapacityInputValue] = useState<number>(1);
+  const [savingCapacity, setSavingCapacity] = useState(false);
+
+  const fetchCapacityDateSlots = useCallback(async (date: string) => {
+    if (!date) return;
+    setCapacityLoading(true);
+    try {
+      const res = await fetch(`/api/admin/counselling?date=${encodeURIComponent(date)}`);
+      const data = await res.json();
+      if (data.success && data.dateSlots) {
+        const allSlots: AvailableSlotItem[] = data.dateSlots.allSlots || [];
+        setCapacityDateSlots(allSlots);
+        setCapacityDayName(data.dateSlots.dayName || "");
+        setSelectedCapacitySlotTime((prev) => {
+          const matched = prev ? allSlots.find((s) => s.timeString === prev) : allSlots[0];
+          if (matched) {
+            setCapacityInputValue(matched.capacity ?? 1);
+            return matched.timeString;
+          }
+          return null;
+        });
+      } else {
+        setCapacityDateSlots([]);
+      }
+    } catch {
+      setError("Failed to retrieve slot capacities for selected date.");
+    } finally {
+      setCapacityLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === "capacity" && capacityDate) {
+      fetchCapacityDateSlots(capacityDate);
+    }
+  }, [activeTab, capacityDate, fetchCapacityDateSlots]);
+
+  const handleSaveSlotCapacity = async (slotTime: string, newCapacity: number) => {
+    if (!capacityDate || !slotTime) return;
+    setSavingCapacity(true);
+    setError(null);
+    setSuccessMessage(null);
+    try {
+      const res = await fetch("/api/admin/counselling", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "set_capacity",
+          date: capacityDate,
+          slot_time: slotTime,
+          capacity: newCapacity,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSuccessMessage(data.message || `Slot capacity updated to ${newCapacity}.`);
+        await Promise.all([fetchCapacityDateSlots(capacityDate), fetchData()]);
+      } else {
+        setError(data.error || "Unable to update slot capacity.");
+      }
+    } catch {
+      setError("Network error while updating slot capacity.");
+    } finally {
+      setSavingCapacity(false);
+    }
+  };
+
+  // Export Complete Counselling Dataset to Excel (.xlsx)
+  const handleDownloadExcel = async (scope: "all" | "filtered" = "all") => {
+    setIsExportingExcel(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams();
+      params.set("scope", scope);
+      if (scope === "filtered") {
+        if (searchQuery.trim()) params.set("search", searchQuery.trim());
+        if (statusFilter !== "all") params.set("status", statusFilter);
+        if (batchFilter !== "all") params.set("batchId", batchFilter);
+        if (dateFilter) params.set("date", dateFilter);
+      }
+
+      const res = await fetch(`/api/admin/counselling/export?${params.toString()}`);
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        setError(errData?.error || "Failed to generate Excel export.");
+        return;
+      }
+
+      const blob = await res.blob();
+      const disposition = res.headers.get("Content-Disposition") || "";
+      const filenameMatch = disposition.match(/filename="?([^"]+)"?/i);
+      const filename = filenameMatch?.[1] || `edgeiit-counselling-bookings.xlsx`;
+
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      setSuccessMessage("Counselling bookings Excel workbook downloaded successfully.");
+    } catch {
+      setError("Network error while generating Excel export.");
+    } finally {
+      setIsExportingExcel(false);
+    }
+  };
 
   useEffect(() => {
     fetchData();
@@ -457,7 +620,7 @@ export default function CounsellingManagement() {
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-border/50 pb-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border/50 pb-2">
         <button
           onClick={() => setActiveTab("bookings")}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
@@ -471,6 +634,23 @@ export default function CounsellingManagement() {
           <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/20">
             {bookings.length}
           </span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab("capacity")}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            activeTab === "capacity"
+              ? "bg-[#173F7A] text-white shadow-xs"
+              : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
+          }`}
+        >
+          <Sliders className="w-4 h-4" />
+          <span>Slot Capacity Management</span>
+          {customCapacities.filter((c) => c.capacity > 1).length > 0 && (
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/20">
+              {customCapacities.filter((c) => c.capacity > 1).length}
+            </span>
+          )}
         </button>
 
         <button
@@ -492,9 +672,9 @@ export default function CounsellingManagement() {
       {/* TAB 1: MENTORSHIP BOOKINGS */}
       {activeTab === "bookings" && (
         <div className="space-y-4">
-          {/* Filters Bar */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 rounded-2xl bg-card border border-border/60">
-            <div className="relative w-full sm:w-64">
+          {/* Filters Bar + Download Excel */}
+          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 p-3 rounded-2xl bg-card border border-border/60">
+            <div className="relative w-full lg:w-64">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
@@ -505,7 +685,7 @@ export default function CounsellingManagement() {
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-between lg:justify-end">
               {/* Batch Filter Dropdown (Requirement 2.1) */}
               <select
                 value={batchFilter}
@@ -548,6 +728,17 @@ export default function CounsellingManagement() {
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
+
+              <button
+                type="button"
+                disabled={isExportingExcel}
+                onClick={() => handleDownloadExcel("all")}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors disabled:opacity-50"
+                title="Download complete counselling booking dataset (.xlsx)"
+              >
+                <Download className={`w-3.5 h-3.5 ${isExportingExcel ? "animate-bounce" : ""}`} />
+                <span>{isExportingExcel ? "Exporting..." : "Download Excel"}</span>
+              </button>
             </div>
           </div>
 
@@ -578,6 +769,7 @@ export default function CounsellingManagement() {
                       <th className="p-3.5">Scheduled Slot (IST)</th>
                       <th className="p-3.5">Motto / Objective</th>
                       <th className="p-3.5">Status</th>
+                      <th className="p-3.5">Counselor</th>
                       <th className="p-3.5 text-right">Actions</th>
                     </tr>
                   </thead>
@@ -631,6 +823,13 @@ export default function CounsellingManagement() {
                           </span>
                         </td>
 
+                        <td className="p-3.5">
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+                            <UserCheck className="w-3.5 h-3.5 text-[#173F7A] shrink-0" />
+                            <span>{b.effective_mentor_name || b.assigned_mentor_name || "Anyone"}</span>
+                          </span>
+                        </td>
+
                         <td className="p-3.5 text-right">
                           <div className="flex items-center justify-end gap-1.5">
                             <button
@@ -671,7 +870,251 @@ export default function CounsellingManagement() {
         </div>
       )}
 
-      {/* TAB 2: BLOCK SLOTS / DATES */}
+      {/* TAB 2: SLOT CAPACITY MANAGEMENT (Part 1.2) */}
+      {activeTab === "capacity" && (
+        <div className="space-y-6">
+          <div className="p-6 rounded-2xl border border-border/60 bg-card space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/40 pb-4">
+              <div className="flex items-center gap-2 text-[#173F7A]">
+                <Sliders className="w-4 h-4 text-[#173F7A]" />
+                <h3 className="text-sm font-bold text-foreground">Slot Capacity Management</h3>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Default capacity for every date and slot is <strong>1 booking</strong>. Configure higher capacities for specific dates/slots without affecting other timings.
+              </p>
+            </div>
+
+            {/* Step 1: Upcoming Dates Calendar (matching Student Portal) + Custom Date Input */}
+            <div className="space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <label className="text-xs font-bold text-foreground uppercase tracking-wider">
+                  Step 1: Select Date (IST)
+                </label>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] text-muted-foreground">Or pick any date:</span>
+                  <input
+                    type="date"
+                    min={tomorrowMinDate}
+                    value={capacityDate}
+                    onChange={(e) => setCapacityDate(e.target.value)}
+                    className="px-2.5 py-1.5 text-xs rounded-xl bg-muted/30 border border-border/80 font-medium"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin">
+                {upcomingCapacityDates.map((item) => {
+                  const isSelected = capacityDate === item.dateString;
+                  return (
+                    <button
+                      key={item.dateString}
+                      type="button"
+                      onClick={() => setCapacityDate(item.dateString)}
+                      className={`shrink-0 flex flex-col items-center justify-center p-2.5 rounded-2xl border transition-all min-w-[68px] ${
+                        isSelected
+                          ? "bg-[#173F7A] text-white border-[#173F7A] shadow-sm"
+                          : "bg-muted/30 text-foreground border-border/70 hover:bg-muted/60"
+                      }`}
+                    >
+                      <span className={`text-[10px] font-bold uppercase ${isSelected ? "text-[#E5CBA9]" : "text-muted-foreground"}`}>
+                        {item.dayName}
+                      </span>
+                      <span className="text-sm font-extrabold my-0.5">{item.dayNumber}</span>
+                      <span className="text-[10px] font-medium opacity-80">{item.monthName}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Step 2: Display Slots for Selected Date + Interactive Capacity Controls */}
+            {capacityDate && (
+              <div className="space-y-4 pt-2 border-t border-border/40">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-foreground">
+                      Step 2: Slots for {formatDisplayDate(capacityDate)}
+                    </span>
+                    {capacityDayName && (
+                      <span className="text-[11px] font-semibold text-muted-foreground px-2 py-0.5 rounded-md bg-muted">
+                        {capacityDayName}
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[11px] text-muted-foreground">
+                    Click any slot to adjust its capacity
+                  </span>
+                </div>
+
+                {capacityLoading ? (
+                  <div className="p-10 text-center text-xs text-muted-foreground flex items-center justify-center gap-2">
+                    <RefreshCw className="w-4 h-4 animate-spin text-[#173F7A]" />
+                    <span>Loading slot capacities...</span>
+                  </div>
+                ) : capacityDateSlots.length === 0 ? (
+                  <p className="text-xs text-muted-foreground py-4">No schedule slots found for this date.</p>
+                ) : (
+                  <>
+                    {/* Selected Slot Adjuster Card */}
+                    {(() => {
+                      const activeSlot = capacityDateSlots.find(
+                        (s) => s.timeString === selectedCapacitySlotTime
+                      );
+                      if (!activeSlot) return null;
+                      const booked = activeSlot.bookedCount ?? 0;
+                      const currentCap = activeSlot.capacity ?? 1;
+                      const previewRemaining = Math.max(0, capacityInputValue - booked);
+
+                      return (
+                        <div className="p-4 rounded-2xl bg-[#173F7A]/5 border border-[#173F7A]/20 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                          <div className="space-y-1">
+                            <span className="text-[10px] uppercase font-bold text-[#173F7A] tracking-wider block">
+                              Selected Time Slot
+                            </span>
+                            <div className="text-sm font-bold text-foreground flex items-center gap-2">
+                              <Clock className="w-4 h-4 text-[#173F7A]" />
+                              <span>{activeSlot.timeString}</span>
+                              {activeSlot.isBlocked && (
+                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 font-bold">
+                                  Blocked
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-muted-foreground">
+                              Saved Capacity: <strong>{currentCap}</strong> &bull; Booked: <strong>{booked}</strong> &bull; Remaining: <strong>{Math.max(0, currentCap - booked)}</strong>
+                            </p>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-3">
+                            <div className="flex items-center gap-1.5 bg-card border border-border rounded-xl p-1">
+                              <button
+                                type="button"
+                                disabled={savingCapacity || capacityInputValue <= 1}
+                                onClick={() => setCapacityInputValue((v) => Math.max(1, v - 1))}
+                                className="p-1.5 rounded-lg hover:bg-muted disabled:opacity-40"
+                                title="Decrease capacity"
+                              >
+                                <Minus className="w-3.5 h-3.5" />
+                              </button>
+                              <input
+                                type="number"
+                                min={1}
+                                max={100}
+                                value={capacityInputValue}
+                                onChange={(e) =>
+                                  setCapacityInputValue(Math.max(1, parseInt(e.target.value, 10) || 1))
+                                }
+                                className="w-12 text-center text-xs font-extrabold bg-transparent focus:outline-none"
+                              />
+                              <button
+                                type="button"
+                                disabled={savingCapacity || capacityInputValue >= 100}
+                                onClick={() => setCapacityInputValue((v) => Math.min(100, v + 1))}
+                                className="p-1.5 rounded-lg hover:bg-muted disabled:opacity-40"
+                                title="Increase capacity"
+                              >
+                                <Plus className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+
+                            <div className="text-[11px] text-muted-foreground">
+                              Remaining after save: <strong className="text-foreground">{previewRemaining}</strong>
+                            </div>
+
+                            <button
+                              type="button"
+                              disabled={savingCapacity}
+                              onClick={() => handleSaveSlotCapacity(activeSlot.timeString, capacityInputValue)}
+                              className="px-4 py-2 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-xs shadow-xs transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              <span>{savingCapacity ? "Saving..." : "Save Capacity"}</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                    {/* Structured Capacity Overview Table */}
+                    <div className="rounded-2xl border border-border/60 overflow-hidden">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-muted/50 border-b border-border/50 text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+                          <tr>
+                            <th className="p-3">Date</th>
+                            <th className="p-3">Time</th>
+                            <th className="p-3 text-right">Capacity</th>
+                            <th className="p-3 text-right">Booked</th>
+                            <th className="p-3 text-right">Remaining</th>
+                            <th className="p-3 text-right">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border/40">
+                          {capacityDateSlots.map((slot) => {
+                            const isSelected = selectedCapacitySlotTime === slot.timeString;
+                            const cap = slot.capacity ?? 1;
+                            const booked = slot.bookedCount ?? 0;
+                            const remaining = slot.remainingCapacity ?? Math.max(0, cap - booked);
+                            return (
+                              <tr
+                                key={slot.timeString}
+                                onClick={() => {
+                                  setSelectedCapacitySlotTime(slot.timeString);
+                                  setCapacityInputValue(cap);
+                                }}
+                                className={`cursor-pointer transition-colors ${
+                                  isSelected ? "bg-[#173F7A]/10" : "hover:bg-muted/20"
+                                }`}
+                              >
+                                <td className="p-3 font-medium text-foreground">{capacityDate}</td>
+                                <td className="p-3 font-bold text-foreground">
+                                  {slot.timeString}
+                                  {slot.isBlocked && (
+                                    <span className="ml-2 text-[9px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 font-bold">
+                                      Blocked
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="p-3 text-right font-extrabold text-[#173F7A]">{cap}</td>
+                                <td className="p-3 text-right font-semibold text-foreground">{booked}</td>
+                                <td className="p-3 text-right">
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                      remaining > 0
+                                        ? "bg-emerald-500/10 text-emerald-600"
+                                        : "bg-rose-500/10 text-rose-600"
+                                    }`}
+                                  >
+                                    {remaining}
+                                  </span>
+                                </td>
+                                <td className="p-3 text-right">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedCapacitySlotTime(slot.timeString);
+                                      setCapacityInputValue(cap);
+                                    }}
+                                    className="px-2.5 py-1 rounded-lg border border-border text-[11px] font-semibold hover:bg-muted"
+                                  >
+                                    Edit
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: BLOCK SLOTS / DATES */}
       {activeTab === "availability" && (
         <div className="space-y-6">
           {/* Step 1 & 2: Select Date & Available Slots Engine */}

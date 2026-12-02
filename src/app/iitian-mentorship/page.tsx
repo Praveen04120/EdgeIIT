@@ -15,8 +15,10 @@ import {
 import ScoreGradeLogo from "@/components/ScoreGradeLogo";
 import Footer from "@/components/Footer";
 import PublicBatchCard from "@/components/batches/PublicBatchCard";
+import ScrollObserver from "@/components/ScrollObserver";
 import { ALL_BATCHES } from "@/lib/batchData";
 import { getAllBatchPosters } from "@/lib/batchPosters";
+import { getCachedCoursePricing, toBatchCardPricing } from "@/lib/coursePricing";
 import { BOOKING_URL, SITE_URL } from "@/data/config";
 
 export const revalidate = 60;
@@ -55,7 +57,14 @@ export const metadata: Metadata = {
 };
 
 export default async function IitianMentorshipPage() {
-  const initialPosters = await getAllBatchPosters();
+  const [initialPosters, pricingMap] = await Promise.all([
+    getAllBatchPosters(),
+    getCachedCoursePricing(),
+  ]);
+  const sellingPrices = Object.values(pricingMap)
+    .map((p) => p.sellingPrice)
+    .filter((n) => typeof n === "number" && n > 0);
+  const minStartingPrice = sellingPrices.length > 0 ? Math.min(...sellingPrices) : 750;
   const jeeBatches = ALL_BATCHES.filter((b) => b.stream === "JEE");
   const neetBatches = ALL_BATCHES.filter((b) => b.stream === "NEET");
 
@@ -95,7 +104,7 @@ export default async function IitianMentorshipPage() {
             name: "Is mentorship really included with every batch?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "Yes! One-on-One IITian Mentorship is included in every applicable JEE and NEET batch for a single one-time enrollment fee of ₹999. There are no extra monthly coaching subscriptions or hidden costs.",
+              text: `Yes! One-on-One IITian Mentorship is included in every applicable JEE and NEET batch for a single one-time enrollment fee (currently starting at ₹${minStartingPrice}). There are no extra monthly coaching subscriptions or hidden costs.`,
             },
           },
         ],
@@ -143,6 +152,7 @@ export default async function IitianMentorshipPage() {
         </div>
       </header>
 
+      <ScrollObserver />
       <main className="flex-1">
         {/* SECTION 1 — Hero */}
       <section className="relative py-14 sm:py-20 md:py-24 bg-gradient-to-b from-[#E5CBA9]/60 via-[#F1E4D2]/70 to-[#FFFDF9] border-b border-[#315C96]/15">
@@ -208,7 +218,7 @@ export default async function IitianMentorshipPage() {
       </section>
 
       {/* SECTION 2 — What Students Receive (Concise, Attractive Cards) */}
-      <section className="py-14 sm:py-20 bg-[#FFFDF9]">
+      <section className="py-14 sm:py-20 bg-[#FFFDF9] reveal-on-scroll">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="text-center max-w-2xl mx-auto space-y-2">
             <span className="text-xs font-bold uppercase tracking-widest text-[#315C96]">
@@ -297,12 +307,14 @@ export default async function IitianMentorshipPage() {
                   initialPosters[batch.batchUuid] ||
                   null;
                 return (
-                  <PublicBatchCard
-                    key={batch.id}
-                    batch={batch}
-                    customPoster={customPoster}
-                    priority={index < 2}
-                  />
+                  <div key={batch.id} className={`reveal-on-scroll stagger-${(index % 3) + 1}`}>
+                    <PublicBatchCard
+                      batch={batch}
+                      customPoster={customPoster}
+                      priority={index < 2}
+                      pricing={toBatchCardPricing(pricingMap, batch.courseKey)}
+                    />
+                  </div>
                 );
               })}
             </div>
@@ -328,12 +340,14 @@ export default async function IitianMentorshipPage() {
                   initialPosters[batch.batchUuid] ||
                   null;
                 return (
-                  <PublicBatchCard
-                    key={batch.id}
-                    batch={batch}
-                    customPoster={customPoster}
-                    priority={false}
-                  />
+                  <div key={batch.id} className={`reveal-on-scroll stagger-${(index % 3) + 1}`}>
+                    <PublicBatchCard
+                      batch={batch}
+                      customPoster={customPoster}
+                      priority={false}
+                      pricing={toBatchCardPricing(pricingMap, batch.courseKey)}
+                    />
+                  </div>
                 );
               })}
             </div>
@@ -342,7 +356,7 @@ export default async function IitianMentorshipPage() {
       </section>
 
       {/* Frequently Asked Questions */}
-      <section className="py-14 sm:py-20 bg-[#FFFDF9]">
+      <section className="py-14 sm:py-20 bg-[#FFFDF9] reveal-on-scroll">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <div className="text-center space-y-2">
             <h2 className="text-2xl sm:text-3xl font-extrabold font-display text-[#173F7A]">
@@ -365,7 +379,7 @@ export default async function IitianMentorshipPage() {
                 Is mentorship really included with every batch?
               </h3>
               <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                Yes! One-on-One IITian Mentorship is included in every applicable JEE and NEET batch for a single one-time enrollment fee of ₹999. There are no extra monthly coaching subscriptions or hidden costs.
+                Yes! One-on-One IITian Mentorship is included in every applicable JEE and NEET batch for a single one-time enrollment fee (currently starting at ₹{minStartingPrice}). There are no extra monthly coaching subscriptions or hidden costs.
               </p>
             </div>
           </div>

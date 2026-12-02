@@ -25,15 +25,17 @@ import {
 import { BatchDetail } from "@/lib/batchData";
 import CheckoutCouponModal from "@/components/CheckoutCouponModal";
 import PaymentSuccessModal from "@/components/PaymentSuccessModal";
-import { useLiveCoursePricing, CoursePricingCardInfo } from "@/lib/livePricingSync";
+import { useLiveCoursePricing, CoursePricingCardInfo, fetchLivePricing } from "@/lib/livePricingSync";
+import ScrollObserver from "@/components/ScrollObserver";
 
 interface BatchDetailClientProps {
   batch: BatchDetail;
   initialPosters?: Record<string, { posterUrl: string; fit: "cover" | "contain"; position?: string; updatedAt?: string }>;
+  initialPricing?: Record<string, CoursePricingCardInfo>;
 }
 
-export default function BatchDetailClient({ batch, initialPosters }: BatchDetailClientProps) {
-  const { getPricingForProgram } = useLiveCoursePricing();
+export default function BatchDetailClient({ batch, initialPosters, initialPricing }: BatchDetailClientProps) {
+  const { getPricingForProgram } = useLiveCoursePricing(initialPricing);
   const pricing = getPricingForProgram(batch.courseKey);
 
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
@@ -83,7 +85,7 @@ export default function BatchDetailClient({ batch, initialPosters }: BatchDetail
   }, [batch.id, batch.courseKey, batch.batchUuid, initialCustomPoster]);
 
   const discountPercent =
-    pricing.actualPrice > pricing.sellingPrice
+    pricing && pricing.actualPrice > pricing.sellingPrice
       ? Math.round(((pricing.actualPrice - pricing.sellingPrice) / pricing.actualPrice) * 100)
       : 0;
 
@@ -102,7 +104,7 @@ export default function BatchDetailClient({ batch, initialPosters }: BatchDetail
     });
   };
 
-  const handleProceedWithPayment = async (couponCode?: string) => {
+  const handleProceedWithPayment = async (couponCode?: string, expectedSellingPrice?: number) => {
     if (isProcessingPayment) return;
     setIsProcessingPayment(true);
     setToastNotice(null);
@@ -125,6 +127,7 @@ export default function BatchDetailClient({ batch, initialPosters }: BatchDetail
         body: JSON.stringify({
           programId: batch.id,
           couponCode: couponCode || undefined,
+          expectedSellingPrice,
           termsAccepted: true,
           termsAcceptedAt: new Date().toISOString(),
           policyVersion: "2026.11",
@@ -134,6 +137,9 @@ export default function BatchDetailClient({ batch, initialPosters }: BatchDetail
       const orderData = await orderRes.json().catch(() => null);
 
       if (!orderRes.ok || !orderData?.success) {
+        if (orderRes.status === 409 && orderData?.priceChanged) {
+          await fetchLivePricing(true);
+        }
         setToastNotice({
           type: "error",
           message: orderData?.error || "Failed to initialize payment order. Please try again.",
@@ -278,6 +284,7 @@ export default function BatchDetailClient({ batch, initialPosters }: BatchDetail
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <ScrollObserver />
       {/* Toast Notice */}
       {toastNotice && (
         <div
@@ -323,7 +330,7 @@ export default function BatchDetailClient({ batch, initialPosters }: BatchDetail
       </div>
 
       {/* High-Contrast Top Banner (Fixed dark navy background with crisp white typography) */}
-      <div className="rounded-3xl bg-[#0B1528] border border-blue-900/40 p-6 sm:p-10 text-white mb-8 shadow-2xl relative overflow-hidden">
+      <div className="rounded-3xl bg-[#0B1528] border border-blue-900/40 p-6 sm:p-10 text-white mb-8 shadow-2xl relative overflow-hidden reveal-on-scroll">
         <div className="max-w-3xl relative z-10">
           <div className="flex flex-wrap items-center gap-2.5 mb-4">
             <span className="px-3.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-blue-900/60 text-sky-200 border border-blue-400/40">
@@ -690,21 +697,27 @@ export default function BatchDetailClient({ batch, initialPosters }: BatchDetail
 
             {/* Pricing Box */}
             <div className="p-4 rounded-2xl bg-[#F1E4D2]/70 border border-[#315C96]/25 mb-5">
-              <div className="flex items-baseline justify-between gap-2 mb-1">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-3xl font-black text-[#173F7A]">
-                    ₹{pricing.discountedPrice}
-                  </span>
-                  <span className="text-sm text-slate-400 line-through font-semibold">
-                    ₹{pricing.actualPrice}
-                  </span>
+              {pricing ? (
+                <div className="flex items-baseline justify-between gap-2 mb-1">
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-3xl font-black text-[#173F7A]">
+                      ₹{pricing.discountedPrice}
+                    </span>
+                    {pricing.hasDiscount && (
+                      <span className="text-sm text-slate-400 line-through font-semibold">
+                        ₹{pricing.actualPrice}
+                      </span>
+                    )}
+                  </div>
+                  {discountPercent > 0 && (
+                    <span className="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-600 text-white uppercase">
+                      {discountPercent}% OFF
+                    </span>
+                  )}
                 </div>
-                {discountPercent > 0 && (
-                  <span className="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-600 text-white uppercase">
-                    {discountPercent}% OFF
-                  </span>
-                )}
-              </div>
+              ) : (
+                <div className="h-9 w-36 rounded-lg bg-[#315C96]/15 animate-pulse mb-1" />
+              )}
               <span className="text-[11px] font-bold text-emerald-800 flex items-center gap-1">
                 <Sparkles className="w-3.5 h-3.5" /> Coupon discount applicable at checkout
               </span>
@@ -713,13 +726,14 @@ export default function BatchDetailClient({ batch, initialPosters }: BatchDetail
             {/* Primary Action Button: "Buy Now" */}
             <button
               id={`buy-now-sticky-${batch.id}`}
+              disabled={!pricing}
               onClick={() => {
                 setToastNotice(null);
                 setCheckoutModalOpen(true);
               }}
-              className="w-full py-4 px-6 rounded-2xl font-extrabold text-sm sm:text-base transition-all flex items-center justify-center gap-2.5 bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] shadow-lg hover:shadow-xl group"
+              className="w-full py-4 px-6 rounded-2xl font-extrabold text-sm sm:text-base transition-all flex items-center justify-center gap-2.5 bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] shadow-lg hover:shadow-xl group disabled:opacity-60"
             >
-              <span>Buy Now — ₹{pricing.sellingPrice}</span>
+              <span>{pricing ? `Buy Now — ₹${pricing.sellingPrice}` : "Loading Price..."}</span>
               <ArrowRight className="w-4 h-4 text-[#E5CBA9] group-hover:translate-x-1 transition-transform" />
             </button>
 

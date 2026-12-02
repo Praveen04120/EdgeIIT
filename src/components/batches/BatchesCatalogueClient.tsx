@@ -6,16 +6,18 @@ import Image from "next/image";
 import { ArrowRight, Sparkles, Check, ShieldCheck, Search, Filter } from "lucide-react";
 import { ALL_BATCHES, BatchDetail } from "@/lib/batchData";
 import { useLiveCoursePricing, CoursePricingCardInfo } from "@/lib/livePricingSync";
+import ScrollObserver from "@/components/ScrollObserver";
 
 interface BatchesCatalogueClientProps {
   initialPosters?: Record<string, { posterUrl: string; fit: "cover" | "contain"; position?: string; updatedAt?: string }>;
+  initialPricing?: Record<string, CoursePricingCardInfo>;
 }
 
-export default function BatchesCatalogueClient({ initialPosters }: BatchesCatalogueClientProps = {}) {
+export default function BatchesCatalogueClient({ initialPosters, initialPricing }: BatchesCatalogueClientProps = {}) {
   const [streamFilter, setStreamFilter] = useState<"ALL" | "JEE" | "NEET">("ALL");
   const [classFilter, setClassFilter] = useState<"ALL" | "Class 11" | "Class 12" | "Dropper">("ALL");
   const [searchQuery, setSearchQuery] = useState("");
-  const { pricingMap, getPricingForProgram } = useLiveCoursePricing();
+  const { getPricingForProgram } = useLiveCoursePricing(initialPricing);
   const [postersMap, setPostersMap] = useState<Record<string, { posterUrl: string; fit: "cover" | "contain"; position?: string; updatedAt?: string }>>(
     initialPosters || {}
   );
@@ -54,8 +56,9 @@ export default function BatchesCatalogueClient({ initialPosters }: BatchesCatalo
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <ScrollObserver />
       {/* Header */}
-      <div className="text-center max-w-3xl mx-auto mb-10">
+      <div className="text-center max-w-3xl mx-auto mb-10 reveal-on-scroll">
         <span className="text-xs font-bold uppercase tracking-widest text-[#173F7A] block mb-2">
           OFFICIAL EDGEIIT BATCH DIRECTORY
         </span>
@@ -135,14 +138,14 @@ export default function BatchesCatalogueClient({ initialPosters }: BatchesCatalo
           {filteredBatches.map((batch, index) => {
             const pricing = getPricingForProgram(batch.courseKey);
             const discountPercent =
-              pricing.actualPrice > pricing.sellingPrice
+              pricing && pricing.actualPrice > pricing.sellingPrice
                 ? Math.round(((pricing.actualPrice - pricing.sellingPrice) / pricing.actualPrice) * 100)
                 : 0;
 
             return (
               <div
                 key={batch.id}
-                className="bg-[#FFFDF9] rounded-3xl overflow-hidden border border-[#315C96]/25 hover:border-[#315C96]/60 transition-all duration-300 flex flex-col justify-between shadow-card hover:shadow-xl relative"
+                className={`bg-[#FFFDF9] rounded-3xl overflow-hidden border border-[#315C96]/25 hover:border-[#315C96]/60 transition-all duration-300 flex flex-col justify-between shadow-card hover:shadow-xl relative reveal-on-scroll stagger-${(index % 3) + 1}`}
               >
                 {batch.isPopular && (
                   <div className="absolute top-3 right-3 z-10 px-3 py-1 rounded-full bg-[#173F7A] text-[#FFFDF9] text-[10px] font-bold uppercase tracking-wider shadow-md border border-[#315C96]/40">
@@ -209,27 +212,36 @@ export default function BatchesCatalogueClient({ initialPosters }: BatchesCatalo
                     </div>
 
                     {/* Price Section */}
-                    <div className="p-3 rounded-2xl bg-[#F1E4D2]/60 border border-[#315C96]/20 mb-4 flex items-center justify-between">
-                      <div className="flex items-baseline gap-2.5">
-                        {pricing.hasDiscount ? (
-                          <>
-                            <span className="text-2xl sm:text-3xl font-extrabold text-[#173F7A] leading-none">
-                              ₹{pricing.discountedPrice}
+                    <div className="p-3 rounded-2xl bg-[#F1E4D2]/60 border border-[#315C96]/20 mb-4 flex items-center justify-between min-h-[54px]">
+                      {pricing ? (
+                        <>
+                          <div className="flex items-baseline gap-2.5">
+                            {pricing.hasDiscount ? (
+                              <>
+                                <span className="text-2xl sm:text-3xl font-extrabold text-[#173F7A] leading-none">
+                                  ₹{pricing.discountedPrice}
+                                </span>
+                                <span className="text-sm text-slate-600 line-through font-semibold">
+                                  ₹{pricing.actualPrice}
+                                </span>
+                              </>
+                            ) : (
+                              <span className="text-2xl sm:text-3xl font-extrabold text-[#173F7A] leading-none">
+                                ₹{pricing.actualPrice}
+                              </span>
+                            )}
+                          </div>
+                          {discountPercent > 0 && (
+                            <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-700 text-white uppercase tracking-wider">
+                              {discountPercent}% OFF
                             </span>
-                            <span className="text-sm text-slate-600 line-through font-semibold">
-                              ₹{pricing.actualPrice}
-                            </span>
-                          </>
-                        ) : (
-                          <span className="text-2xl sm:text-3xl font-extrabold text-[#173F7A] leading-none">
-                            ₹{pricing.actualPrice}
-                          </span>
-                        )}
-                      </div>
-                      {discountPercent > 0 && (
-                        <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-700 text-white uppercase tracking-wider">
-                          {discountPercent}% OFF
-                        </span>
+                          )}
+                        </>
+                      ) : (
+                        <div className="flex items-center justify-between w-full">
+                          <div className="h-7 w-28 rounded-lg bg-[#315C96]/15 animate-pulse" />
+                          <div className="h-5 w-16 rounded-full bg-[#315C96]/15 animate-pulse" />
+                        </div>
                       )}
                     </div>
 

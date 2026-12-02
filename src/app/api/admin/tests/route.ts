@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import { getAllTestFolderMemberships } from "@/lib/testFolders";
+import { computeAuthoritativeTiming } from "@/lib/examTimer";
 
 export async function GET(request: NextRequest) {
   const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
@@ -290,7 +291,19 @@ export async function PUT(request: NextRequest) {
       updates.title = trimmedTitle;
     }
     if (body.exam_type) updates.exam_type = body.exam_type;
-    if (body.duration_minutes !== undefined) updates.duration_minutes = parseInt(body.duration_minutes, 10);
+    const rawDuration = body.duration_minutes !== undefined ? body.duration_minutes : body.durationMinutes;
+    let durationUpdatedTo: number | null = null;
+    if (rawDuration !== undefined) {
+      const parsedDuration = parseInt(String(rawDuration), 10);
+      if (isNaN(parsedDuration) || parsedDuration < 1 || parsedDuration > 720) {
+        return NextResponse.json(
+          { success: false, error: "Duration must be between 1 and 720 minutes." },
+          { status: 400 }
+        );
+      }
+      updates.duration_minutes = parsedDuration;
+      durationUpdatedTo = parsedDuration;
+    }
     if (body.total_marks !== undefined) updates.total_marks = parseInt(body.total_marks, 10);
     if (body.default_positive_marks !== undefined) updates.default_positive_marks = parseFloat(body.default_positive_marks);
     if (body.default_negative_marks !== undefined) updates.default_negative_marks = parseFloat(body.default_negative_marks);
@@ -309,7 +322,59 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ success: false, error: updateError.message }, { status: 400 });
     }
 
-    return NextResponse.json({ success: true, test: updatedTest, message: "Test updated successfully." });
+    // Live synchronisation: update active (in_progress) attempts preserving original started_at & elapsed time
+    let updatedActiveAttemptsCount = 0;
+    if (durationUpdatedTo !== null) {
+      const { data: inProgressAttempts } = await supabase
+        .from("exam_attempts")
+        .select("id, started_at, marking_snapshot")
+        .eq("test_id", id)
+        .eq("status", "in_progress");
+
+      if (inProgressAttempts && inProgressAttempts.length > 0) {
+        const nowIso = new Date().toISOString();
+        for (const att of inProgressAttempts) {
+          const timing = computeAuthoritativeTiming({
+            startedAt: att.started_at,
+            durationMinutes: durationUpdatedTo,
+          });
+          const prevSnapshot = (att.marking_snapshot as Record<string, any>) || {};
+          await supabase
+            .from("exam_attempts")
+            .update({
+              deadline_at: timing.deadlineAt,
+              updated_at: nowIso,
+              marking_snapshot: {
+                ...prevSnapshot,
+                durationMinutes: durationUpdatedTo,
+                durationUpdatedAt: nowIso,
+              },
+            })
+            .eq("id", att.id)
+            .eq("status", "in_progress");
+          updatedActiveAttemptsCount += 1;
+        }
+      }
+
+      await supabase.from("admin_audit_logs").insert({
+        action: "UPDATE_TEST_DURATION",
+        entity_type: "tests",
+        entity_id: id,
+        details: {
+          test_id: id,
+          duration_minutes: durationUpdatedTo,
+          updated_active_attempts: updatedActiveAttemptsCount,
+          updated_at: new Date().toISOString(),
+        },
+      });
+    }
+
+    return NextResponse.json({
+      success: true,
+      test: updatedTest,
+      updatedActiveAttemptsCount,
+      message: "Test updated successfully.",
+    });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to update test";
     return NextResponse.json({ success: false, error: message }, { status: 500 });

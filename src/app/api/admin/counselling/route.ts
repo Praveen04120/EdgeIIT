@@ -11,6 +11,11 @@ import {
   getISTDayOfWeek,
   getTodayISTDateString,
   createCounsellingBooking,
+  fetchSlotCapacities,
+  setSlotCapacity,
+  getSlotCapacityKey,
+  DEFAULT_SLOT_CAPACITY,
+  isBookingOccupyingSlot,
 } from "@/lib/counsellingSchedule";
 import {
   getAllMentors,
@@ -98,9 +103,27 @@ export async function GET(request: NextRequest) {
         return a.name.localeCompare(b.name);
       });
 
-    // 2. Fetch real counselling bookings & blocked slots
-    const bookings = await fetchAllCounsellingBookings(supabase);
-    const blockedSlots = await fetchBlockedSlots(supabase);
+    // 2. Fetch real counselling bookings, blocked slots & slot capacities
+    const [bookings, blockedSlots, slotCapacitiesMap] = await Promise.all([
+      fetchAllCounsellingBookings(supabase),
+      fetchBlockedSlots(supabase),
+      fetchSlotCapacities(supabase),
+    ]);
+
+    const slotCapacitiesList = Array.from(slotCapacitiesMap.entries()).map(([key, capacity]) => {
+      const [date, ...rest] = key.split("::");
+      const slot_time = rest.join("::");
+      const bookedCount = bookings.filter(
+        (b) => b.booking_date === date && b.slot_time === slot_time && isBookingOccupyingSlot(b)
+      ).length;
+      return {
+        date,
+        slot_time,
+        capacity,
+        bookedCount,
+        remainingCapacity: Math.max(0, capacity - bookedCount),
+      };
+    });
 
     // 3. Optional: Date-specific schedule slots & genuine availability check
     const dateParam = request.nextUrl.searchParams.get("date")?.trim();
@@ -117,13 +140,14 @@ export async function GET(request: NextRequest) {
       const isDateBlocked = blockedSlots.some((b) => b.date === dateParam && !b.slot_time);
 
       const activeDateBookings = bookings.filter(
-        (b) =>
-          b.booking_date === dateParam &&
-          b.status !== "cancelled" &&
-          b.status !== "rescheduled"
+        (b) => b.booking_date === dateParam && isBookingOccupyingSlot(b)
       );
 
-      const bookedSlotsSet = new Set(activeDateBookings.map((b) => b.slot_time));
+      const bookedCountMap = new Map<string, number>();
+      activeDateBookings.forEach((b) => {
+        bookedCountMap.set(b.slot_time, (bookedCountMap.get(b.slot_time) || 0) + 1);
+      });
+
       const blockedSlotsSet = new Set(
         blockedSlots
           .filter((b) => b.date === dateParam && b.slot_time)
@@ -131,8 +155,11 @@ export async function GET(request: NextRequest) {
       );
 
       const formattedSlots = scheduleSlots.map((slot) => {
-        const isBooked = bookedSlotsSet.has(slot.timeString);
+        const capacity = slotCapacitiesMap.get(getSlotCapacityKey(dateParam, slot.timeString)) ?? DEFAULT_SLOT_CAPACITY;
+        const bookedCount = bookedCountMap.get(slot.timeString) || 0;
         const isBlocked = isDateBlocked || blockedSlotsSet.has(slot.timeString);
+        const remainingCapacity = isBlocked ? 0 : Math.max(0, capacity - bookedCount);
+        const isBooked = remainingCapacity <= 0;
         const isAvailable = !isPastDate && !isBooked && !isBlocked;
 
         return {
@@ -141,6 +168,9 @@ export async function GET(request: NextRequest) {
           startTime: slot.startTime,
           endTime: slot.endTime,
           period: slot.period,
+          capacity,
+          bookedCount,
+          remainingCapacity,
           isBooked,
           isBlocked,
           isPast: isPastDate,
@@ -180,6 +210,7 @@ export async function GET(request: NextRequest) {
       batches: formattedBatches,
       bookings: enrichedBookings,
       blockedSlots,
+      slotCapacities: slotCapacitiesList,
       ...(dateSlots ? { dateSlots } : {}),
     });
   } catch (err: unknown) {
@@ -309,6 +340,32 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
 
+    // Part 1.2: Admin Slot Capacity Management Action
+    if (body.action === "set_capacity") {
+      const date = String(body.date || "").trim();
+      const slotTime = String(body.slot_time || "").trim();
+      const capacity = Number(body.capacity);
+
+      const capResult = await setSlotCapacity(supabase, {
+        date,
+        slotTime,
+        capacity,
+      });
+
+      if (!capResult.success) {
+        const status = capResult.bookedCount !== undefined ? 409 : 400;
+        return NextResponse.json({ success: false, error: capResult.error }, { status });
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: `Slot capacity updated to ${capResult.capacity} for ${slotTime} on ${date}.`,
+        capacity: capResult.capacity,
+        bookedCount: capResult.bookedCount,
+        remainingCapacity: capResult.remainingCapacity,
+      });
+    }
+
     // Part 5: Admin Rescheduling Action
     if (body.action === "reschedule") {
       const bookingId = String(body.bookingId || "").trim();
@@ -344,24 +401,31 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const allBookings = await fetchAllCounsellingBookings(supabase);
+      const [allBookings, slotCapacitiesMap] = await Promise.all([
+        fetchAllCounsellingBookings(supabase),
+        fetchSlotCapacities(supabase),
+      ]);
       const existing = allBookings.find((b) => b.id === bookingId);
       if (!existing) {
         return NextResponse.json({ success: false, error: "Booking record not found." }, { status: 404 });
       }
 
-      // Concurrency check: is target slot already booked by another student?
-      const slotConflict = allBookings.find(
+      // Capacity-aware concurrency check on target slot
+      const targetCapacity =
+        slotCapacitiesMap.get(getSlotCapacityKey(newDate, newSlotTime)) ?? DEFAULT_SLOT_CAPACITY;
+      const targetOccupying = allBookings.filter(
         (b) =>
           b.id !== bookingId &&
           b.booking_date === newDate &&
           b.slot_time === newSlotTime &&
-          b.status !== "cancelled" &&
-          b.status !== "rescheduled"
+          isBookingOccupyingSlot(b)
       );
-      if (slotConflict) {
+      if (targetOccupying.length >= targetCapacity) {
         return NextResponse.json(
-          { success: false, error: `This slot is already booked by student ${slotConflict.student_name}.` },
+          {
+            success: false,
+            error: `This slot is already at full capacity (${targetOccupying.length}/${targetCapacity} booked).`,
+          },
           { status: 409 }
         );
       }

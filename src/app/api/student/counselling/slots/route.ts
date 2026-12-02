@@ -7,6 +7,10 @@ import {
   getTodayISTDateString,
   fetchAllCounsellingBookings,
   fetchBlockedSlots,
+  fetchSlotCapacities,
+  getSlotCapacityKey,
+  DEFAULT_SLOT_CAPACITY,
+  isBookingOccupyingSlot,
 } from "@/lib/counsellingSchedule";
 
 export async function GET(request: NextRequest) {
@@ -39,21 +43,25 @@ export async function GET(request: NextRequest) {
 
     const scheduleSlots = getSlotsForDate(dateParam);
 
-    // Fetch real bookings and blocked slots for this date
-    const allBookings = await fetchAllCounsellingBookings(supabase);
-    const blockedRecords = await fetchBlockedSlots(supabase);
+    // Fetch real bookings, blocked slots, and configured slot capacities for this date
+    const [allBookings, blockedRecords, slotCapacities] = await Promise.all([
+      fetchAllCounsellingBookings(supabase),
+      fetchBlockedSlots(supabase),
+      fetchSlotCapacities(supabase),
+    ]);
 
     const isDateBlocked = blockedRecords.some((b) => b.date === dateParam && !b.slot_time);
 
     // Real occupied bookings on this date (requested, confirmed, completed)
     const activeDateBookings = allBookings.filter(
-      (b) =>
-        b.booking_date === dateParam &&
-        b.status !== "cancelled" &&
-        b.status !== "rescheduled"
+      (b) => b.booking_date === dateParam && isBookingOccupyingSlot(b)
     );
 
-    const bookedSlotsSet = new Set(activeDateBookings.map((b) => b.slot_time));
+    const bookedCountBySlot = new Map<string, number>();
+    activeDateBookings.forEach((b) => {
+      bookedCountBySlot.set(b.slot_time, (bookedCountBySlot.get(b.slot_time) || 0) + 1);
+    });
+
     const blockedSlotsSet = new Set(
       blockedRecords
         .filter((b) => b.date === dateParam && b.slot_time)
@@ -61,11 +69,13 @@ export async function GET(request: NextRequest) {
     );
 
     // Part 3.2: Admin-blocked slots must NOT disappear from student interface.
-    // All schedule slots remain visible; blocked slots are displayed as Reserved (disabled).
+    // Remaining capacity = Configured capacity - Active confirmed/occupied bookings.
     const formattedSlots = scheduleSlots.map((slot) => {
       const isSlotBlocked = isDateBlocked || blockedSlotsSet.has(slot.timeString);
-      const isBooked = bookedSlotsSet.has(slot.timeString);
-      const isReserved = isBooked || isSlotBlocked;
+      const capacity = slotCapacities.get(getSlotCapacityKey(dateParam, slot.timeString)) ?? DEFAULT_SLOT_CAPACITY;
+      const bookedCount = bookedCountBySlot.get(slot.timeString) || 0;
+      const remainingCapacity = isSlotBlocked ? 0 : Math.max(0, capacity - bookedCount);
+      const isReserved = isSlotBlocked || remainingCapacity <= 0;
       const isAvailable = !isPastDate && !isReserved;
 
       return {
@@ -74,6 +84,9 @@ export async function GET(request: NextRequest) {
         startTime: slot.startTime,
         endTime: slot.endTime,
         period: slot.period,
+        capacity,
+        bookedCount,
+        remainingCapacity,
         isBooked: isReserved,
         isBlocked: isSlotBlocked,
         isPast: isPastDate,

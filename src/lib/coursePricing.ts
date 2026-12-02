@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseServerClient } from "./supabaseServer";
 
@@ -178,6 +179,45 @@ export async function getAllCoursePricing(
   }
 
   return pricingMap;
+}
+
+/**
+ * Cached server-side course pricing loader tagged with "course-pricing"
+ * so Admin pricing updates immediately invalidate SSR/ISR cache via revalidateTag.
+ */
+export async function getCachedCoursePricing(): Promise<Record<string, CoursePricingInfo>> {
+  try {
+    const cachedLoader = unstable_cache(
+      async () => getAllCoursePricing(),
+      ["course-pricing"],
+      { tags: ["course-pricing"], revalidate: 60 }
+    );
+    return await cachedLoader();
+  } catch {
+    // Fallback cleanly outside Next.js incremental cache context (e.g., unit tests / CLI scripts)
+    return getAllCoursePricing();
+  }
+}
+
+/**
+ * Formats pricing info from getAllCoursePricing/getCachedCoursePricing for PublicBatchCard.
+ */
+export function toBatchCardPricing(
+  pricingMap: Record<string, CoursePricingInfo>,
+  courseKey: string
+): { actualPrice: number; discountedPrice: number; discountPercent: number } | null {
+  const norm = normalizeCourseCode(courseKey);
+  const info = pricingMap[norm];
+  if (!info) return null;
+  const discountPercent =
+    info.hasDiscount && info.actualPrice > 0
+      ? Math.round(((info.actualPrice - info.discountedPrice) / info.actualPrice) * 100)
+      : 0;
+  return {
+    actualPrice: info.actualPrice,
+    discountedPrice: info.discountedPrice,
+    discountPercent,
+  };
 }
 
 /**

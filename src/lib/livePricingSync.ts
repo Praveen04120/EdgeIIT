@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 
 export interface CoursePricingCardInfo {
   actualPrice: number;
@@ -11,14 +11,6 @@ export interface CoursePricingCardInfo {
   courseCode?: string;
   courseName?: string;
 }
-
-const DEFAULT_FALLBACK_PRICING: CoursePricingCardInfo = {
-  actualPrice: 1499,
-  discountedPrice: 999,
-  hasDiscount: true,
-  courseDiscount: 500,
-  sellingPrice: 999,
-};
 
 const BROADCAST_CHANNEL_NAME = "edgeiit_pricing_sync_v1";
 const STORAGE_KEY = "edgeiit_pricing_last_sync";
@@ -79,7 +71,7 @@ export function broadcastPricingUpdate(freshPricing?: Record<string, CoursePrici
  */
 export async function fetchLivePricing(force = false): Promise<Record<string, CoursePricingCardInfo> | null> {
   const now = Date.now();
-  if (!force && memoryPricing && now - lastFetchTimestamp < 8000) {
+  if (!force && memoryPricing && now - lastFetchTimestamp < 2000) {
     return memoryPricing;
   }
 
@@ -141,14 +133,21 @@ function initLivePricingSync() {
 
   // Re-fetch on tab focus if stale
   window.addEventListener("focus", () => {
-    if (Date.now() - lastFetchTimestamp > 12000) {
+    if (Date.now() - lastFetchTimestamp > 1500) {
+      fetchLivePricing(true);
+    }
+  });
+
+  // Re-fetch on back/forward cache restore
+  window.addEventListener("pageshow", () => {
+    if (Date.now() - lastFetchTimestamp > 1500) {
       fetchLivePricing(true);
     }
   });
 
   // Re-fetch when tab becomes visible if stale
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && Date.now() - lastFetchTimestamp > 12000) {
+    if (document.visibilityState === "visible" && Date.now() - lastFetchTimestamp > 1500) {
       fetchLivePricing(true);
     }
   });
@@ -167,12 +166,21 @@ function initLivePricingSync() {
  * Custom React Hook providing live, automatically synchronized batch pricing
  */
 export function useLiveCoursePricing(initialMap?: Record<string, CoursePricingCardInfo>) {
+  const hasInitial = Boolean(initialMap && Object.keys(initialMap).length > 0);
+  const initialMapRef = useRef(initialMap);
+  initialMapRef.current = initialMap;
+
   const [pricingMap, setPricingMap] = useState<Record<string, CoursePricingCardInfo>>(
-    initialMap || memoryPricing || {}
+    () => (hasInitial ? initialMap! : memoryPricing || {})
   );
 
   useEffect(() => {
     initLivePricingSync();
+
+    const ssrMap = initialMapRef.current;
+    if (ssrMap && Object.keys(ssrMap).length > 0 && (!memoryPricing || lastFetchTimestamp === 0)) {
+      memoryPricing = { ...ssrMap };
+    }
 
     // Subscribe to all live updates
     const subscriber = (fresh: Record<string, CoursePricingCardInfo>) => {
@@ -181,8 +189,8 @@ export function useLiveCoursePricing(initialMap?: Record<string, CoursePricingCa
 
     subscribers.add(subscriber);
 
-    // Initial fetch if we don't have fresh memory pricing
-    if (!memoryPricing || Date.now() - lastFetchTimestamp > 15000) {
+    // Fetch fresh pricing on mount if memory cache is absent or stale
+    if (!memoryPricing || Date.now() - lastFetchTimestamp > 5000) {
       fetchLivePricing(true);
     } else {
       setPricingMap({ ...memoryPricing });
@@ -194,15 +202,16 @@ export function useLiveCoursePricing(initialMap?: Record<string, CoursePricingCa
   }, []);
 
   const getPricingForProgram = useCallback(
-    (courseKey: string): CoursePricingCardInfo => {
+    (courseKey: string): CoursePricingCardInfo | null => {
       const cleanKey = (courseKey || "").toUpperCase().replace(/[\s-]+/g, "_");
-      return pricingMap[cleanKey] || memoryPricing?.[cleanKey] || DEFAULT_FALLBACK_PRICING;
+      return pricingMap[cleanKey] || memoryPricing?.[cleanKey] || null;
     },
     [pricingMap]
   );
 
   return {
     pricingMap,
+    isPricingLoaded: Object.keys(pricingMap).length > 0,
     getPricingForProgram,
     refreshPricing: () => fetchLivePricing(true),
   };

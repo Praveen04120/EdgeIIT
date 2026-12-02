@@ -4,7 +4,7 @@ import { getCanonicalSiteUrl } from "@/data/config";
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = getCanonicalSiteUrl();
   // High-fidelity timestamp reflecting current production content release
-  const lastUpdated = new Date("2026-11-11T16:50:00.000Z");
+  const lastUpdated = new Date("2026-12-02T15:00:00.000Z");
 
   return [
     {

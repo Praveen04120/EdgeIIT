@@ -12,7 +12,9 @@ export async function GET() {
       { success: true, pricing, updatedAt: now },
       {
         headers: {
-          "Cache-Control": "public, max-age=0, s-maxage=5, stale-while-revalidate=15, must-revalidate",
+          "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+          Pragma: "no-cache",
+          Expires: "0",
         },
       }
     );

@@ -102,6 +102,25 @@ export async function POST(request: NextRequest) {
     // Resolve course pricing & compute stacked discount (Course Discount + Coupon Discount)
     const supabaseClient = getSupabaseServerClient();
     const coursePricing = await getCoursePricingForProgram(programIdentifier, supabaseClient || undefined);
+
+    // Protect open checkout modals against silent stale-price charge mismatch
+    if (
+      body.expectedSellingPrice !== undefined &&
+      body.expectedSellingPrice !== null &&
+      Number.isFinite(Number(body.expectedSellingPrice)) &&
+      Math.round(Number(body.expectedSellingPrice)) !== coursePricing.sellingPrice
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          priceChanged: true,
+          updatedPricing: coursePricing,
+          error: `Course pricing was recently updated to ₹${coursePricing.sellingPrice}. Your checkout summary has been refreshed—please review and proceed again.`,
+        },
+        { status: 409 }
+      );
+    }
+
     const stacked = calculateStackedPricing(
       coursePricing.actualPrice,
       coursePricing.discountedPrice,

@@ -12,6 +12,7 @@ import ProgramsSection from "@/components/ProgramsSection";
 import dynamic from "next/dynamic";
 import ScrollObserver from "@/components/ScrollObserver";
 import { BatchPosterData } from "@/lib/batchPosters";
+import { CoursePricingCardInfo, fetchLivePricing } from "@/lib/livePricingSync";
 
 const GuaranteePromoSection = dynamic(() => import("@/components/GuaranteePromoSection"));
 const MentorshipSection = dynamic(() => import("@/components/MentorshipSection"));
@@ -37,9 +38,10 @@ declare global {
 
 interface HomeClientProps {
   initialPosters?: Record<string, BatchPosterData>;
+  initialPricing?: Record<string, CoursePricingCardInfo>;
 }
 
-export default function HomeClient({ initialPosters }: HomeClientProps) {
+export default function HomeClient({ initialPosters, initialPricing }: HomeClientProps) {
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [activeExam, setActiveExam] = useState<"JEE" | "NEET">("JEE");
 
@@ -89,7 +91,7 @@ export default function HomeClient({ initialPosters }: HomeClientProps) {
   };
 
   // Proceed with Razorpay payment after coupon application or at original price
-  const handleProceedWithPayment = async (couponCode?: string) => {
+  const handleProceedWithPayment = async (couponCode?: string, expectedSellingPrice?: number) => {
     if (!checkoutModalProgram) return;
     const { id: programId, name: programName } = checkoutModalProgram;
     if (purchasingProgramId) return; // Prevent duplicate clicks
@@ -115,6 +117,7 @@ export default function HomeClient({ initialPosters }: HomeClientProps) {
         body: JSON.stringify({
           programId,
           couponCode: couponCode || undefined,
+          expectedSellingPrice,
           termsAccepted: true,
           termsAcceptedAt: new Date().toISOString(),
           policyVersion: "2026.11",
@@ -124,6 +127,9 @@ export default function HomeClient({ initialPosters }: HomeClientProps) {
       const orderData = await orderRes.json().catch(() => null);
 
       if (!orderRes.ok || !orderData?.success) {
+        if (orderRes.status === 409 && orderData?.priceChanged) {
+          await fetchLivePricing(true);
+        }
         setToastNotice({
           type: "error",
           message: orderData?.error || "Failed to initialize payment order. Please try again.",
@@ -305,6 +311,7 @@ export default function HomeClient({ initialPosters }: HomeClientProps) {
           activeExam={activeExam}
           onTabChange={setActiveExam}
           initialPosters={initialPosters}
+          initialPricing={initialPricing}
         />
 
         {/* SECTION H.2 — Guarantee Promotion Section (JEE / NEET) */}

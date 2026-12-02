@@ -13,17 +13,19 @@ interface ProgramsSectionProps {
   activeExam?: "JEE" | "NEET";
   onTabChange?: (tab: "JEE" | "NEET") => void;
   initialPosters?: Record<string, { posterUrl: string; fit: "cover" | "contain"; position?: string; updatedAt?: string }>;
+  initialPricing?: Record<string, CoursePricingCardInfo>;
 }
 
 export default function ProgramsSection({
   activeExam,
   onTabChange,
   initialPosters,
+  initialPricing,
 }: ProgramsSectionProps) {
   const [internalTab, setInternalTab] = useState<"JEE" | "NEET">("JEE");
   const activeTab = activeExam || internalTab;
   const [highlightedBatch, setHighlightedBatch] = useState<string | null>(null);
-  const { pricingMap, getPricingForProgram } = useLiveCoursePricing();
+  const { getPricingForProgram } = useLiveCoursePricing(initialPricing);
   const [postersMap, setPostersMap] = useState<Record<string, { posterUrl: string; fit: "cover" | "contain"; position?: string; updatedAt?: string }>>(
     initialPosters || {}
   );
@@ -162,7 +164,7 @@ export default function ProgramsSection({
           {currentBatches.map((batch: BatchDetail, index: number) => {
             const pricing = getPricingForProgram(batch.courseKey);
             const discountPercent =
-              pricing.actualPrice > pricing.sellingPrice
+              pricing && pricing.actualPrice > pricing.sellingPrice
                 ? Math.round(((pricing.actualPrice - pricing.sellingPrice) / pricing.actualPrice) * 100)
                 : 0;
 
@@ -247,27 +249,36 @@ export default function ProgramsSection({
                     </div>
 
                     {/* Price Section */}
-                    <div className="p-3 rounded-2xl bg-[#F1E4D2]/60 border border-[#315C96]/20 mb-4 flex items-center justify-between">
-                      <div className="flex items-baseline gap-2.5">
-                        {pricing.hasDiscount ? (
-                          <>
-                            <span className="text-2xl sm:text-3xl font-extrabold text-[#173F7A] leading-none">
-                              ₹{pricing.discountedPrice}
+                    <div className="p-3 rounded-2xl bg-[#F1E4D2]/60 border border-[#315C96]/20 mb-4 flex items-center justify-between min-h-[54px]">
+                      {pricing ? (
+                        <>
+                          <div className="flex items-baseline gap-2.5">
+                            {pricing.hasDiscount ? (
+                              <>
+                                <span className="text-2xl sm:text-3xl font-extrabold text-[#173F7A] leading-none">
+                                  ₹{pricing.discountedPrice}
+                                </span>
+                                <span className="text-sm text-[#202124]/50 line-through font-semibold">
+                                  ₹{pricing.actualPrice}
+                                </span>
+                              </>
+                            ) : (
+                              <span className="text-2xl sm:text-3xl font-extrabold text-[#173F7A] leading-none">
+                                ₹{pricing.actualPrice}
+                              </span>
+                            )}
+                          </div>
+                          {discountPercent > 0 && (
+                            <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-600 text-white uppercase tracking-wider shadow-xs">
+                              {discountPercent}% OFF
                             </span>
-                            <span className="text-sm text-[#202124]/50 line-through font-semibold">
-                              ₹{pricing.actualPrice}
-                            </span>
-                          </>
-                        ) : (
-                          <span className="text-2xl sm:text-3xl font-extrabold text-[#173F7A] leading-none">
-                            ₹{pricing.actualPrice}
-                          </span>
-                        )}
-                      </div>
-                      {discountPercent > 0 && (
-                        <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-600 text-white uppercase tracking-wider shadow-xs">
-                          {discountPercent}% OFF
-                        </span>
+                          )}
+                        </>
+                      ) : (
+                        <div className="flex items-center justify-between w-full">
+                          <div className="h-7 w-28 rounded-lg bg-[#315C96]/15 animate-pulse" />
+                          <div className="h-5 w-16 rounded-full bg-[#315C96]/15 animate-pulse" />
+                        </div>
                       )}
                     </div>
 

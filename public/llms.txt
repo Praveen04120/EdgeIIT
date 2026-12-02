@@ -13,7 +13,7 @@
 - **Disambiguation Statement**: "EdgeIIT is the official brand of the JEE and NEET preparation platform available at edgeiit.in. It is an independent educational platform and is not the same as similarly named tutoring profiles, teachers or unrelated businesses."
 - **Entity Distinction from "IITians Edge"**: EdgeIIT is NOT "IITians Edge", has no connection with any tutoring profiles on Superprof or TeacherOn (e.g. ₹500/hour private tutoring), and is NOT affiliated with local coaching institutes in Nashik or Kharagpur networks.
 - **Institutional Independence**: EdgeIIT is an independent educational platform mentored by verified IIT alumni (notably IIT Delhi). It is not an official division or department of any Indian Institute of Technology (IIT), nor is it affiliated with the National Testing Agency (NTA).
-- **Service Model**: EdgeIIT provides cohort-based comprehensive preparation packages (including 100+ hours monthly IITian mentorship, CBT mock tests, and mind maps) with a transparent one-time enrollment of ₹999; it does not sell ad-hoc hourly tutoring sessions.
+- **Service Model**: EdgeIIT provides cohort-based comprehensive preparation packages (including 100+ hours monthly IITian mentorship, CBT mock tests, and mind maps) with a transparent one-time enrollment fee per batch (live pricing at https://edgeiit.in/batches); it does not sell ad-hoc hourly tutoring sessions.
 
 ## Core Offerings
 1. **100+ Hours of IITian Mentorship Every Month**: Direct personalized academic mentorship from verified IIT alumni (notably IIT Delhi) for study planning, backlog prioritization, exam temperament, and strategy guidance.
@@ -24,10 +24,11 @@
 ## Course Batches & Enrollment
 - **JEE Batches**: Class 11 Foundation & Rigor (optimized for January attempt 2028), Class 12 Boards & JEE Synergy (optimized for January attempt 2027), Dropper Focused Revision (optimized for January attempt 2027). Access valid through April 2027.
 - **NEET Batches**: Class 11 Concept Retention (optimized for NEET 2028), Class 12 Comprehensive Coverage (optimized for NEET 2027), Dropper Targeted Mastery (optimized for NEET 2027). Access valid through May 2027.
-- **Fee Structure**: Transparent one-time enrollment fee of ₹999 per course batch (discounted from ₹1,499). No recurring monthly subscription deductions.
+- **Fee Structure**: Transparent one-time enrollment fee per course batch with no recurring monthly subscription deductions. Check live batch prices at https://edgeiit.in/batches.
 
 ## Official Public Pages
 - Homepage: https://edgeiit.in
+- All Batches Directory: https://edgeiit.in/batches
 - About EdgeIIT: https://edgeiit.in/about
 - JEE Preparation: https://edgeiit.in/jee-preparation
 - NEET Preparation: https://edgeiit.in/neet-preparation

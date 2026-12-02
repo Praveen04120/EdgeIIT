@@ -20,6 +20,7 @@ EdgeIIT is an educational platform dedicated to engineering (JEE Main & JEE Adva
 
 ## Official Public Pages
 - Official Website: https://edgeiit.in
+- All Batches Directory: https://edgeiit.in/batches
 - About EdgeIIT: https://edgeiit.in/about
 - JEE Preparation: https://edgeiit.in/jee-preparation
 - NEET Preparation: https://edgeiit.in/neet-preparation

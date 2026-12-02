@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedStudent } from "@/lib/studentAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
+import { computeAuthoritativeTiming } from "@/lib/examTimer";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
   const student = await getAuthenticatedStudent(request);
@@ -22,10 +25,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "Attempt ID and Question ID required" }, { status: 400 });
     }
 
-    // 1. Verify attempt ownership & status
+    // 1. Verify attempt ownership, status, and authoritative test duration
     const { data: attempt, error: aErr } = await supabase
       .from("exam_attempts")
-      .select("id, student_id, status, deadline_at")
+      .select("id, student_id, test_id, status, started_at, deadline_at, tests(id, duration_minutes, updated_at)")
       .eq("id", attemptId)
       .eq("student_id", student.id)
       .single();
@@ -41,11 +44,33 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check timer deadline
-    const deadlineMs = new Date(attempt.deadline_at).getTime();
-    if (Date.now() > deadlineMs) {
+    const linkedTest = (attempt as any).tests;
+    const durationMinutes = Number(linkedTest?.duration_minutes) || 180;
+    const timing = computeAuthoritativeTiming({
+      startedAt: attempt.started_at,
+      durationMinutes,
+    });
+
+    if (attempt.deadline_at !== timing.deadlineAt) {
+      await supabase
+        .from("exam_attempts")
+        .update({
+          deadline_at: timing.deadlineAt,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", attemptId);
+    }
+
+    if (timing.isExpired) {
       return NextResponse.json(
-        { success: false, error: "Allotted examination time has expired." },
+        {
+          success: false,
+          expired: true,
+          error: "Allotted examination time has expired.",
+          durationMinutes: timing.durationMinutes,
+          deadlineAt: timing.deadlineAt,
+          remainingSeconds: 0,
+        },
         { status: 400 }
       );
     }
@@ -87,7 +112,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: upsertErr.message }, { status: 500 });
     }
 
-    return NextResponse.json({ success: true, savedAt: new Date().toISOString() });
+    return NextResponse.json({
+      success: true,
+      savedAt: new Date().toISOString(),
+      durationMinutes: timing.durationMinutes,
+      deadlineAt: timing.deadlineAt,
+      remainingSeconds: timing.remainingSeconds,
+      configVersion: linkedTest?.updated_at || null,
+    });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Internal error";
     return NextResponse.json({ success: false, error: message }, { status: 500 });

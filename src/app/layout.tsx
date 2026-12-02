@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Outfit, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { CONTACT_EMAIL, CONTACT_PHONE, SITE_URL } from "@/data/config";
+import { getCachedCoursePricing, CoursePricingInfo } from "@/lib/coursePricing";
 
 const outfit = Outfit({
   subsets: ["latin"],
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
     template: "%s | EdgeIIT",
   },
   description:
-    "Explore EdgeIIT for one-on-one IITian mentorship for JEE and NEET preparation.",
+    "Explore EdgeIIT (Edge IIT) for one-on-one IITian mentorship, NTA-pattern JEE & NEET CBT mock tests, chapter-wise visual mind maps, and batch preparation.",
   keywords: [
     "EdgeIIT",
     "Edge IIT",
@@ -62,7 +63,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "EdgeIIT — Learn with an IITian, Excel like an IITian",
     description:
-      "Explore EdgeIIT for one-on-one IITian mentorship for JEE and NEET preparation.",
+      "Explore EdgeIIT (Edge IIT) for one-on-one IITian mentorship, NTA-pattern JEE & NEET CBT mock tests, chapter-wise visual mind maps, and batch preparation.",
     url: SITE_URL,
     siteName: "EdgeIIT",
     locale: "en_IN",
@@ -80,7 +81,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "EdgeIIT — Learn with an IITian, Excel like an IITian",
     description:
-      "Explore EdgeIIT for one-on-one IITian mentorship for JEE and NEET preparation.",
+      "Explore EdgeIIT (Edge IIT) for one-on-one IITian mentorship, NTA-pattern JEE & NEET CBT mock tests, chapter-wise visual mind maps, and batch preparation.",
     images: [`${SITE_URL}/images/edgeiit-official-og.png`],
   },
   robots: {
@@ -112,7 +113,19 @@ export const metadata: Metadata = {
   },
 };
 
-const structuredData = {
+function buildStructuredData(pricingMap: Record<string, CoursePricingInfo>) {
+  const courseOffer = (code: string, slug: string) => {
+    const info = pricingMap[code];
+    return {
+      "@type": "Offer",
+      ...(info ? { price: String(info.sellingPrice) } : {}),
+      priceCurrency: "INR",
+      availability: "https://schema.org/InStock",
+      url: `${SITE_URL}/batches/${slug}`,
+    };
+  };
+
+  return {
   "@context": "https://schema.org",
   "@graph": [
     {
@@ -130,7 +143,7 @@ const structuredData = {
       },
       slogan: "Learn with an IITian, Excel like an IITian",
       description:
-        "EdgeIIT is an independent online educational platform providing structured JEE and NEET preparation with 1-on-1 IITian mentorship, CBT mock test series, and chapter-wise visual mind maps.",
+        "EdgeIIT (Edge IIT) is an independent online educational platform providing structured JEE and NEET preparation with 1-on-1 IITian mentorship, CBT mock test series, and chapter-wise visual mind maps.",
       disambiguatingDescription:
         "EdgeIIT is the official brand of the JEE and NEET preparation platform available at edgeiit.in. It is an independent educational platform and is not the same as similarly named tutoring profiles, teachers or unrelated businesses.",
       email: CONTACT_EMAIL,
@@ -206,7 +219,7 @@ const structuredData = {
       "@type": "WebPage",
       "@id": `${SITE_URL}/#webpage`,
       url: SITE_URL,
-      name: "EdgeIIT | Learn with an IITian, Excel like an IITian",
+      name: "EdgeIIT — Learn with an IITian, Excel like an IITian",
       description:
         "Explore EdgeIIT for JEE and NEET preparation with full-syllabus mock tests, chapter-wise mind maps and guidance from IITian mentors.",
       isPartOf: {
@@ -227,13 +240,7 @@ const structuredData = {
         "@id": `${SITE_URL}/#organization`,
       },
       educationalLevel: "Class 11 / Higher Secondary",
-      offers: {
-        "@type": "Offer",
-        price: "999",
-        priceCurrency: "INR",
-        availability: "https://schema.org/InStock",
-        url: `${SITE_URL}/#programs`,
-      },
+      offers: courseOffer("JEE_11", "jee-11"),
       hasCourseInstance: {
         "@type": "CourseInstance",
         courseMode: "Online",
@@ -249,13 +256,7 @@ const structuredData = {
         "@id": `${SITE_URL}/#organization`,
       },
       educationalLevel: "Class 12 / Senior Secondary",
-      offers: {
-        "@type": "Offer",
-        price: "999",
-        priceCurrency: "INR",
-        availability: "https://schema.org/InStock",
-        url: `${SITE_URL}/#programs`,
-      },
+      offers: courseOffer("JEE_12", "jee-12"),
       hasCourseInstance: {
         "@type": "CourseInstance",
         courseMode: "Online",
@@ -271,13 +272,7 @@ const structuredData = {
         "@id": `${SITE_URL}/#organization`,
       },
       educationalLevel: "Dropper / Repeat Aspirants",
-      offers: {
-        "@type": "Offer",
-        price: "999",
-        priceCurrency: "INR",
-        availability: "https://schema.org/InStock",
-        url: `${SITE_URL}/#programs`,
-      },
+      offers: courseOffer("JEE_DROPPER", "jee-dropper"),
       hasCourseInstance: {
         "@type": "CourseInstance",
         courseMode: "Online",
@@ -293,13 +288,7 @@ const structuredData = {
         "@id": `${SITE_URL}/#organization`,
       },
       educationalLevel: "Class 11 / Higher Secondary",
-      offers: {
-        "@type": "Offer",
-        price: "999",
-        priceCurrency: "INR",
-        availability: "https://schema.org/InStock",
-        url: `${SITE_URL}/#programs`,
-      },
+      offers: courseOffer("NEET_11", "neet-11"),
       hasCourseInstance: {
         "@type": "CourseInstance",
         courseMode: "Online",
@@ -315,13 +304,7 @@ const structuredData = {
         "@id": `${SITE_URL}/#organization`,
       },
       educationalLevel: "Class 12 / Senior Secondary",
-      offers: {
-        "@type": "Offer",
-        price: "999",
-        priceCurrency: "INR",
-        availability: "https://schema.org/InStock",
-        url: `${SITE_URL}/#programs`,
-      },
+      offers: courseOffer("NEET_12", "neet-12"),
       hasCourseInstance: {
         "@type": "CourseInstance",
         courseMode: "Online",
@@ -337,26 +320,24 @@ const structuredData = {
         "@id": `${SITE_URL}/#organization`,
       },
       educationalLevel: "Dropper / Repeat Aspirants",
-      offers: {
-        "@type": "Offer",
-        price: "999",
-        priceCurrency: "INR",
-        availability: "https://schema.org/InStock",
-        url: `${SITE_URL}/#programs`,
-      },
+      offers: courseOffer("NEET_DROPPER", "neet-dropper"),
       hasCourseInstance: {
         "@type": "CourseInstance",
         courseMode: "Online",
       },
     },
   ],
-};
+  };
+}
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const pricingMap = await getCachedCoursePricing();
+  const structuredData = buildStructuredData(pricingMap);
+
   return (
     <html lang="en" className={`${outfit.variable} ${plusJakartaSans.variable}`}>
       <head>

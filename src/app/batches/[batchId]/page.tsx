@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import BatchDetailClient from "@/components/batches/BatchDetailClient";
 import { ALL_BATCHES, getBatchById } from "@/lib/batchData";
 import { getAllBatchPosters } from "@/lib/batchPosters";
+import { getCachedCoursePricing } from "@/lib/coursePricing";
 
 export const revalidate = 60;
 
@@ -80,13 +81,16 @@ export default async function BatchPage({ params }: PageProps) {
     notFound();
   }
 
-  const initialPosters = await getAllBatchPosters();
+  const [initialPosters, initialPricing] = await Promise.all([
+    getAllBatchPosters(),
+    getCachedCoursePricing(),
+  ]);
 
   return (
     <div className="min-h-screen bg-[#FFFDF9] text-[#202124] flex flex-col">
       <Navbar />
       <main className="flex-1 pt-24 sm:pt-28 pb-16">
-        <BatchDetailClient batch={batch} initialPosters={initialPosters} />
+        <BatchDetailClient batch={batch} initialPosters={initialPosters} initialPricing={initialPricing} />
       </main>
       <Footer />
     </div>

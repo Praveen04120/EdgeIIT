@@ -76,7 +76,7 @@ interface QuestionItem {
   id: string;
   subject: string;
   chapter: string;
-  question_type: "MCQ_SINGLE" | "NUMERICAL";
+  question_type: "MCQ_SINGLE" | "MCQ_MULTIPLE" | "NUMERICAL";
   question_text?: string;
   question_image_url?: string;
   correct_numerical_value?: number;
@@ -177,12 +177,14 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
     error: null,
   });
 
-  // Edit Test Name Modal State
+  // Edit Test / Section Name & Duration Modal State (Part 5)
   const [editTitleModal, setEditTitleModal] = useState<{
     isOpen: boolean;
     testId: string;
     currentTitle: string;
     newTitle: string;
+    currentDurationMinutes: number;
+    newDurationMinutes: number;
     isSaving: boolean;
     error: string | null;
   }>({
@@ -190,9 +192,21 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
     testId: "",
     currentTitle: "",
     newTitle: "",
+    currentDurationMinutes: 180,
+    newDurationMinutes: 180,
     isSaving: false,
     error: null,
   });
+
+  // Server-side Question Bank Pagination & Filter State (Part 4)
+  const [bankPage, setBankPage] = useState(1);
+  const bankPageSize = 50;
+  const [bankTotalCount, setBankTotalCount] = useState(0);
+  const [bankTotalAllCount, setBankTotalAllCount] = useState(0);
+  const [bankTotalPages, setBankTotalPages] = useState(1);
+  const [bankSort, setBankSort] = useState<"newest" | "oldest" | "subject">("newest");
+  const [bankTypeFilter, setBankTypeFilter] = useState<string>("all");
+  const [bankLoading, setBankLoading] = useState(false);
 
   // Share / Manage Folders Modal State
   const [manageFoldersModal, setManageFoldersModal] = useState<{
@@ -306,15 +320,56 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
 
+  const fetchQuestionBankPage = useCallback(
+    async (opts?: { page?: number; search?: string; subject?: string; sort?: string; questionType?: string }) => {
+      setBankLoading(true);
+      try {
+        const targetPage = opts?.page ?? bankPage;
+        const targetSearch = opts?.search ?? searchQuery;
+        const targetSubject = opts?.subject ?? selectedSubject;
+        const targetSort = opts?.sort ?? bankSort;
+        const targetType = opts?.questionType ?? bankTypeFilter;
+
+        const params = new URLSearchParams();
+        params.set("page", String(targetPage));
+        params.set("pageSize", String(bankPageSize));
+        params.set("sort", targetSort);
+        if (targetSubject && targetSubject !== "all") params.set("subject", targetSubject);
+        if (targetType && targetType !== "all") params.set("question_type", targetType);
+        if (targetSearch.trim()) params.set("search", targetSearch.trim());
+
+        const qRes = await fetch(`/api/admin/questions?${params.toString()}`);
+        const qData = await qRes.json();
+        if (qData.success) {
+          setQuestions(qData.questions || []);
+          setBankTotalCount(qData.pagination?.totalCount ?? qData.totalCount ?? (qData.questions?.length || 0));
+          setBankTotalAllCount(qData.totalBankCount ?? qData.pagination?.totalBankCount ?? (qData.questions?.length || 0));
+          setBankTotalPages(qData.pagination?.totalPages ?? 1);
+        }
+      } catch {
+        setError("Failed to fetch Question Bank page from server");
+      } finally {
+        setBankLoading(false);
+      }
+    },
+    [bankPage, bankPageSize, searchQuery, selectedSubject, bankSort, bankTypeFilter]
+  );
+
   const fetchData = useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
+      const qParams = new URLSearchParams({
+        page: "1",
+        pageSize: String(bankPageSize),
+        sort: "newest",
+      });
+
       if (role === "test_manager") {
         const [tRes, fRes, qRes] = await Promise.all([
           fetch("/api/admin/tests"),
           fetch("/api/admin/tests/folders"),
-          fetch("/api/admin/questions"),
+          fetch(`/api/admin/questions?${qParams.toString()}`),
         ]);
 
         const tData = await tRes.json();
@@ -323,12 +378,17 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
 
         if (tData.success) setTests(tData.tests);
         if (fData.success) setFolders(fData.folders);
-        if (qData.success) setQuestions(qData.questions);
+        if (qData.success) {
+          setQuestions(qData.questions || []);
+          setBankTotalCount(qData.pagination?.totalCount ?? qData.totalCount ?? (qData.questions?.length || 0));
+          setBankTotalAllCount(qData.totalBankCount ?? qData.pagination?.totalBankCount ?? (qData.questions?.length || 0));
+          setBankTotalPages(qData.pagination?.totalPages ?? 1);
+        }
       } else {
         const [tRes, fRes, qRes, aRes, bRes, sRes] = await Promise.all([
           fetch("/api/admin/tests"),
           fetch("/api/admin/tests/folders"),
-          fetch("/api/admin/questions"),
+          fetch(`/api/admin/questions?${qParams.toString()}`),
           fetch("/api/admin/tests/assignments"),
           fetch("/api/admin/batches"),
           fetch("/api/admin/students?limit=200"),
@@ -343,7 +403,12 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
 
         if (tData.success) setTests(tData.tests);
         if (fData.success) setFolders(fData.folders);
-        if (qData.success) setQuestions(qData.questions);
+        if (qData.success) {
+          setQuestions(qData.questions || []);
+          setBankTotalCount(qData.pagination?.totalCount ?? qData.totalCount ?? (qData.questions?.length || 0));
+          setBankTotalAllCount(qData.totalBankCount ?? qData.pagination?.totalBankCount ?? (qData.questions?.length || 0));
+          setBankTotalPages(qData.pagination?.totalPages ?? 1);
+        }
         if (aData.success) setAssignments(aData.assignments);
         if (bData.success) setBatches(bData.batches);
         if (sData.success) setStudents(sData.students);
@@ -353,7 +418,14 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
     } finally {
       setIsLoading(false);
     }
-  }, [role]);
+  }, [role, bankPageSize]);
+
+  // Refetch Question Bank page cleanly when bank filters/page change while on bank tab
+  useEffect(() => {
+    if (activeTab === "bank") {
+      fetchQuestionBankPage();
+    }
+  }, [activeTab, bankPage, selectedSubject, bankSort, bankTypeFilter, searchQuery, fetchQuestionBankPage]);
 
   useEffect(() => {
     const tabParam = searchParams?.get("tab");
@@ -680,7 +752,7 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
     }
   };
 
-  // Edit Test Name Handler
+  // Edit Test / Section Name & Duration Handler
   const handleSaveTestTitle = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editTitleModal.testId) return;
@@ -689,6 +761,12 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
       setEditTitleModal((prev) => ({ ...prev, error: "Test title cannot be empty." }));
       return;
     }
+    const parsedDuration = parseInt(String(editTitleModal.newDurationMinutes), 10);
+    if (isNaN(parsedDuration) || parsedDuration < 1 || parsedDuration > 720) {
+      setEditTitleModal((prev) => ({ ...prev, error: "Duration must be between 1 and 720 minutes." }));
+      return;
+    }
+
     setEditTitleModal((prev) => ({ ...prev, isSaving: true, error: null }));
     try {
       const res = await fetch("/api/admin/tests", {
@@ -697,19 +775,30 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
         body: JSON.stringify({
           id: editTitleModal.testId,
           title: trimmed,
+          duration_minutes: parsedDuration,
         }),
       });
       const data = await res.json();
       if (data.success) {
-        setSuccessMessage("Test name updated successfully!");
+        const activeSyncMsg =
+          data.updatedActiveAttemptsCount && data.updatedActiveAttemptsCount > 0
+            ? ` (${data.updatedActiveAttemptsCount} active attempt timer(s) updated live)`
+            : "";
+        setSuccessMessage(`Test updated successfully!${activeSyncMsg}`);
         setTests((prev) =>
-          prev.map((t) => (t.id === editTitleModal.testId ? { ...t, title: trimmed } : t))
+          prev.map((t) =>
+            t.id === editTitleModal.testId
+              ? { ...t, title: trimmed, duration_minutes: parsedDuration }
+              : t
+          )
         );
         setEditTitleModal({
           isOpen: false,
           testId: "",
           currentTitle: "",
           newTitle: "",
+          currentDurationMinutes: 180,
+          newDurationMinutes: 180,
           isSaving: false,
           error: null,
         });
@@ -717,14 +806,14 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
         setEditTitleModal((prev) => ({
           ...prev,
           isSaving: false,
-          error: data.error || "Failed to update test name.",
+          error: data.error || "Failed to update test configuration.",
         }));
       }
     } catch {
       setEditTitleModal((prev) => ({
         ...prev,
         isSaving: false,
-        error: "Network error updating test name.",
+        error: "Network error updating test configuration.",
       }));
     }
   };
@@ -1092,14 +1181,6 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
     return matchSearch && matchExam && matchFolder;
   });
 
-  const filteredQuestions = questions.filter((q) => {
-    const matchSearch =
-      (q.question_text && q.question_text.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      q.chapter.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchSubject = selectedSubject === "all" || q.subject === selectedSubject;
-    return matchSearch && matchSubject;
-  });
-
   if (editingTestId) {
     return (
       <QuestionPaperEditor
@@ -1183,7 +1264,7 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
           }`}
         >
           <FileQuestion className="w-4 h-4" />
-          Question Bank ({questions.length})
+          Question Bank ({(bankTotalAllCount || questions.length).toLocaleString("en-IN")})
         </button>
         <button
           onClick={() => setActiveTab("folders")}
@@ -1243,7 +1324,10 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              if (activeTab === "bank") setBankPage(1);
+            }}
             placeholder={`Search in ${activeTab}...`}
             className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl bg-muted/40 border border-border/50 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
           />
@@ -1263,17 +1347,51 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
           )}
 
           {activeTab === "bank" && (
-            <select
-              value={selectedSubject}
-              onChange={(e) => setSelectedSubject(e.target.value)}
-              className="px-2.5 py-1.5 text-xs rounded-xl bg-muted/40 border border-border/50 text-foreground focus:outline-none"
-            >
-              <option value="all">All Subjects</option>
-              <option value="Physics">Physics</option>
-              <option value="Chemistry">Chemistry</option>
-              <option value="Mathematics">Mathematics</option>
-              <option value="Biology">Biology</option>
-            </select>
+            <>
+              <select
+                value={selectedSubject}
+                onChange={(e) => {
+                  setSelectedSubject(e.target.value);
+                  setBankPage(1);
+                }}
+                className="px-2.5 py-1.5 text-xs rounded-xl bg-muted/40 border border-border/50 text-foreground focus:outline-none"
+              >
+                <option value="all">All Subjects</option>
+                <option value="Physics">Physics</option>
+                <option value="Chemistry">Chemistry</option>
+                <option value="Mathematics">Mathematics</option>
+                <option value="Botany">Botany</option>
+                <option value="Zoology">Zoology</option>
+                <option value="Biology">Biology (All)</option>
+              </select>
+
+              <select
+                value={bankTypeFilter}
+                onChange={(e) => {
+                  setBankTypeFilter(e.target.value);
+                  setBankPage(1);
+                }}
+                className="px-2.5 py-1.5 text-xs rounded-xl bg-muted/40 border border-border/50 text-foreground focus:outline-none"
+              >
+                <option value="all">All Types</option>
+                <option value="MCQ_SINGLE">MCQ (Single)</option>
+                <option value="MCQ_MULTIPLE">MCQ (Multiple)</option>
+                <option value="NUMERICAL">Numerical</option>
+              </select>
+
+              <select
+                value={bankSort}
+                onChange={(e) => {
+                  setBankSort(e.target.value as "newest" | "oldest" | "subject");
+                  setBankPage(1);
+                }}
+                className="px-2.5 py-1.5 text-xs rounded-xl bg-muted/40 border border-border/50 text-foreground focus:outline-none"
+              >
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="subject">By Subject</option>
+              </select>
+            </>
           )}
 
           <button
@@ -1484,12 +1602,14 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
                           testId: test.id,
                           currentTitle: test.title,
                           newTitle: test.title,
+                          currentDurationMinutes: test.duration_minutes || 180,
+                          newDurationMinutes: test.duration_minutes || 180,
                           isSaving: false,
                           error: null,
                         })
                       }
                       className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors text-xs"
-                      title="Edit Test Name"
+                      title="Edit Test Name & Duration"
                     >
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
@@ -1564,99 +1684,207 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
           )}
         </>
       ) : activeTab === "bank" ? (
-        /* Tab 2: Question Bank */
-        filteredTests.length === 0 ? null : (
-          <div className="space-y-4">
-            {filteredQuestions.length === 0 ? (
-              <div className="p-12 text-center rounded-2xl border border-dashed border-border/70 bg-card/40">
-                <FileQuestion className="w-10 h-10 mx-auto text-muted-foreground/50 mb-3" />
-                <h3 className="text-base font-semibold text-foreground">No questions found</h3>
-                <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-                  Click &ldquo;Add Question&rdquo; to author MCQs or Numerical questions with formulas and diagrams.
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {filteredQuestions.map((q, idx) => (
-                  <div
-                    key={q.id}
-                    className="p-5 rounded-2xl border border-border/60 bg-card hover:border-border transition-all shadow-sm space-y-3"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-lg bg-muted text-foreground">
-                          Q#{idx + 1}
-                        </span>
-                        <span className="text-xs font-semibold text-foreground">
-                          {q.subject} • {q.chapter}
-                        </span>
-                      </div>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-primary/10 text-primary">
-                        {q.question_type === "MCQ_SINGLE" ? "MCQ" : "Numerical"}
-                      </span>
-                    </div>
+        /* Tab 2: Question Bank (Server-Side Paginated across 100% of DB questions) */
+        <div className="space-y-4">
+          {/* Accurate Total & Pagination Bar */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-muted/30 border border-border/50 text-xs">
+            <div className="font-semibold text-foreground">
+              {bankTotalCount > 0 ? (
+                <>
+                  Showing{" "}
+                  <span className="font-bold text-[#173F7A]">
+                    {((bankPage - 1) * bankPageSize + 1).toLocaleString("en-IN")}–
+                    {Math.min(bankPage * bankPageSize, bankTotalCount).toLocaleString("en-IN")}
+                  </span>{" "}
+                  of{" "}
+                  <span className="font-bold text-[#173F7A]">
+                    {bankTotalCount.toLocaleString("en-IN")}
+                  </span>{" "}
+                  matching question(s)
+                  {bankTotalAllCount > bankTotalCount && (
+                    <span className="text-muted-foreground font-normal ml-1">
+                      ({bankTotalAllCount.toLocaleString("en-IN")} total in Question Bank)
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span>
+                  0 matching questions ({bankTotalAllCount.toLocaleString("en-IN")} total in Question Bank)
+                </span>
+              )}
+            </div>
 
-                    {q.question_text && (
-                      <p className="text-xs text-foreground font-medium whitespace-pre-wrap">
-                        {q.question_text}
-                      </p>
-                    )}
-
-                    {q.question_image_url && (
-                      <div className="rounded-xl overflow-hidden border border-border/50 max-h-48 bg-muted/20 p-2">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={q.question_image_url}
-                          alt="Question Diagram"
-                          className="max-h-44 object-contain mx-auto"
-                        />
-                      </div>
-                    )}
-
-                    {/* Options if MCQ */}
-                    {q.question_type === "MCQ_SINGLE" && q.question_options && (
-                      <div className="grid grid-cols-2 gap-2 text-xs">
-                        {q.question_options.map((opt) => (
-                          <div
-                            key={opt.id}
-                            className={`p-2 rounded-xl border text-[11px] flex items-center justify-between ${
-                              opt.is_correct
-                                ? "border-emerald-500/50 bg-emerald-500/10 font-bold text-emerald-500"
-                                : "border-border/50 bg-muted/20 text-muted-foreground"
-                            }`}
-                          >
-                            <span className="truncate">
-                              {opt.option_letter}. {opt.option_text || "[Diagram Option]"}
-                            </span>
-                            {opt.is_correct && <Check className="w-3.5 h-3.5 shrink-0" />}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Numerical answer */}
-                    {q.question_type === "NUMERICAL" && (
-                      <div className="p-2 rounded-xl bg-muted/30 text-xs flex items-center justify-between">
-                        <span className="text-muted-foreground">Correct Numerical Value:</span>
-                        <span className="font-mono font-bold text-foreground">
-                          {q.correct_numerical_value} (±{q.numerical_tolerance})
-                        </span>
-                      </div>
-                    )}
-
-                    {/* Solution */}
-                    {q.detailed_solution_text && (
-                      <div className="p-2.5 rounded-xl bg-blue-500/5 border border-blue-500/15 text-[11px] text-muted-foreground">
-                        <strong className="text-foreground block mb-0.5">Solution:</strong>
-                        {q.detailed_solution_text}
-                      </div>
-                    )}
-                  </div>
-                ))}
+            {bankTotalPages > 1 && (
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <button
+                  type="button"
+                  disabled={bankPage <= 1 || bankLoading}
+                  onClick={() => setBankPage(1)}
+                  className="px-2.5 py-1 rounded-lg border border-border bg-card hover:bg-muted text-[11px] font-semibold disabled:opacity-40"
+                >
+                  First
+                </button>
+                <button
+                  type="button"
+                  disabled={bankPage <= 1 || bankLoading}
+                  onClick={() => setBankPage((p) => Math.max(1, p - 1))}
+                  className="px-2.5 py-1 rounded-lg border border-border bg-card hover:bg-muted text-[11px] font-semibold disabled:opacity-40"
+                >
+                  Previous
+                </button>
+                <span className="px-2.5 py-1 font-mono font-bold text-[11px] text-foreground">
+                  Page {bankPage} / {bankTotalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={bankPage >= bankTotalPages || bankLoading}
+                  onClick={() => setBankPage((p) => Math.min(bankTotalPages, p + 1))}
+                  className="px-2.5 py-1 rounded-lg border border-border bg-card hover:bg-muted text-[11px] font-semibold disabled:opacity-40"
+                >
+                  Next
+                </button>
+                <button
+                  type="button"
+                  disabled={bankPage >= bankTotalPages || bankLoading}
+                  onClick={() => setBankPage(bankTotalPages)}
+                  className="px-2.5 py-1 rounded-lg border border-border bg-card hover:bg-muted text-[11px] font-semibold disabled:opacity-40"
+                >
+                  Last
+                </button>
               </div>
             )}
           </div>
-        )
+
+          {bankLoading ? (
+            <div className="p-12 text-center text-xs text-muted-foreground flex flex-col items-center justify-center gap-2">
+              <RefreshCw className="w-6 h-6 animate-spin text-primary" />
+              <span>Loading page {bankPage} of Question Bank...</span>
+            </div>
+          ) : questions.length === 0 ? (
+            <div className="p-12 text-center rounded-2xl border border-dashed border-border/70 bg-card/40">
+              <FileQuestion className="w-10 h-10 mx-auto text-muted-foreground/50 mb-3" />
+              <h3 className="text-base font-semibold text-foreground">No questions found</h3>
+              <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
+                Try clearing filters or click &ldquo;Add Question&rdquo; to author MCQs or Numerical questions.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {questions.map((q, idx) => {
+                  const globalQuestionNumber = (bankPage - 1) * bankPageSize + idx + 1;
+                  return (
+                    <div
+                      key={q.id}
+                      className="p-5 rounded-2xl border border-border/60 bg-card hover:border-border transition-all shadow-sm space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-lg bg-muted text-foreground">
+                            Q#{globalQuestionNumber}
+                          </span>
+                          <span className="text-xs font-semibold text-foreground">
+                            {q.subject} • {q.chapter}
+                          </span>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-primary/10 text-primary">
+                          {q.question_type === "MCQ_MULTIPLE"
+                            ? "MCQ (Multi)"
+                            : q.question_type === "MCQ_SINGLE"
+                            ? "MCQ"
+                            : "Numerical"}
+                        </span>
+                      </div>
+
+                      {q.question_text && (
+                        <p className="text-xs text-foreground font-medium whitespace-pre-wrap">
+                          {q.question_text}
+                        </p>
+                      )}
+
+                      {q.question_image_url && (
+                        <div className="rounded-xl overflow-hidden border border-border/50 max-h-48 bg-muted/20 p-2">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={q.question_image_url}
+                            alt="Question Diagram"
+                            className="max-h-44 object-contain mx-auto"
+                          />
+                        </div>
+                      )}
+
+                      {/* Options if MCQ (Single or Multiple) */}
+                      {(q.question_type === "MCQ_SINGLE" || q.question_type === "MCQ_MULTIPLE") &&
+                        q.question_options && (
+                          <div className="grid grid-cols-2 gap-2 text-xs">
+                            {q.question_options.map((opt) => (
+                              <div
+                                key={opt.id}
+                                className={`p-2 rounded-xl border text-[11px] flex items-center justify-between ${
+                                  opt.is_correct
+                                    ? "border-emerald-500/50 bg-emerald-500/10 font-bold text-emerald-500"
+                                    : "border-border/50 bg-muted/20 text-muted-foreground"
+                                }`}
+                              >
+                                <span className="truncate">
+                                  {opt.option_letter}. {opt.option_text || "[Diagram Option]"}
+                                </span>
+                                {opt.is_correct && <Check className="w-3.5 h-3.5 shrink-0" />}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                      {/* Numerical answer */}
+                      {q.question_type === "NUMERICAL" && (
+                        <div className="p-2 rounded-xl bg-muted/30 text-xs flex items-center justify-between">
+                          <span className="text-muted-foreground">Correct Numerical Value:</span>
+                          <span className="font-mono font-bold text-foreground">
+                            {q.correct_numerical_value} (±{q.numerical_tolerance})
+                          </span>
+                        </div>
+                      )}
+
+                      {/* Solution */}
+                      {q.detailed_solution_text && (
+                        <div className="p-2.5 rounded-xl bg-blue-500/5 border border-blue-500/15 text-[11px] text-muted-foreground">
+                          <strong className="text-foreground block mb-0.5">Solution:</strong>
+                          {q.detailed_solution_text}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {bankTotalPages > 1 && (
+                <div className="flex items-center justify-between px-4 py-3 rounded-2xl bg-muted/30 border border-border/50 text-xs">
+                  <span className="text-muted-foreground font-medium">
+                    Page {bankPage} of {bankTotalPages} ({bankTotalCount.toLocaleString("en-IN")} questions)
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={bankPage <= 1 || bankLoading}
+                      onClick={() => setBankPage((p) => Math.max(1, p - 1))}
+                      className="px-3 py-1.5 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold disabled:opacity-40"
+                    >
+                      Previous
+                    </button>
+                    <button
+                      type="button"
+                      disabled={bankPage >= bankTotalPages || bankLoading}
+                      onClick={() => setBankPage((p) => Math.min(bankTotalPages, p + 1))}
+                      className="px-3 py-1.5 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold disabled:opacity-40"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
       ) : activeTab === "folders" ? (
         /* Tab 3: Folders */
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -2596,14 +2824,14 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
         </div>
       )}
 
-      {/* EDIT TEST NAME MODAL */}
+      {/* EDIT TEST NAME & SECTION DURATION MODAL (Part 5) */}
       {editTitleModal.isOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 sm:p-7 text-slate-800 animate-fadeIn">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2 text-[#173F7A]">
                 <Pencil className="w-4 h-4 text-[#173F7A]" />
-                <h2 className="text-base font-bold text-slate-900">Edit Test Name</h2>
+                <h2 className="text-base font-bold text-slate-900">Edit Test Name &amp; Duration</h2>
               </div>
               <button
                 type="button"
@@ -2613,6 +2841,8 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
                     testId: "",
                     currentTitle: "",
                     newTitle: "",
+                    currentDurationMinutes: 180,
+                    newDurationMinutes: 180,
                     isSaving: false,
                     error: null,
                   })
@@ -2640,10 +2870,34 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
                 />
               </div>
 
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Section Duration (Minutes) *
+                </label>
+                <input
+                  type="number"
+                  required
+                  min={1}
+                  max={720}
+                  value={editTitleModal.newDurationMinutes}
+                  onChange={(e) =>
+                    setEditTitleModal((prev) => ({
+                      ...prev,
+                      newDurationMinutes: parseInt(e.target.value, 10) || 1,
+                    }))
+                  }
+                  placeholder="e.g. 180 or 200"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#173F7A] focus:bg-white font-medium"
+                />
+                <span className="text-[10px] text-slate-500 mt-1 block">
+                  Current duration: {editTitleModal.currentDurationMinutes} minutes. Updating synchronises across all assigned folders and active student timers (Remaining = Updated Duration - Elapsed Time).
+                </span>
+              </div>
+
               <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-100 text-[11px] text-blue-900 leading-relaxed">
                 <p className="font-semibold text-blue-950">Safe Modification Guarantee:</p>
                 <p className="mt-0.5 text-blue-800">
-                  Renaming this test updates strictly its display title. The test ID, duration, questions, marking scheme, and assignments remain strictly unchanged.
+                  Test ID, question mappings, question order, marking scheme, and student saved answers remain strictly preserved. Ongoing attempts recalculate remaining time from their original start time.
                 </p>
               </div>
 
@@ -2663,6 +2917,8 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
                       testId: "",
                       currentTitle: "",
                       newTitle: "",
+                      currentDurationMinutes: 180,
+                      newDurationMinutes: 180,
                       isSaving: false,
                       error: null,
                     })
@@ -2676,7 +2932,7 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
                   disabled={editTitleModal.isSaving}
                   className="px-4 py-2 text-xs font-bold rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white transition-colors shadow-sm disabled:opacity-50"
                 >
-                  {editTitleModal.isSaving ? "Saving..." : "Save Test Name"}
+                  {editTitleModal.isSaving ? "Saving..." : "Save Changes"}
                 </button>
               </div>
             </form>

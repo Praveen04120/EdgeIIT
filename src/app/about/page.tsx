@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import ScoreGradeLogo from "@/components/ScoreGradeLogo";
 import Footer from "@/components/Footer";
+import ScrollObserver from "@/components/ScrollObserver";
 import { BOOKING_URL, CONTACT_EMAIL, CONTACT_PHONE, SITE_URL } from "@/data/config";
 
 export const metadata: Metadata = {
@@ -128,6 +129,7 @@ export default function AboutPage() {
         </div>
       </header>
 
+      <ScrollObserver />
       <main className="flex-1">
         {/* Hero Section */}
         <section className="py-14 sm:py-20 bg-gradient-to-b from-[#F1E4D2]/60 to-[#FFFDF9] border-b border-[#315C96]/15">
@@ -148,7 +150,7 @@ export default function AboutPage() {
         </section>
 
         {/* Section 1: What is EdgeIIT & The Problem We Solve */}
-        <section className="py-12 sm:py-16 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <section className="py-12 sm:py-16 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 reveal-on-scroll">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
             <div className="space-y-4">
               <span className="text-xs font-bold uppercase tracking-widest text-[#315C96] block">
@@ -190,7 +192,7 @@ export default function AboutPage() {
         </section>
 
         {/* Section: Official Brand Identity & Disambiguation */}
-        <section className="py-10 sm:py-14 bg-white border-y border-[#315C96]/15">
+        <section className="py-10 sm:py-14 bg-white border-y border-[#315C96]/15 reveal-on-scroll stagger-1">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
             <div className="p-6 sm:p-8 rounded-3xl bg-[#F1E4D2]/30 border-2 border-[#173F7A]/20 shadow-sm space-y-5">
               <div className="flex items-center gap-3">
@@ -236,7 +238,7 @@ export default function AboutPage() {
         </section>
 
         {/* Section 2: Who Its Courses Are Intended For */}
-        <section className="py-12 sm:py-16 bg-[#F1E4D2]/25 border-y border-[#315C96]/15">
+        <section className="py-12 sm:py-16 bg-[#F1E4D2]/25 border-y border-[#315C96]/15 reveal-on-scroll stagger-2">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             <div className="text-center max-w-2xl mx-auto space-y-2">
               <span className="text-xs font-bold uppercase tracking-widest text-[#315C96] block">

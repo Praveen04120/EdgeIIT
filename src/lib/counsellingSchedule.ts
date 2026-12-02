@@ -145,6 +145,23 @@ export interface BlockedSlotRecord {
   created_at: string;
 }
 
+export interface SlotCapacityRecord {
+  date: string;
+  slot_time: string;
+  capacity: number;
+  updated_at: string;
+}
+
+export const DEFAULT_SLOT_CAPACITY = 1;
+
+export function getSlotCapacityKey(date: string, slotTime: string): string {
+  return `${date}::${slotTime}`;
+}
+
+export function isBookingOccupyingSlot(booking: Pick<CounsellingBooking, "status">): boolean {
+  return booking.status !== "cancelled" && booking.status !== "rescheduled";
+}
+
 /**
  * Storage Mode Helper for Counselling Bookings:
  * Checks whether public.counselling_bookings table exists in Supabase.
@@ -161,32 +178,233 @@ async function getCounsellingStorageMode(supabase: SupabaseClient): Promise<"ded
   return "audit_table";
 }
 
+async function hasSlotCapacityTable(supabase: SupabaseClient): Promise<boolean> {
+  try {
+    const { error } = await supabase.from("counselling_slot_capacities").select("id").limit(1);
+    if (!error) return true;
+  } catch {
+    // schema cache lookup failed
+  }
+  return false;
+}
+
 /**
- * Fetches all counselling bookings from Supabase
+ * Fetches all custom configured slot capacities (date::slot_time -> capacity >= 1).
+ * Unconfigured slots implicitly default to DEFAULT_SLOT_CAPACITY (1).
+ */
+export async function fetchSlotCapacities(supabase: SupabaseClient): Promise<Map<string, number>> {
+  const capMap = new Map<string, number>();
+
+  if (await hasSlotCapacityTable(supabase)) {
+    const { data, error } = await supabase
+      .from("counselling_slot_capacities")
+      .select("booking_date, slot_time, capacity");
+    if (!error && data) {
+      data.forEach((row: any) => {
+        if (row.booking_date && row.slot_time && typeof row.capacity === "number" && row.capacity >= 1) {
+          capMap.set(getSlotCapacityKey(row.booking_date, row.slot_time), Math.floor(row.capacity));
+        }
+      });
+      return capMap;
+    }
+  }
+
+  // Paginated fetch from admin_audit_logs
+  const chunkSize = 1000;
+  let from = 0;
+  let hasMore = true;
+
+  while (hasMore) {
+    const { data, error } = await supabase
+      .from("admin_audit_logs")
+      .select("details, created_at")
+      .eq("entity_type", "counselling_slot_capacities")
+      .order("created_at", { ascending: false })
+      .range(from, from + chunkSize - 1);
+
+    if (error || !data || data.length === 0) {
+      hasMore = false;
+      break;
+    }
+
+    data.forEach((row: any) => {
+      const d = (row.details as Record<string, any>) || {};
+      const date = String(d.date || "").trim();
+      const slotTime = String(d.slot_time || "").trim();
+      const cap = parseInt(String(d.capacity ?? ""), 10);
+      if (date && slotTime && !isNaN(cap) && cap >= 1) {
+        const key = getSlotCapacityKey(date, slotTime);
+        if (!capMap.has(key)) {
+          capMap.set(key, cap);
+        }
+      }
+    });
+
+    if (data.length < chunkSize) {
+      hasMore = false;
+    } else {
+      from += chunkSize;
+    }
+  }
+
+  return capMap;
+}
+
+export async function getConfiguredSlotCapacity(
+  supabase: SupabaseClient,
+  date: string,
+  slotTime: string
+): Promise<number> {
+  const capMap = await fetchSlotCapacities(supabase);
+  return capMap.get(getSlotCapacityKey(date, slotTime)) ?? DEFAULT_SLOT_CAPACITY;
+}
+
+/**
+ * Updates capacity for an exact date and slot.
+ * Prevents reducing capacity below existing active/confirmed booking count.
+ */
+export async function setSlotCapacity(
+  supabase: SupabaseClient,
+  params: { date: string; slotTime: string; capacity: number }
+): Promise<{
+  success: boolean;
+  capacity?: number;
+  bookedCount?: number;
+  remainingCapacity?: number;
+  error?: string;
+}> {
+  const date = String(params.date || "").trim();
+  const slotTime = String(params.slotTime || "").trim();
+  const capacity = Number(params.capacity);
+
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return { success: false, error: "Valid date (YYYY-MM-DD) is required." };
+  }
+
+  const validSlots = getSlotsForDate(date);
+  if (!validSlots.some((s) => s.timeString === slotTime)) {
+    return { success: false, error: `Invalid slot timing "${slotTime}" for ${date}.` };
+  }
+
+  if (!Number.isInteger(capacity) || capacity < 1 || capacity > 100) {
+    return { success: false, error: "Slot capacity must be a whole number between 1 and 100." };
+  }
+
+  const allBookings = await fetchAllCounsellingBookings(supabase);
+  const bookedCount = allBookings.filter(
+    (b) =>
+      b.booking_date === date &&
+      b.slot_time === slotTime &&
+      isBookingOccupyingSlot(b)
+  ).length;
+
+  if (capacity < bookedCount) {
+    return {
+      success: false,
+      bookedCount,
+      error: `Cannot reduce capacity to ${capacity} because ${bookedCount} active/confirmed booking(s) already exist for ${slotTime} on ${date}.`,
+    };
+  }
+
+  const now = new Date().toISOString();
+  const key = getSlotCapacityKey(date, slotTime);
+
+  if (await hasSlotCapacityTable(supabase)) {
+    const { error } = await supabase.from("counselling_slot_capacities").upsert(
+      {
+        booking_date: date,
+        slot_time: slotTime,
+        capacity,
+        updated_at: now,
+      },
+      { onConflict: "booking_date,slot_time" }
+    );
+    if (error) {
+      return { success: false, error: error.message };
+    }
+  } else {
+    const { error } = await supabase.from("admin_audit_logs").insert({
+      action: "SET_COUNSELLING_SLOT_CAPACITY",
+      entity_type: "counselling_slot_capacities",
+      entity_id: key,
+      details: {
+        date,
+        slot_time: slotTime,
+        capacity,
+        updated_at: now,
+      },
+    });
+    if (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  return {
+    success: true,
+    capacity,
+    bookedCount,
+    remainingCapacity: Math.max(0, capacity - bookedCount),
+  };
+}
+
+/**
+ * Fetches all counselling bookings from Supabase (with full chunked pagination so 100% of records load)
  */
 export async function fetchAllCounsellingBookings(supabase: SupabaseClient): Promise<CounsellingBooking[]> {
   const mode = await getCounsellingStorageMode(supabase);
+  const chunkSize = 1000;
 
   if (mode === "dedicated_table") {
-    const { data, error } = await supabase
-      .from("counselling_bookings")
-      .select("*")
-      .order("created_at", { ascending: false });
-    if (error) throw new Error(error.message);
-    return (data as CounsellingBooking[]) || [];
+    let from = 0;
+    let hasMore = true;
+    const allRows: CounsellingBooking[] = [];
+    while (hasMore) {
+      const { data, error } = await supabase
+        .from("counselling_bookings")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .range(from, from + chunkSize - 1);
+      if (error) throw new Error(error.message);
+      if (!data || data.length === 0) {
+        hasMore = false;
+      } else {
+        allRows.push(...(data as CounsellingBooking[]));
+        if (data.length < chunkSize) hasMore = false;
+        else from += chunkSize;
+      }
+    }
+    return allRows;
   }
 
-  // Fallback: Real database storage in admin_audit_logs
-  const { data, error } = await supabase
-    .from("admin_audit_logs")
-    .select("entity_id, details, created_at")
-    .eq("entity_type", "counselling_bookings")
-    .order("created_at", { ascending: true });
+  // Fallback: Real database storage in admin_audit_logs (paginated across all chunks)
+  let from = 0;
+  let hasMore = true;
+  const allAuditRows: Array<{ entity_id: string | null; details: any; created_at: string }> = [];
 
-  if (error) throw new Error(error.message);
+  while (hasMore) {
+    const { data, error } = await supabase
+      .from("admin_audit_logs")
+      .select("entity_id, details, created_at")
+      .eq("entity_type", "counselling_bookings")
+      .order("created_at", { ascending: true })
+      .range(from, from + chunkSize - 1);
+
+    if (error) throw new Error(error.message);
+
+    if (!data || data.length === 0) {
+      hasMore = false;
+    } else {
+      allAuditRows.push(...data);
+      if (data.length < chunkSize) {
+        hasMore = false;
+      } else {
+        from += chunkSize;
+      }
+    }
+  }
 
   const bookingsMap = new Map<string, CounsellingBooking>();
-  (data || []).forEach((row) => {
+  allAuditRows.forEach((row) => {
     const d = (row.details as Record<string, any>) || {};
     const bookingId = row.entity_id;
     if (!bookingId) return;
@@ -269,7 +487,8 @@ export async function fetchBlockedSlots(supabase: SupabaseClient): Promise<Block
 }
 
 /**
- * Creates a new counselling booking in Supabase with concurrency guard
+ * Creates a new counselling booking in Supabase with slot capacity & atomic concurrency guard.
+ * Guarantees two simultaneous requests cannot exceed configured slot capacity.
  */
 export async function createCounsellingBooking(
   supabase: SupabaseClient,
@@ -303,9 +522,12 @@ export async function createCounsellingBooking(
     return { success: false, error: "Please state your motto for booking this session (at least 5 characters)." };
   }
 
-  // 2. Fetch existing bookings to check slot availability and active student booking
-  const allBookings = await fetchAllCounsellingBookings(supabase);
-  const blockedSlots = await fetchBlockedSlots(supabase);
+  // 2. Fetch existing bookings, blocked slots, and configured slot capacity
+  const [allBookings, blockedSlots, configuredCapacity] = await Promise.all([
+    fetchAllCounsellingBookings(supabase),
+    fetchBlockedSlots(supabase),
+    getConfiguredSlotCapacity(supabase, data.booking_date, data.slot_time),
+  ]);
 
   // Check if slot or date is blocked by admin
   const isDateBlocked = blockedSlots.some((b) => b.date === data.booking_date && !b.slot_time);
@@ -316,15 +538,14 @@ export async function createCounsellingBooking(
     return { success: false, error: "This slot is currently unavailable for booking. Please select another slot." };
   }
 
-  // Check concurrency: is this date + slot already reserved by an active or completed booking on this date?
-  const isSlotTaken = allBookings.some(
+  // Check remaining slot capacity against active occupying bookings
+  const occupyingBookings = allBookings.filter(
     (b) =>
       b.booking_date === data.booking_date &&
       b.slot_time === data.slot_time &&
-      b.status !== "cancelled" &&
-      b.status !== "rescheduled"
+      isBookingOccupyingSlot(b)
   );
-  if (isSlotTaken) {
+  if (occupyingBookings.length >= configuredCapacity) {
     return { success: false, error: "This slot has just been booked. Please select another available time." };
   }
 
@@ -371,8 +592,43 @@ export async function createCounsellingBooking(
   if (mode === "dedicated_table") {
     const { error } = await supabase.from("counselling_bookings").insert(newBooking);
     if (error) return { success: false, error: error.message };
+
+    // Atomic concurrency verification: ensure deterministic commit position is strictly within capacity
+    const latestCapacity = await getConfiguredSlotCapacity(supabase, data.booking_date, data.slot_time);
+    const { data: committedRows } = await supabase
+      .from("counselling_bookings")
+      .select("id, student_id, status, created_at")
+      .eq("booking_date", data.booking_date)
+      .eq("slot_time", data.slot_time)
+      .not("status", "in", '("cancelled","rescheduled")')
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true });
+
+    const mySlotIndex = (committedRows || []).findIndex((r: any) => r.id === newId);
+    if (mySlotIndex === -1 || mySlotIndex >= latestCapacity) {
+      await supabase.from("counselling_bookings").delete().eq("id", newId);
+      return { success: false, error: "This slot has just been booked. Please select another available time." };
+    }
+
+    if (!data.rescheduled_from_id) {
+      const { data: studentRows } = await supabase
+        .from("counselling_bookings")
+        .select("id")
+        .eq("student_id", data.student_id)
+        .in("status", ["requested", "confirmed"])
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true });
+      const studentPos = (studentRows || []).findIndex((r: any) => r.id === newId);
+      if (studentPos > 0) {
+        await supabase.from("counselling_bookings").delete().eq("id", newId);
+        return {
+          success: false,
+          error: "You already have an active appointment scheduled. Please reschedule your existing appointment instead of creating a duplicate.",
+        };
+      }
+    }
   } else {
-    // Record in admin_audit_logs
+    // Record in admin_audit_logs and run post-commit deterministic race tie-break
     const { error } = await supabase.from("admin_audit_logs").insert({
       action: "CREATE_COUNSELLING_BOOKING",
       entity_type: "counselling_bookings",
@@ -380,13 +636,71 @@ export async function createCounsellingBooking(
       details: newBooking,
     });
     if (error) return { success: false, error: error.message };
+
+    // Post-commit concurrency check: query all bookings deterministically by DB commit order (created_at ASC, id ASC)
+    const [latestCapacity, orderedCreateLogs, refreshedBookings] = await Promise.all([
+      getConfiguredSlotCapacity(supabase, data.booking_date, data.slot_time),
+      supabase
+        .from("admin_audit_logs")
+        .select("id, entity_id, created_at")
+        .eq("entity_type", "counselling_bookings")
+        .eq("action", "CREATE_COUNSELLING_BOOKING")
+        .filter("details->>booking_date", "eq", data.booking_date)
+        .filter("details->>slot_time", "eq", data.slot_time)
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true }),
+      fetchAllCounsellingBookings(supabase),
+    ]);
+
+    const statusById = new Map(refreshedBookings.map((b) => [b.id, b]));
+    const occupyingOrderedIds: string[] = [];
+
+    (orderedCreateLogs.data || []).forEach((row: any) => {
+      const booking = statusById.get(row.entity_id);
+      if (booking && isBookingOccupyingSlot(booking) && !occupyingOrderedIds.includes(row.entity_id)) {
+        occupyingOrderedIds.push(row.entity_id);
+      }
+    });
+
+    const myOrdinalIndex = occupyingOrderedIds.indexOf(newId);
+    if (myOrdinalIndex === -1 || myOrdinalIndex >= latestCapacity) {
+      await supabase
+        .from("admin_audit_logs")
+        .delete()
+        .eq("entity_type", "counselling_bookings")
+        .eq("entity_id", newId);
+      return { success: false, error: "This slot has just been booked. Please select another available time." };
+    }
+
+    // Also guard simultaneous duplicate active booking by same student
+    if (!data.rescheduled_from_id) {
+      const activeForStudent = refreshedBookings
+        .filter(
+          (b) =>
+            b.student_id === data.student_id &&
+            (b.status === "requested" || b.status === "confirmed")
+        )
+        .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+
+      if (activeForStudent.length > 1 && activeForStudent[0]?.id !== newId) {
+        await supabase
+          .from("admin_audit_logs")
+          .delete()
+          .eq("entity_type", "counselling_bookings")
+          .eq("entity_id", newId);
+        return {
+          success: false,
+          error: `You already have an active appointment scheduled for ${activeForStudent[0].booking_date} at ${activeForStudent[0].slot_time}. Please reschedule your existing appointment instead of creating a duplicate.`,
+        };
+      }
+    }
   }
 
   return { success: true, booking: newBooking };
 }
 
 /**
- * Reschedules an existing counselling booking
+ * Reschedules an existing counselling booking safely (checks target slot capacity before mutating)
  */
 export async function rescheduleCounsellingBooking(
   supabase: SupabaseClient,
@@ -399,7 +713,12 @@ export async function rescheduleCounsellingBooking(
     motto?: string;
   }
 ): Promise<{ success: boolean; newBooking?: CounsellingBooking; error?: string }> {
-  const allBookings = await fetchAllCounsellingBookings(supabase);
+  const [allBookings, blockedSlots, targetCapacity] = await Promise.all([
+    fetchAllCounsellingBookings(supabase),
+    fetchBlockedSlots(supabase),
+    getConfiguredSlotCapacity(supabase, newData.booking_date, newData.slot_time),
+  ]);
+
   const existing = allBookings.find((b) => b.id === existingBookingId);
 
   if (!existing) {
@@ -414,14 +733,36 @@ export async function rescheduleCounsellingBooking(
     return { success: false, error: "Only active (requested or confirmed) appointments can be rescheduled." };
   }
 
+  // Validate target slot is not blocked and has remaining capacity BEFORE cancelling/rescheduling existing
+  const isDateBlocked = blockedSlots.some((b) => b.date === newData.booking_date && !b.slot_time);
+  const isSlotBlocked = blockedSlots.some(
+    (b) => b.date === newData.booking_date && b.slot_time === newData.slot_time
+  );
+  if (isDateBlocked || isSlotBlocked) {
+    return { success: false, error: "This slot is currently unavailable for booking. Please select another slot." };
+  }
+
+  const targetOccupying = allBookings.filter(
+    (b) =>
+      b.id !== existingBookingId &&
+      b.booking_date === newData.booking_date &&
+      b.slot_time === newData.slot_time &&
+      isBookingOccupyingSlot(b)
+  );
+  if (targetOccupying.length >= targetCapacity) {
+    return { success: false, error: "This slot has just been booked. Please select another available time." };
+  }
+
   // 1. Mark existing as rescheduled
+  const previousStatus = existing.status;
+  const previousNotes = existing.admin_notes;
   const now = new Date().toISOString();
   await updateCounsellingBookingStatus(supabase, existingBookingId, "rescheduled", {
     admin_notes: `Rescheduled to ${newData.booking_date} at ${newData.slot_time}`,
     updated_at: now,
   });
 
-  // 2. Create new booking
+  // 2. Create new booking with atomic concurrency guard
   const motto = newData.motto && newData.motto.trim().length >= 5 ? newData.motto.trim() : existing.motto;
   const result = await createCounsellingBooking(supabase, {
     student_id: existing.student_id,
@@ -437,6 +778,14 @@ export async function rescheduleCounsellingBooking(
     motto,
     rescheduled_from_id: existingBookingId,
   });
+
+  // Roll back existing status if target slot failed/raced
+  if (!result.success) {
+    await updateCounsellingBookingStatus(supabase, existingBookingId, previousStatus, {
+      admin_notes: previousNotes || undefined,
+      updated_at: new Date().toISOString(),
+    });
+  }
 
   return { success: result.success, newBooking: result.booking, error: result.error };
 }

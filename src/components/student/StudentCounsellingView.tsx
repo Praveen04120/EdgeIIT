@@ -31,6 +31,9 @@ interface SlotItem {
   startTime: string;
   endTime: string;
   period: "morning" | "afternoon" | "evening";
+  capacity?: number;
+  bookedCount?: number;
+  remainingCapacity?: number;
   isBooked: boolean;
   isBlocked: boolean;
   isPast: boolean;
@@ -600,6 +603,8 @@ export default function StudentCounsellingView() {
                                 ? "Reserved"
                                 : isSelected
                                 ? "Selected"
+                                : slot.capacity && slot.capacity > 1 && typeof slot.remainingCapacity === "number"
+                                ? `Available (${slot.remainingCapacity} left)`
                                 : "Available"}
                             </span>
                           </button>

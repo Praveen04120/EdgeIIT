@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedStudent } from "@/lib/studentAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
+import { computeAuthoritativeTiming } from "@/lib/examTimer";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
   const student = await getAuthenticatedStudent(request);
@@ -105,16 +108,35 @@ export async function POST(request: NextRequest) {
       const att = existingAttempts[0];
 
       if (att.status === "in_progress") {
-        const isExpired = new Date(att.deadline_at).getTime() < Date.now();
-        if (isExpired) {
-          // Finalize expired attempt
+        // Always calculate authoritative deadline from started_at + current test.duration_minutes
+        const timing = computeAuthoritativeTiming({
+          startedAt: att.started_at,
+          durationMinutes: test.duration_minutes,
+        });
+
+        if (timing.isExpired) {
+          // Finalize expired attempt safely without discarding saved responses
           await supabase
             .from("exam_attempts")
-            .update({ status: "expired", updated_at: new Date().toISOString() })
+            .update({
+              status: "expired",
+              deadline_at: timing.deadlineAt,
+              updated_at: new Date().toISOString(),
+            })
             .eq("id", att.id);
           // activeAttempt remains null so a fresh re-attempt is generated below
         } else {
-          // Resume currently active session
+          // Keep stored deadline_at in sync if admin changed test duration
+          if (att.deadline_at !== timing.deadlineAt) {
+            await supabase
+              .from("exam_attempts")
+              .update({
+                deadline_at: timing.deadlineAt,
+                updated_at: new Date().toISOString(),
+              })
+              .eq("id", att.id);
+            att.deadline_at = timing.deadlineAt;
+          }
           activeAttempt = att;
         }
       }
@@ -238,9 +260,12 @@ export async function POST(request: NextRequest) {
       };
     });
 
-    // 7. Calculate server-controlled remaining time
-    const deadlineMs = new Date(activeAttempt.deadline_at).getTime();
-    const remainingSeconds = Math.max(0, Math.floor((deadlineMs - Date.now()) / 1000));
+    // 7. Calculate server-controlled remaining time directly from started_at + current duration_minutes
+    const authTiming = computeAuthoritativeTiming({
+      startedAt: activeAttempt.started_at,
+      durationMinutes: test.duration_minutes,
+    });
+    const remainingSeconds = authTiming.remainingSeconds;
 
     const activeSnapshot = (activeAttempt.marking_snapshot as Record<string, any>) || {};
     const violationCount = typeof activeAttempt.violation_count === "number"

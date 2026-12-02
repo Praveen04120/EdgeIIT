@@ -207,7 +207,12 @@ export default function CbtExamInterface({
     }
   }, [currentIndex, currentQuestion]);
 
-  // 2. Timer Countdown synchronized with server deadline
+  // 2. Timer Countdown synchronized with server-authoritative deadline
+  const [liveDeadlineAt, setLiveDeadlineAt] = useState<string>(attempt.deadlineAt);
+  const [liveDurationMinutes, setLiveDurationMinutes] = useState<number>(test.durationMinutes);
+  const [durationSyncNotice, setDurationSyncNotice] = useState<string | null>(null);
+  const lastSyncRef = useRef<number>(Date.now());
+
   const [remainingTime, setRemainingTime] = useState<number>(() => {
     const deadlineMs = new Date(attempt.deadlineAt).getTime();
     return Math.max(0, Math.floor((deadlineMs - Date.now()) / 1000));
@@ -242,17 +247,65 @@ export default function CbtExamInterface({
     }
   }, [isSubmitting, attempt.id, router]);
 
+  const applyServerTiming = useCallback(
+    (payload: { deadlineAt?: string; durationMinutes?: number; isExpired?: boolean; expired?: boolean }) => {
+      if (typeof payload.durationMinutes === "number" && payload.durationMinutes > 0) {
+        setLiveDurationMinutes((prev) => {
+          if (prev !== payload.durationMinutes) {
+            setDurationSyncNotice(
+              `Test duration updated by administrator to ${payload.durationMinutes} minutes. Timer synchronized without resetting your attempt.`
+            );
+          }
+          return payload.durationMinutes!;
+        });
+      }
+      if (payload.deadlineAt) {
+        setLiveDeadlineAt(payload.deadlineAt);
+        const diff = Math.max(0, Math.floor((new Date(payload.deadlineAt).getTime() - Date.now()) / 1000));
+        setRemainingTime(diff);
+        if (diff <= 0 || payload.isExpired || payload.expired) {
+          if (timerRef.current) clearInterval(timerRef.current);
+          handleFinalSubmit();
+        }
+      }
+    },
+    [handleFinalSubmit]
+  );
+
+  const syncAttemptTiming = useCallback(
+    async (force = false) => {
+      if (isTerminated || isSubmitting) return;
+      const now = Date.now();
+      if (!force && now - lastSyncRef.current < 4000) return;
+      lastSyncRef.current = now;
+
+      try {
+        const res = await fetch(`/api/student/exam/sync?attemptId=${encodeURIComponent(attempt.id)}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.success) {
+          applyServerTiming(data);
+        }
+      } catch {
+        // Offline/network glitch; will resync automatically on reconnect or next interaction
+      }
+    },
+    [attempt.id, isTerminated, isSubmitting, applyServerTiming]
+  );
+
   useEffect(() => {
     if (isTerminated) return;
 
     const tick = () => {
-      const deadlineMs = new Date(attempt.deadlineAt).getTime();
+      const deadlineMs = new Date(liveDeadlineAt).getTime();
       const diff = Math.max(0, Math.floor((deadlineMs - Date.now()) / 1000));
       setRemainingTime(diff);
 
       if (diff <= 0) {
         if (timerRef.current) clearInterval(timerRef.current);
-        // Time expired! Auto-submit
+        // Time expired! Auto-submit preserving all saved answers
         handleFinalSubmit();
       }
     };
@@ -263,7 +316,40 @@ export default function CbtExamInterface({
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [attempt.deadlineAt, handleFinalSubmit, isTerminated]);
+  }, [liveDeadlineAt, handleFinalSubmit, isTerminated]);
+
+  // Synchronize timing on reconnect, tab focus/visibility resume, and lightweight heartbeat
+  useEffect(() => {
+    if (isTerminated) return;
+    const onOnline = () => syncAttemptTiming(true);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") syncAttemptTiming(true);
+    };
+    window.addEventListener("online", onOnline);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    const syncInterval = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        syncAttemptTiming(false);
+      }
+    }, 20000);
+
+    return () => {
+      window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onVisibility);
+      clearInterval(syncInterval);
+    };
+  }, [syncAttemptTiming, isTerminated]);
+
+  // Trigger lightweight sync when navigating between already-visited questions
+  useEffect(() => {
+    if (!currentQuestion) return;
+    const resp = responses[currentQuestion.questionId];
+    if (resp && resp.responseStatus && resp.responseStatus !== "not_visited") {
+      syncAttemptTiming(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentIndex]);
 
   // Format remaining seconds into HH:MM:SS
   const formatTime = (secs: number) => {
@@ -387,7 +473,11 @@ export default function CbtExamInterface({
       const data = await res.json();
       if (data.success) {
         setAutosaveStatus("saved");
+        applyServerTiming(data);
       } else {
+        if (data.expired) {
+          applyServerTiming(data);
+        }
         setAutosaveStatus("error");
       }
     } catch {
@@ -722,6 +812,23 @@ export default function CbtExamInterface({
           </div>
         </div>
       </section>
+
+      {/* Live Duration Sync Notification */}
+      {durationSyncNotice && (
+        <div className="bg-blue-50 border-b border-blue-200 px-4 py-2 text-xs text-blue-900 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2">
+            <Clock className="w-4 h-4 text-[#173F7A] shrink-0" />
+            <span className="font-semibold">{durationSyncNotice}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDurationSyncNotice(null)}
+            className="text-blue-700 hover:text-blue-950 font-bold text-xs px-2 py-0.5 rounded hover:bg-blue-100"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* 3. Subject Navigation Tabs Bar */}
       <div className="bg-[#EBEFF5] border-b border-slate-300 px-4 py-1.5 flex items-center justify-between gap-3 shrink-0">
@@ -1481,7 +1588,7 @@ export default function CbtExamInterface({
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
                 <p className="font-bold text-[#173F7A] mb-1">General Examination Rules:</p>
                 <ul className="list-disc pl-4 space-y-1 text-slate-600">
-                  <li>Total Duration: {test.durationMinutes} minutes.</li>
+                  <li>Total Duration: {liveDurationMinutes} minutes.</li>
                   <li>Total Marks: {test.totalMarks} points across {questions.length} questions.</li>
                   <li>Positive Marks: +{test.positiveMarks} for every correct response.</li>
                   <li>Negative Marks: -{test.negativeMarks} for every incorrect response.</li>

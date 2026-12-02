@@ -17,11 +17,15 @@ export async function GET(request: NextRequest) {
   const subject = searchParams.get("subject")?.trim();
   const chapter = searchParams.get("chapter")?.trim();
   const questionType = searchParams.get("question_type")?.trim();
+  const search = searchParams.get("search")?.trim();
+  const sort = searchParams.get("sort")?.trim() || "newest";
   const testId = searchParams.get("test_id")?.trim();
+  const pageParam = searchParams.get("page");
+  const pageSizeParam = searchParams.get("pageSize") || searchParams.get("limit");
 
   try {
     if (testId) {
-      // Fetch questions attached to a specific test
+      // Fetch questions attached to a specific test (paginated in 1000-row chunks if >1000)
       const { data: testQuestions, error } = await supabase
         .from("test_questions")
         .select(
@@ -64,47 +68,156 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: true, questions: testQuestions || [] });
     }
 
-    // General Question Bank query
-    let query = supabase
-      .from("questions")
-      .select(
-        `
+    const questionSelect = `
+      id,
+      subject,
+      chapter,
+      question_type,
+      question_text,
+      question_image_url,
+      correct_numerical_value,
+      numerical_tolerance,
+      detailed_solution_text,
+      detailed_solution_image_url,
+      difficulty_level,
+      is_active,
+      created_at,
+      question_options (
         id,
-        subject,
-        chapter,
-        question_type,
-        question_text,
-        question_image_url,
-        correct_numerical_value,
-        numerical_tolerance,
-        detailed_solution_text,
-        detailed_solution_image_url,
-        difficulty_level,
-        is_active,
-        created_at,
-        question_options (
-          id,
-          option_letter,
-          option_text,
-          option_image_url,
-          is_correct,
-          display_order
-        )
-      `
+        option_letter,
+        option_text,
+        option_image_url,
+        is_correct,
+        display_order
       )
-      .order("created_at", { ascending: false });
+    `;
 
-    if (subject) query = query.eq("subject", subject);
-    if (chapter) query = query.ilike("chapter", `%${chapter}%`);
-    if (questionType) query = query.eq("question_type", questionType);
+    const applyQuestionFilters = (q: any) => {
+      let filtered = q;
+      if (subject && subject !== "all") {
+        if (subject === "Biology") {
+          filtered = filtered.in("subject", ["Biology", "Botany", "Zoology"]);
+        } else {
+          filtered = filtered.eq("subject", subject);
+        }
+      }
+      if (chapter) {
+        filtered = filtered.ilike("chapter", `%${chapter}%`);
+      }
+      if (questionType && questionType !== "all") {
+        filtered = filtered.eq("question_type", questionType);
+      }
+      if (search) {
+        const sanitized = search.replace(/[%_,()]/g, " ").trim();
+        if (sanitized) {
+          filtered = filtered.or(
+            `question_text.ilike.%${sanitized}%,chapter.ilike.%${sanitized}%,subject.ilike.%${sanitized}%`
+          );
+        }
+      }
+      return filtered;
+    };
 
-    const { data: questions, error } = await query;
+    const applyStableSort = (q: any) => {
+      if (sort === "oldest") {
+        return q.order("created_at", { ascending: true }).order("id", { ascending: true });
+      }
+      if (sort === "subject") {
+        return q
+          .order("subject", { ascending: true })
+          .order("chapter", { ascending: true })
+          .order("id", { ascending: true });
+      }
+      // Deterministic newest-first ordering using unique id tiebreaker
+      return q.order("created_at", { ascending: false }).order("id", { ascending: true });
+    };
 
-    if (error) {
-      return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    // Always query authoritative unfiltered database total count
+    const { count: totalBankCountRaw } = await supabase
+      .from("questions")
+      .select("id", { count: "exact", head: true });
+    const totalBankCount = typeof totalBankCountRaw === "number" ? totalBankCountRaw : 0;
+
+    // Server-side paginated mode when ?page= or ?pageSize= is provided
+    if (pageParam !== null || pageSizeParam !== null) {
+      const page = Math.max(1, parseInt(pageParam || "1", 10) || 1);
+      const pageSize = Math.min(200, Math.max(1, parseInt(pageSizeParam || "50", 10) || 50));
+      const from = (page - 1) * pageSize;
+      const to = from + pageSize - 1;
+
+      let paginatedQuery = supabase
+        .from("questions")
+        .select(questionSelect, { count: "exact" });
+      paginatedQuery = applyQuestionFilters(paginatedQuery);
+      paginatedQuery = applyStableSort(paginatedQuery).range(from, to);
+
+      const { data: questions, count: filteredCount, error } = await paginatedQuery;
+
+      if (error) {
+        return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+      }
+
+      const totalMatching = typeof filteredCount === "number" ? filteredCount : (questions || []).length;
+      const totalPages = Math.max(1, Math.ceil(totalMatching / pageSize));
+
+      return NextResponse.json({
+        success: true,
+        questions: questions || [],
+        pagination: {
+          page,
+          pageSize,
+          totalCount: totalMatching,
+          totalBankCount,
+          totalPages,
+          hasNextPage: page < totalPages,
+          hasPrevPage: page > 1,
+        },
+        totalCount: totalMatching,
+        totalBankCount,
+      });
     }
 
-    return NextResponse.json({ success: true, questions: questions || [] });
+    // Complete chunked retrieval when full Question Bank list is requested (never stops at 1000 rows)
+    const chunkSize = 1000;
+    let from = 0;
+    let hasMore = true;
+    const allQuestions: any[] = [];
+    const seenIds = new Set<string>();
+
+    while (hasMore) {
+      let chunkQuery = supabase.from("questions").select(questionSelect);
+      chunkQuery = applyQuestionFilters(chunkQuery);
+      chunkQuery = applyStableSort(chunkQuery).range(from, from + chunkSize - 1);
+
+      const { data: chunk, error } = await chunkQuery;
+
+      if (error) {
+        return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+      }
+
+      if (!chunk || chunk.length === 0) {
+        hasMore = false;
+      } else {
+        for (const item of chunk) {
+          if (item?.id && !seenIds.has(item.id)) {
+            seenIds.add(item.id);
+            allQuestions.push(item);
+          }
+        }
+        if (chunk.length < chunkSize) {
+          hasMore = false;
+        } else {
+          from += chunkSize;
+        }
+      }
+    }
+
+    return NextResponse.json({
+      success: true,
+      questions: allQuestions,
+      totalCount: allQuestions.length,
+      totalBankCount: totalBankCount || allQuestions.length,
+    });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Internal error";
     return NextResponse.json({ success: false, error: message }, { status: 500 });

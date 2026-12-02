@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { ADMIN_COOKIE_NAME, verifyAdminSessionToken, isSuperAdmin } from "@/lib/adminAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import { getAllCoursePricing, updateCoursePricing, normalizeCourseCode } from "@/lib/coursePricing";
@@ -188,11 +188,18 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ success: false, error: error.message }, { status: 400 });
     }
 
-    // Trigger immediate ISR cache invalidation across all public pages displaying pricing
+    // Trigger immediate ISR & data cache invalidation across all public pages displaying pricing
     try {
+      revalidateTag("course-pricing");
+      revalidatePath("/", "layout");
       revalidatePath("/");
       revalidatePath("/batches");
       revalidatePath("/batches/[batchId]", "page");
+      revalidatePath("/courses/[courseId]", "page");
+      for (const slug of ["jee-11", "jee-12", "jee-dropper", "neet-11", "neet-12", "neet-dropper"]) {
+        revalidatePath(`/batches/${slug}`);
+        revalidatePath(`/courses/${slug}`);
+      }
       revalidatePath("/api/courses/pricing");
       revalidatePath("/jee-preparation");
       revalidatePath("/neet-preparation");

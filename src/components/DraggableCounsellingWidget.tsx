@@ -12,6 +12,7 @@ export default function DraggableCounsellingWidget() {
   const [isDragging, setIsDragging] = useState(false);
 
   const widgetRef = useRef<HTMLDivElement>(null);
+  const userMovedRef = useRef(false);
   const dragStartRef = useRef<{
     pointerStartX: number;
     pointerStartY: number;
@@ -26,15 +27,17 @@ export default function DraggableCounsellingWidget() {
     hasMoved: false,
   });
 
-  // Calculate default bottom-right position on client mount
+  // Calculate default bottom-right position on client mount (positioned cleanly above bottom FloatingActionBar on mobile)
   useEffect(() => {
     const updateDefaultPos = () => {
+      if (userMovedRef.current) return;
       const isMobile = window.innerWidth < 640;
       // When bubble is visible, account for combined width: bubble (~230px mobile, ~270px desktop) + gap (8px) + button (56px)
       const widgetWidth = bubbleDismissed ? (isMobile ? 64 : 70) : (isMobile ? 290 : 330);
       const widgetHeight = 65;
       const marginX = isMobile ? 12 : 24;
-      const marginY = isMobile ? 16 : 24;
+      // Mobile bottom bar ("100+ Hours with an IITian Every Month") occupies ~72-80px at bottom; place widget cleanly above it
+      const marginY = isMobile ? 88 : 24;
 
       const defaultX = Math.max(8, window.innerWidth - widgetWidth - marginX);
       const defaultY = Math.max(8, window.innerHeight - widgetHeight - marginY);
@@ -88,6 +91,7 @@ export default function DraggableCounsellingWidget() {
 
     if (dist > 6) {
       dragStartRef.current.hasMoved = true;
+      userMovedRef.current = true;
     }
 
     if (dragStartRef.current.hasMoved) {

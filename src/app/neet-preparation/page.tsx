@@ -15,8 +15,10 @@ import {
 import ScoreGradeLogo from "@/components/ScoreGradeLogo";
 import Footer from "@/components/Footer";
 import PublicBatchCard from "@/components/batches/PublicBatchCard";
+import ScrollObserver from "@/components/ScrollObserver";
 import { ALL_BATCHES } from "@/lib/batchData";
 import { getAllBatchPosters } from "@/lib/batchPosters";
+import { getCachedCoursePricing, toBatchCardPricing } from "@/lib/coursePricing";
 import { BOOKING_URL, SITE_URL } from "@/data/config";
 
 export const revalidate = 60;
@@ -55,7 +57,10 @@ export const metadata: Metadata = {
 };
 
 export default async function NeetPreparationPage() {
-  const initialPosters = await getAllBatchPosters();
+  const [initialPosters, pricingMap] = await Promise.all([
+    getAllBatchPosters(),
+    getCachedCoursePricing(),
+  ]);
   const neetBatches = ALL_BATCHES.filter((b) => b.stream === "NEET");
 
   const structuredData = {
@@ -142,6 +147,7 @@ export default async function NeetPreparationPage() {
         </div>
       </header>
 
+      <ScrollObserver />
       <main className="flex-1">
         {/* Hero Section */}
       <section className="relative py-14 sm:py-20 md:py-24 bg-gradient-to-b from-[#E5CBA9]/60 via-[#F1E4D2]/70 to-[#FFFDF9] border-b border-[#315C96]/15">
@@ -192,7 +198,7 @@ export default async function NeetPreparationPage() {
       </section>
 
       {/* 3 Core Benefits */}
-      <section className="py-14 sm:py-20 bg-[#FFFDF9]">
+      <section className="py-14 sm:py-20 bg-[#FFFDF9] reveal-on-scroll">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="text-center max-w-2xl mx-auto space-y-2">
             <span className="text-xs font-bold uppercase tracking-widest text-[#315C96]">
@@ -296,12 +302,14 @@ export default async function NeetPreparationPage() {
                 initialPosters[batch.batchUuid] ||
                 null;
               return (
-                <PublicBatchCard
-                  key={batch.id}
-                  batch={batch}
-                  customPoster={customPoster}
-                  priority={index < 2}
-                />
+                <div key={batch.id} className={`reveal-on-scroll stagger-${(index % 3) + 1}`}>
+                  <PublicBatchCard
+                    batch={batch}
+                    customPoster={customPoster}
+                    priority={index < 2}
+                    pricing={toBatchCardPricing(pricingMap, batch.courseKey)}
+                  />
+                </div>
               );
             })}
           </div>
@@ -309,7 +317,7 @@ export default async function NeetPreparationPage() {
       </section>
 
       {/* FAQ Section */}
-      <section className="py-14 sm:py-20 bg-[#FFFDF9]">
+      <section className="py-14 sm:py-20 bg-[#FFFDF9] reveal-on-scroll">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <div className="text-center space-y-2">
             <h2 className="text-2xl sm:text-3xl font-extrabold font-display text-[#173F7A]">

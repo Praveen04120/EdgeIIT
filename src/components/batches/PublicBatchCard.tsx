@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, Check, Sparkles, ShieldCheck } from "lucide-react";
 import { BatchDetail } from "@/lib/batchData";
 import { BatchPosterData } from "@/lib/batchPosters";
+import LiveBatchCardPrice from "@/components/batches/LiveBatchCardPrice";
 
 interface PublicBatchCardProps {
   batch: BatchDetail;
@@ -13,18 +14,14 @@ interface PublicBatchCardProps {
     actualPrice: number;
     discountedPrice: number;
     discountPercent?: number;
-  };
+  } | null;
 }
 
 export default function PublicBatchCard({
   batch,
   customPoster,
   priority = false,
-  pricing = {
-    actualPrice: 1499,
-    discountedPrice: 999,
-    discountPercent: 33,
-  },
+  pricing,
 }: PublicBatchCardProps) {
   const versionToken = customPoster?.updatedAt
     ? new Date(customPoster.updatedAt).getTime()
@@ -99,20 +96,8 @@ export default function PublicBatchCard({
             {batch.otherExams}
           </div>
 
-          {/* Price Section */}
-          <div className="p-3 rounded-2xl bg-[#F1E4D2]/60 border border-[#315C96]/20 mb-4 flex items-center justify-between">
-            <div className="flex items-baseline gap-2.5">
-              <span className="text-2xl sm:text-3xl font-extrabold text-[#173F7A] leading-none">
-                ₹{pricing.discountedPrice}
-              </span>
-              <span className="text-sm text-slate-600 line-through font-semibold">
-                ₹{pricing.actualPrice}
-              </span>
-            </div>
-            <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-700 text-white uppercase tracking-wider">
-              {pricing.discountPercent || 33}% OFF
-            </span>
-          </div>
+          {/* Price Section (Live Synced with SSR Initial Pricing) */}
+          <LiveBatchCardPrice courseKey={batch.courseKey} initialPricing={pricing} />
 
           {/* Feature list */}
           <div className="space-y-2 mb-4">
