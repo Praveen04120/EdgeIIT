@@ -15,8 +15,9 @@ import {
   Tag,
   Check,
 } from "lucide-react";
-import { useLiveCoursePricing, CoursePricingCardInfo, fetchLivePricing } from "@/lib/livePricingSync";
-import { normalizeCourseCode, calculateStackedPricing } from "@/lib/coursePricing";
+import { useLiveCoursePricing, CoursePricingCardInfo } from "@/lib/livePricingSync";
+import { calculateStackedPricing } from "@/lib/coursePricing";
+import { preloadRazorpayScript } from "@/lib/useRazorpayCheckout";
 
 interface CheckoutCouponModalProps {
   isOpen: boolean;
@@ -30,7 +31,11 @@ interface CheckoutCouponModalProps {
     courseDiscount: number;
     sellingPrice: number;
   } | null;
-  onProceedToPay: (couponCode?: string, expectedSellingPrice?: number) => Promise<void>;
+  onProceedToPay: (
+    couponCode?: string,
+    expectedSellingPrice?: number,
+    idempotencyKey?: string
+  ) => Promise<void>;
   isProcessingPayment: boolean;
 }
 
@@ -57,6 +62,11 @@ export default function CheckoutCouponModal({
   const [priceChangeNotice, setPriceChangeNotice] = useState<string | null>(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [termsError, setTermsError] = useState(false);
+  const [isLocalSubmitting, setIsLocalSubmitting] = useState(false);
+
+  const applyLockRef = useRef(false);
+  const proceedLockRef = useRef(false);
+  const attemptKeyRef = useRef<string>("");
 
   const { getPricingForProgram, refreshPricing } = useLiveCoursePricing();
   const livePricing = programId ? getPricingForProgram(programId) : null;
@@ -66,13 +76,18 @@ export default function CheckoutCouponModal({
     initialPricing || livePricing || null
   );
 
-  // Immediately verify latest pricing whenever the checkout modal opens
+  // Immediately verify latest pricing & warm Razorpay checkout script when modal opens
   useEffect(() => {
     if (isOpen) {
       setPriceChangeNotice(null);
+      attemptKeyRef.current = `chk_${programId}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      preloadRazorpayScript();
       refreshPricing();
+    } else {
+      proceedLockRef.current = false;
+      setIsLocalSubmitting(false);
     }
-  }, [isOpen, refreshPricing]);
+  }, [isOpen, programId, refreshPricing]);
 
   // Synchronize when initialPricing prop arrives or changes
   useEffect(() => {
@@ -150,28 +165,35 @@ export default function CheckoutCouponModal({
 
   if (!isOpen) return null;
 
-  // Handle Apply Coupon
+  // Handle Apply Coupon (single-flight lock + timeout protection)
   const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (applyLockRef.current || isValidating) return;
     const cleanCode = couponInput.trim().toUpperCase().replace(/\s+/g, "");
     if (!cleanCode) return;
 
+    applyLockRef.current = true;
     setIsValidating(true);
     setValidationError(null);
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
 
     try {
       const res = await fetch("/api/coupons/validate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           code: cleanCode,
           programId,
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
 
-      if (data.valid && data.coupon) {
+      if (data?.valid && data?.coupon) {
+        attemptKeyRef.current = `chk_${programId}_${data.coupon.code}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
         setAppliedCoupon({
           code: data.coupon.code,
           discount_amount: data.discount_amount,
@@ -181,24 +203,32 @@ export default function CheckoutCouponModal({
         setCouponInput(data.coupon.code);
         setValidationError(null);
       } else {
-        setValidationError(data.error || "Invalid referral code.");
+        setValidationError(data?.error || "Invalid referral code.");
         setAppliedCoupon(null);
       }
-    } catch {
-      setValidationError("Invalid referral code.");
+    } catch (err: any) {
+      setValidationError(
+        err?.name === "AbortError"
+          ? "Coupon verification timed out. Please try again."
+          : "Unable to validate coupon right now. Please try again."
+      );
       setAppliedCoupon(null);
     } finally {
+      clearTimeout(timer);
       setIsValidating(false);
+      applyLockRef.current = false;
     }
   };
 
-  // Handle Remove Coupon (restores discounted course price)
+  // Handle Remove Coupon (restores discounted course price & issues new attempt key)
   const handleRemoveCoupon = () => {
+    attemptKeyRef.current = `chk_${programId}_nocpn_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     setAppliedCoupon(null);
     setCouponInput("");
     setValidationError(null);
   };
 
+  const isBusy = isProcessingPayment || isLocalSubmitting;
   const actualPrice = coursePricing?.actualPrice ?? 0;
   const courseDiscount = coursePricing?.courseDiscount ?? 0;
   const priceAfterCourseDiscount = coursePricing?.discountedPrice ?? 0;
@@ -481,32 +511,29 @@ export default function CheckoutCouponModal({
           <button
             type="button"
             onClick={async () => {
+              if (proceedLockRef.current || isBusy) return;
               if (!termsAccepted) {
                 setTermsError(true);
                 termsContainerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
                 return;
               }
-              // Pre-flight check against server pricing so stale-price modal never opens Razorpay silently
-              const latestMap = await fetchLivePricing(true);
-              const fresh = latestMap?.[normalizeCourseCode(programId)];
-              if (
-                fresh &&
-                coursePricing &&
-                (fresh.sellingPrice !== coursePricing.sellingPrice ||
-                  fresh.actualPrice !== coursePricing.actualPrice)
-              ) {
-                setCoursePricing(fresh);
-                setPriceChangeNotice(
-                  `Course price was updated to ₹${fresh.discountedPrice}. Your summary has been refreshed—please review and click Proceed again.`
+              proceedLockRef.current = true;
+              setIsLocalSubmitting(true);
+              try {
+                await onProceedToPay(
+                  appliedCoupon?.code,
+                  coursePricing?.sellingPrice,
+                  attemptKeyRef.current || undefined
                 );
-                return;
+              } finally {
+                proceedLockRef.current = false;
+                setIsLocalSubmitting(false);
               }
-              onProceedToPay(appliedCoupon?.code, (fresh || coursePricing)?.sellingPrice);
             }}
-            disabled={!coursePricing || isProcessingPayment}
+            disabled={!coursePricing || isBusy}
             className="w-full py-3 sm:py-3.5 px-5 sm:px-6 rounded-xl sm:rounded-2xl bg-[#173F7A] text-white font-bold text-xs sm:text-sm hover:bg-[#1E4D8F] active:scale-[0.99] transition-all flex items-center justify-center gap-2 shadow-md shadow-[#173F7A]/25 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
           >
-            {isProcessingPayment ? (
+            {isBusy ? (
               <>
                 <RefreshCw className="w-4 h-4 animate-spin text-[#E5CBA9]" />
                 <span>Initializing Secure Checkout...</span>

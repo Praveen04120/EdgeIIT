@@ -18,6 +18,9 @@ import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import { validateCoupon, recordCouponRedemption, STANDARD_BATCH_MAP } from "@/lib/coupons";
 import { getCoursePricingForProgram, calculateStackedPricing } from "@/lib/coursePricing";
 
+// In-process deduplication for concurrent identical order clicks within the same server instance
+const inflightCreateOrders = new Map<string, Promise<NextResponse>>();
+
 export async function POST(request: NextRequest) {
   try {
     // 1. Verify Razorpay credentials configuration
@@ -71,68 +74,149 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 5. Coupon Code Validation and Discount Calculation
-    let couponCode = String(body.couponCode || "").trim().toUpperCase();
-    let discountAmountInr = 0;
-    let discountPercentage = 0;
-    let validatedCoupon: any = null;
+    // 5. Coupon validation, live pricing & optional idempotency lookup in parallel
+    const couponCode = String(body.couponCode || "").trim().toUpperCase();
+    const idempotencyKey = String(body.idempotencyKey || "").trim().slice(0, 96);
+    const supabaseClient = getSupabaseServerClient();
 
-    if (couponCode) {
-      const validation = await validateCoupon(couponCode, programIdentifier);
+    const executeCreateOrder = async (): Promise<NextResponse> => {
+      let discountAmountInr = 0;
+      let discountPercentage = 0;
+      let validatedCoupon: any = null;
 
-      if (!validation.valid) {
-        // Diagnostic reason securely recorded in server-side logs for Super Admin & debugging
-        console.log(
-          `[Create Order Referral Diagnostic] Code: '${couponCode}', Program: '${programIdentifier}', Internal Reason: '${validation.error}'`
-        );
+      const [couponValidation, coursePricing, existingOrderAudit] = await Promise.all([
+        couponCode
+          ? validateCoupon(couponCode, programIdentifier)
+          : Promise.resolve(null),
+        getCoursePricingForProgram(programIdentifier, supabaseClient || undefined),
+        idempotencyKey && supabaseClient
+          ? supabaseClient
+              .from("admin_audit_logs")
+              .select("entity_id, details, created_at")
+              .eq("entity_type", "payments")
+              .eq("action", "PAYMENT_ORDER_CREATED")
+              .filter("details->>idempotency_key", "eq", idempotencyKey)
+              .order("created_at", { ascending: false })
+              .limit(1)
+              .maybeSingle()
+              .then(
+                (r) => r.data,
+                () => null
+              )
+          : Promise.resolve(null),
+      ]);
+
+      if (couponCode && couponValidation) {
+        if (!couponValidation.valid) {
+          console.log(
+            `[Create Order Referral Diagnostic] Code: '${couponCode}', Program: '${programIdentifier}', Internal Reason: '${couponValidation.error}'`
+          );
+          return NextResponse.json(
+            {
+              success: false,
+              error: "Invalid referral code.",
+            },
+            { status: 400 }
+          );
+        }
+
+        validatedCoupon = couponValidation.coupon;
+        discountAmountInr = couponValidation.discountAmount;
+        discountPercentage = couponValidation.discountPercentage;
+      }
+
+      // Protect open checkout modals against silent stale-price charge mismatch
+      if (
+        body.expectedSellingPrice !== undefined &&
+        body.expectedSellingPrice !== null &&
+        Number.isFinite(Number(body.expectedSellingPrice)) &&
+        Math.round(Number(body.expectedSellingPrice)) !== coursePricing.sellingPrice
+      ) {
         return NextResponse.json(
           {
             success: false,
-            error: "Invalid referral code.",
+            priceChanged: true,
+            updatedPricing: coursePricing,
+            error: `Course pricing was recently updated to ₹${coursePricing.sellingPrice}. Your checkout summary has been refreshed—please review and proceed again.`,
           },
-          { status: 400 }
+          { status: 409 }
         );
       }
 
-      validatedCoupon = validation.coupon;
-      discountAmountInr = validation.discountAmount;
-      discountPercentage = validation.discountPercentage;
-    }
-
-    // Resolve course pricing & compute stacked discount (Course Discount + Coupon Discount)
-    const supabaseClient = getSupabaseServerClient();
-    const coursePricing = await getCoursePricingForProgram(programIdentifier, supabaseClient || undefined);
-
-    // Protect open checkout modals against silent stale-price charge mismatch
-    if (
-      body.expectedSellingPrice !== undefined &&
-      body.expectedSellingPrice !== null &&
-      Number.isFinite(Number(body.expectedSellingPrice)) &&
-      Math.round(Number(body.expectedSellingPrice)) !== coursePricing.sellingPrice
-    ) {
-      return NextResponse.json(
-        {
-          success: false,
-          priceChanged: true,
-          updatedPricing: coursePricing,
-          error: `Course pricing was recently updated to ₹${coursePricing.sellingPrice}. Your checkout summary has been refreshed—please review and proceed again.`,
-        },
-        { status: 409 }
+      const stacked = calculateStackedPricing(
+        coursePricing.actualPrice,
+        coursePricing.discountedPrice,
+        discountAmountInr
       );
-    }
 
-    const stacked = calculateStackedPricing(
-      coursePricing.actualPrice,
-      coursePricing.discountedPrice,
-      discountAmountInr
-    );
+      const originalPriceInr = stacked.actualPrice;
+      const discountedPriceInr = stacked.discountedPrice;
+      const courseDiscountInr = stacked.courseDiscount;
+      const finalPriceInr = stacked.finalPrice;
+      const totalDiscountInr = stacked.totalDiscount;
+      const finalPricePaise = Math.round(finalPriceInr * 100);
 
-    const originalPriceInr = stacked.actualPrice;
-    const discountedPriceInr = stacked.discountedPrice;
-    const courseDiscountInr = stacked.courseDiscount;
-    const finalPriceInr = stacked.finalPrice;
-    const totalDiscountInr = stacked.totalDiscount;
-    const finalPricePaise = Math.round(finalPriceInr * 100);
+      // Idempotently reuse a fresh unpaid Razorpay order if repeated click slipped through
+      if (
+        finalPricePaise > 0 &&
+        existingOrderAudit?.details &&
+        existingOrderAudit.entity_id
+      ) {
+        const prev = existingOrderAudit.details as Record<string, any>;
+        const ageMs = Date.now() - new Date(existingOrderAudit.created_at).getTime();
+        const matchesSameRequest =
+          ageMs < 15 * 60 * 1000 &&
+          prev.course_id === courseItem.id &&
+          (prev.coupon_code || "") === (validatedCoupon ? validatedCoupon.code : "") &&
+          Number(prev.amount_paise) === finalPricePaise;
+
+        if (matchesSameRequest) {
+          try {
+            const existingRzpOrder = await razorpay.orders.fetch(existingOrderAudit.entity_id);
+            if (existingRzpOrder && existingRzpOrder.status === "created") {
+              return NextResponse.json(
+                {
+                  success: true,
+                  idempotent: true,
+                  orderId: existingRzpOrder.id,
+                  amount: existingRzpOrder.amount,
+                  currency: existingRzpOrder.currency,
+                  keyId: getRazorpayPublicKey(),
+                  pricing: {
+                    originalPriceInr,
+                    discountedPriceInr,
+                    courseDiscountInr,
+                    discountAmountInr,
+                    discountPercentage,
+                    totalDiscountInr,
+                    finalPriceInr,
+                    finalPricePaise,
+                    couponCode: validatedCoupon ? validatedCoupon.code : null,
+                  },
+                  course: {
+                    id: courseItem.id,
+                    name: courseItem.name,
+                    batchName: courseItem.batchName,
+                    priceInr: finalPriceInr,
+                    originalPriceInr,
+                    discountAmountInr,
+                    discountPercentage,
+                    description: courseItem.description,
+                  },
+                  prefill: {
+                    name: customerName,
+                    email: customerEmail,
+                    contact: customerPhone,
+                  },
+                },
+                { status: 200 }
+              );
+            }
+          } catch {
+            // Fall through and issue fresh order if upstream fetch failed
+          }
+        }
+      }
 
     // 6. Handle 100% Free Coupon (Zero Amount Order)
     // Razorpay does not accept ₹0 orders. We process 100% free coupons via direct secure zero-payment onboarding.
@@ -302,6 +386,7 @@ export async function POST(request: NextRequest) {
             customer_phone: customerPhone || null,
             terms_accepted: body.termsAccepted ? true : false,
             policy_version: body.policyVersion ? String(body.policyVersion) : "2026.11",
+            idempotency_key: idempotencyKey || null,
             timestamp: new Date().toISOString(),
           },
         });
@@ -347,6 +432,22 @@ export async function POST(request: NextRequest) {
       },
       { status: 200 }
     );
+    };
+
+    if (!idempotencyKey) {
+      return await executeCreateOrder();
+    }
+
+    const inflight = inflightCreateOrders.get(idempotencyKey);
+    if (inflight) {
+      return (await inflight).clone();
+    }
+
+    const runPromise = executeCreateOrder().finally(() => {
+      inflightCreateOrders.delete(idempotencyKey);
+    });
+    inflightCreateOrders.set(idempotencyKey, runPromise);
+    return (await runPromise).clone();
   } catch (error: any) {
     console.error("[Razorpay Create Order Error]:", error?.statusCode || error?.status, error?.error || error?.message);
 

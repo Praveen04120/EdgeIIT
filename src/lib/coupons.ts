@@ -291,21 +291,37 @@ export async function getAuthenticatedReferralSession(request: NextRequest): Pro
   };
 }
 
+const storageModeCache = new WeakMap<
+  SupabaseClient,
+  { mode: "coupons_table" | "audit_table"; expiresAt: number }
+>();
+
 /**
  * Detects whether the dedicated `public.coupons` table exists in Supabase schema cache
  * or whether `public.admin_audit_logs` is used as the persistent Supabase storage table.
- * NO LOCAL STORAGE OR MOCK DATA IS EVER USED.
+ * Memoized per client instance for 5 minutes to eliminate repeated PGRST205 probe latency.
  */
 async function getStorageMode(supabase: SupabaseClient): Promise<"coupons_table" | "audit_table"> {
+  const cached = storageModeCache.get(supabase);
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.mode;
+  }
+
+  let detected: "coupons_table" | "audit_table" = "audit_table";
   try {
     const { error } = await supabase.from("coupons").select("id").limit(1);
     if (!error) {
-      return "coupons_table";
+      detected = "coupons_table";
     }
   } catch {
     // Schema cache lookup returned PGRST205 or table does not exist
   }
-  return "audit_table";
+
+  storageModeCache.set(supabase, {
+    mode: detected,
+    expiresAt: Date.now() + 5 * 60 * 1000,
+  });
+  return detected;
 }
 
 /**
@@ -504,11 +520,10 @@ export async function validateCoupon(
 
   const now = new Date();
 
-  // Resolve target batch record from Supabase
+  // Resolve target batch, live course pricing, and coupon catalog in parallel
   let targetBatchId = STANDARD_BATCH_MAP[courseItem.batchName] || "";
   let targetBatchName = courseItem.batchName;
 
-  // Resolve course pricing (Actual Price & Discounted Price)
   let coursePricing = {
     actualPrice: COURSE_PRICE_INR,
     discountedPrice: COURSE_PRICE_INR,
@@ -516,37 +531,47 @@ export async function validateCoupon(
     courseDiscount: 0,
     sellingPrice: COURSE_PRICE_INR,
   };
-  try {
-    coursePricing = await getCoursePricingForProgram(programIdentifier, supabase);
-  } catch (pricingErr) {
-    console.warn("[Course Pricing Resolution Warning]:", pricingErr);
-  }
 
-  try {
-    const { data: batchData } = await supabase
+  let coupon: Coupon | null = null;
+  let couponFetchErr: Error | null = null;
+
+  const [pricingRes, batchRes, couponsRes] = await Promise.all([
+    getCoursePricingForProgram(programIdentifier, supabase).catch((pricingErr) => {
+      console.warn("[Course Pricing Resolution Warning]:", pricingErr);
+      return null;
+    }),
+    supabase
       .from("batches")
       .select("id, name")
       .eq("name", courseItem.batchName)
       .eq("is_active", true)
-      .maybeSingle();
+      .maybeSingle()
+      .then(
+        (res) => res,
+        (err) => {
+          console.warn("[Coupon Batch Lookup Warning]:", err);
+          return { data: null, error: err };
+        }
+      ),
+    fetchCouponsFromDb(supabase).catch((err) => {
+      couponFetchErr = err instanceof Error ? err : new Error("Unknown error");
+      return null;
+    }),
+  ]);
 
-    if (batchData?.id) {
-      targetBatchId = batchData.id;
-      targetBatchName = batchData.name;
-    }
-  } catch (err) {
-    console.warn("[Coupon Batch Lookup Warning]:", err);
+  if (pricingRes) {
+    coursePricing = pricingRes;
   }
 
-  // 2. Fetch coupon record from Supabase
-  let coupon: Coupon | null = null;
-  try {
-    const allCoupons = await fetchCouponsFromDb(supabase);
-    coupon = allCoupons.find((c) => c.code.trim().toUpperCase() === cleanCode) || null;
-  } catch (err: any) {
+  if (batchRes?.data?.id) {
+    targetBatchId = batchRes.data.id;
+    targetBatchName = batchRes.data.name;
+  }
+
+  if (couponFetchErr || !couponsRes) {
     return {
       valid: false,
-      error: "Database query failed: " + (err.message || "Unknown error"),
+      error: "Database query failed: " + ((couponFetchErr as Error | null)?.message || "Unknown error"),
       originalPrice: coursePricing.actualPrice,
       discountedPrice: coursePricing.discountedPrice,
       courseDiscount: coursePricing.courseDiscount,
@@ -557,6 +582,8 @@ export async function validateCoupon(
       hasCourseDiscount: coursePricing.hasDiscount,
     };
   }
+
+  coupon = couponsRes.find((c) => c.code.trim().toUpperCase() === cleanCode) || null;
 
   // 3. Validation checks
   if (!coupon) {
@@ -822,19 +849,17 @@ export async function recordCouponRedemption(params: {
     }
   }
 
-  // audit_table mode in Supabase
+  // audit_table mode in Supabase (race-safe & filtered directly by payment ID)
   try {
-    // Check duplicate payment ID
     const { data: existingLogs } = await supabase
       .from("admin_audit_logs")
-      .select("entity_id, details")
-      .eq("entity_type", "coupon_redemptions");
+      .select("id, entity_id, details, created_at")
+      .eq("entity_type", "coupon_redemptions")
+      .filter("details->>razorpay_payment_id", "eq", paymentId)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true });
 
-    const duplicate = (existingLogs || []).find(
-      (r) => (r.details as CouponRedemption)?.razorpay_payment_id === paymentId
-    );
-
-    if (duplicate) {
+    if (existingLogs && existingLogs.length > 0) {
       return { success: true, alreadyRedeemed: true };
     }
 
@@ -868,6 +893,25 @@ export async function recordCouponRedemption(params: {
       return { success: false, alreadyRedeemed: false, error: insErr.message };
     }
 
+    // Deterministic tie-breaker: if verify-payment & webhook raced concurrently, only the earliest row wins & increments
+    const { data: postInsertRows } = await supabase
+      .from("admin_audit_logs")
+      .select("id, entity_id")
+      .eq("entity_type", "coupon_redemptions")
+      .filter("details->>razorpay_payment_id", "eq", paymentId)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true });
+
+    if (postInsertRows && postInsertRows.length > 1 && postInsertRows[0].entity_id !== redemptionId) {
+      // Lost concurrent race: clean up duplicate row and exit cleanly as already redeemed
+      await supabase
+        .from("admin_audit_logs")
+        .delete()
+        .eq("entity_type", "coupon_redemptions")
+        .eq("entity_id", redemptionId);
+      return { success: true, alreadyRedeemed: true };
+    }
+
     // Increment count on coupon record in Supabase
     let couponEntityId = couponId;
     if (!couponEntityId && couponCode) {
@@ -881,6 +925,7 @@ export async function recordCouponRedemption(params: {
       .select("id, entity_id, details")
       .eq("entity_type", "coupons")
       .or(`entity_id.eq.${couponEntityId || "none"},details->>code.eq.${couponCode || "none"}`)
+      .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
 
@@ -1909,15 +1954,16 @@ export async function syncStudentWithCouponRedemption(params: {
       return true;
     }
 
-    // audit_table mode
-    const { data: rows } = await supabase
+    // audit_table mode: target directly by payment ID instead of scanning all redemptions
+    const { data: matchedRows } = await supabase
       .from("admin_audit_logs")
       .select("id, details")
-      .eq("entity_type", "coupon_redemptions");
+      .eq("entity_type", "coupon_redemptions")
+      .filter("details->>razorpay_payment_id", "eq", params.paymentId)
+      .order("created_at", { ascending: true })
+      .limit(1);
 
-    const matched = (rows || []).find(
-      (r) => (r.details as CouponRedemption)?.razorpay_payment_id === params.paymentId
-    );
+    const matched = matchedRows?.[0];
 
     if (matched && matched.details) {
       const details = matched.details as CouponRedemption;

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import { X, AlertCircle, CheckCircle2 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
@@ -11,8 +11,11 @@ import DetailedFeatures from "@/components/DetailedFeatures";
 import ProgramsSection from "@/components/ProgramsSection";
 import dynamic from "next/dynamic";
 import ScrollObserver from "@/components/ScrollObserver";
+import CheckoutCouponModal from "@/components/CheckoutCouponModal";
+import PaymentProcessingOverlay from "@/components/PaymentProcessingOverlay";
 import { BatchPosterData } from "@/lib/batchPosters";
-import { CoursePricingCardInfo, fetchLivePricing } from "@/lib/livePricingSync";
+import { CoursePricingCardInfo } from "@/lib/livePricingSync";
+import { useRazorpayCheckout, preloadRazorpayScript } from "@/lib/useRazorpayCheckout";
 
 const GuaranteePromoSection = dynamic(() => import("@/components/GuaranteePromoSection"));
 const MentorshipSection = dynamic(() => import("@/components/MentorshipSection"));
@@ -27,7 +30,6 @@ const Footer = dynamic(() => import("@/components/Footer"));
 const FloatingActionBar = dynamic(() => import("@/components/FloatingActionBar"), { ssr: false });
 const LoginModal = dynamic(() => import("@/components/LoginModal"), { ssr: false });
 const PaymentSuccessModal = dynamic(() => import("@/components/PaymentSuccessModal"), { ssr: false });
-const CheckoutCouponModal = dynamic(() => import("@/components/CheckoutCouponModal"), { ssr: false });
 const DraggableCounsellingWidget = dynamic(() => import("@/components/DraggableCounsellingWidget"), { ssr: false });
 
 declare global {
@@ -46,7 +48,6 @@ export default function HomeClient({ initialPosters, initialPricing }: HomeClien
   const [activeExam, setActiveExam] = useState<"JEE" | "NEET">("JEE");
 
   // Buy Now payment state
-  const [purchasingProgramId, setPurchasingProgramId] = useState<string | null>(null);
   const [checkoutModalProgram, setCheckoutModalProgram] = useState<{
     id: string;
     name: string;
@@ -64,210 +65,44 @@ export default function HomeClient({ initialPosters, initialPricing }: HomeClien
     programName: string;
     amount: number;
   } | null>(null);
-  const [toastNotice, setToastNotice] = useState<{
-    type: "info" | "error";
-    message: string;
-  } | null>(null);
 
-  const loadRazorpayScript = (): Promise<boolean> => {
-    return new Promise((resolve) => {
-      if (typeof window !== "undefined" && window.Razorpay) {
-        resolve(true);
-        return;
-      }
-      const script = document.createElement("script");
-      script.src = "https://checkout.razorpay.com/v1/checkout.js";
-      script.async = true;
-      script.onload = () => resolve(true);
-      script.onerror = () => resolve(false);
-      document.body.appendChild(script);
-    });
-  };
+  const closeCheckoutModal = useCallback(() => {
+    setCheckoutModalProgram(null);
+  }, []);
 
-  // Open Coupon & Checkout modal when user clicks "Buy Now" on any program card
+  const {
+    isProcessingPayment,
+    toastNotice,
+    setToastNotice,
+    processingState,
+    initiatePayment,
+    retryPendingVerification,
+    dismissProcessingOverlay,
+  } = useRazorpayCheckout({
+    onCheckoutModalClose: closeCheckoutModal,
+  });
+
+  // Open Coupon & Checkout modal immediately when user clicks "Buy Now"
   const handleBuyNow = (programId: string, programName: string, pricing?: any) => {
     setToastNotice(null);
+    preloadRazorpayScript();
     setCheckoutModalProgram({ id: programId, name: programName, pricing });
   };
 
-  // Proceed with Razorpay payment after coupon application or at original price
-  const handleProceedWithPayment = async (couponCode?: string, expectedSellingPrice?: number) => {
+  // Proceed with Razorpay payment (single-flight locked, with server-side idempotency & recovery)
+  const handleProceedWithPayment = async (
+    couponCode?: string,
+    expectedSellingPrice?: number,
+    idempotencyKey?: string
+  ) => {
     if (!checkoutModalProgram) return;
-    const { id: programId, name: programName } = checkoutModalProgram;
-    if (purchasingProgramId) return; // Prevent duplicate clicks
-
-    setPurchasingProgramId(programId);
-    setToastNotice(null);
-
-    try {
-      const loaded = await loadRazorpayScript();
-      if (!loaded) {
-        setToastNotice({
-          type: "error",
-          message: "Unable to load Razorpay payment gateway. Please check your internet connection.",
-        });
-        setPurchasingProgramId(null);
-        return;
-      }
-
-      // 1. Create order on backend (validates coupon and enforces exact server price)
-      const orderRes = await fetch("/api/create-order", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          programId,
-          couponCode: couponCode || undefined,
-          expectedSellingPrice,
-          termsAccepted: true,
-          termsAcceptedAt: new Date().toISOString(),
-          policyVersion: "2026.11",
-        }),
-      });
-
-      const orderData = await orderRes.json().catch(() => null);
-
-      if (!orderRes.ok || !orderData?.success) {
-        if (orderRes.status === 409 && orderData?.priceChanged) {
-          await fetchLivePricing(true);
-        }
-        setToastNotice({
-          type: "error",
-          message: orderData?.error || "Failed to initialize payment order. Please try again.",
-        });
-        setPurchasingProgramId(null);
-        return;
-      }
-
-      // Handle 100% Free Coupon directly
-      if (orderData.isFree) {
-        setCheckoutModalProgram(null);
-        setPurchasingProgramId(null);
-        setToastNotice({
-          type: "info",
-          message: orderData.message || "Enrollment activated! Redirecting to student dashboard...",
-        });
-        setTimeout(() => {
-          window.location.href = orderData.redirectUrl || "/student";
-        }, 800);
-        return;
-      }
-
-      if (!orderData.orderId) {
-        setToastNotice({
-          type: "error",
-          message: "Failed to initialize payment order with Razorpay.",
-        });
-        setPurchasingProgramId(null);
-        return;
-      }
-
-      const finalAmountInr = orderData.amount / 100;
-
-      // 2. Open official Razorpay Standard Checkout modal with discounted amount
-      const options = {
-        key: orderData.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-        amount: orderData.amount, // discounted paise (e.g. ₹250 = 25000 paise)
-        currency: orderData.currency || "INR",
-        name: "EdgeIIT",
-        description: `${programName} — Online Prep (₹${finalAmountInr})`,
-        image: "/icon.png",
-        order_id: orderData.orderId,
-        prefill: {
-          name: "",
-          email: "",
-          contact: "",
-        },
-        theme: {
-          color: "#173F7A", // EdgeIIT Deep Blue
-        },
-        modal: {
-          ondismiss: () => {
-            setPurchasingProgramId(null);
-            setToastNotice({
-              type: "info",
-              message: "Checkout was cancelled. Your card or UPI was not charged.",
-            });
-          },
-        },
-        handler: async (response: {
-          razorpay_order_id: string;
-          razorpay_payment_id: string;
-          razorpay_signature: string;
-        }) => {
-          setPurchasingProgramId(null);
-          setCheckoutModalProgram(null);
-
-          // 3. Verify Payment Signature on backend
-          try {
-            const verifyRes = await fetch("/api/verify-payment", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-                orderCreationId: response.razorpay_order_id,
-                razorpayOrderId: response.razorpay_order_id,
-                razorpayPaymentId: response.razorpay_payment_id,
-                razorpaySignature: response.razorpay_signature,
-                programId,
-                couponCode: couponCode || undefined,
-              }),
-            });
-
-            const verifyData = await verifyRes.json().catch(() => null);
-
-            if (verifyRes.ok && verifyData?.success && verifyData?.verified) {
-              setToastNotice({
-                type: "info",
-                message: `Payment of ₹${verifyData.amount} verified! Directing to student portal to complete your registration...`,
-              });
-              const destUrl =
-                verifyData.redirectUrl ||
-                `/student?reg_token=${encodeURIComponent(verifyData.registrationToken || "")}`;
-              setTimeout(() => {
-                window.location.href = destUrl;
-              }, 800);
-            } else {
-              setToastNotice({
-                type: "error",
-                message:
-                  verifyData?.error ||
-                  "Payment signature verification failed. Please contact admissions with your payment reference.",
-              });
-            }
-          } catch {
-            setToastNotice({
-              type: "error",
-              message:
-                "Network interruption during verification. Your payment reference was recorded and will be verified via webhook.",
-            });
-          }
-        },
-      };
-
-      const rzpInstance = new (window as any).Razorpay(options);
-
-      rzpInstance.on("payment.failed", (failedRes: any) => {
-        setPurchasingProgramId(null);
-        const reason =
-          failedRes?.error?.description ||
-          failedRes?.error?.reason ||
-          "Payment was declined by your bank or UPI provider.";
-        setToastNotice({
-          type: "error",
-          message: `Payment Failed: ${reason}`,
-        });
-      });
-
-      rzpInstance.open();
-    } catch {
-      setPurchasingProgramId(null);
-      setToastNotice({
-        type: "error",
-        message: "An unexpected error occurred while launching payment checkout.",
-      });
-    }
+    await initiatePayment({
+      programId: checkoutModalProgram.id,
+      programName: checkoutModalProgram.name,
+      couponCode,
+      expectedSellingPrice,
+      idempotencyKey,
+    });
   };
 
   const handleScrollToPrograms = () => {
@@ -307,7 +142,7 @@ export default function HomeClient({ initialPosters, initialPricing }: HomeClien
         {/* SECTION H — Programs and course categories */}
         <ProgramsSection
           onBuyNow={handleBuyNow}
-          purchasingProgramId={purchasingProgramId}
+          purchasingProgramId={isProcessingPayment ? checkoutModalProgram?.id || null : null}
           activeExam={activeExam}
           onTabChange={setActiveExam}
           initialPosters={initialPosters}
@@ -366,9 +201,25 @@ export default function HomeClient({ initialPosters, initialPricing }: HomeClien
           programName={checkoutModalProgram.name}
           initialPricing={checkoutModalProgram.pricing}
           onProceedToPay={handleProceedWithPayment}
-          isProcessingPayment={Boolean(purchasingProgramId)}
+          isProcessingPayment={isProcessingPayment}
         />
       )}
+
+      {/* Full-Screen Dedicated Payment Processing & Recovery Overlay */}
+      <PaymentProcessingOverlay
+        isOpen={processingState.isOpen}
+        stage={processingState.stage}
+        programName={processingState.programName}
+        orderId={processingState.orderId}
+        paymentId={processingState.paymentId}
+        amountInr={processingState.amountInr}
+        statusMessage={processingState.statusMessage}
+        errorMessage={processingState.errorMessage}
+        isRetrying={processingState.isRetrying}
+        onRetryVerification={retryPendingVerification}
+        onDismissError={dismissProcessingOverlay}
+        redirectUrl={processingState.redirectUrl}
+      />
 
       {/* Payment Success Confirmation Modal */}
       <PaymentSuccessModal

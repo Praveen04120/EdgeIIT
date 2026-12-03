@@ -24,6 +24,15 @@ export interface StackedPricingBreakdown {
 }
 
 const DEFAULT_COURSE_PRICE = 750;
+const PRICING_MEMORY_TTL_MS = 3000;
+
+// Process-level capability & short-lived pricing memoization to eliminate repeated 42703 schema-probe roundtrips
+let coursesHasPricingColumns: boolean | null = null;
+let memoryPricingSnapshot: { data: Record<string, CoursePricingInfo>; expiresAt: number } | null = null;
+
+export function invalidateCoursePricingCache(): void {
+  memoryPricingSnapshot = null;
+}
 
 /**
  * Normalizes program string (e.g. "jee-11", "JEE_11", "JEE 11") to standard uppercase code
@@ -93,6 +102,10 @@ export function calculateStackedPricing(
 export async function getAllCoursePricing(
   supabaseClient?: SupabaseClient
 ): Promise<Record<string, CoursePricingInfo>> {
+  if (!supabaseClient && memoryPricingSnapshot && Date.now() < memoryPricingSnapshot.expiresAt) {
+    return memoryPricingSnapshot.data;
+  }
+
   const supabase = supabaseClient || getSupabaseServerClient();
   const pricingMap: Record<string, CoursePricingInfo> = {};
 
@@ -113,19 +126,47 @@ export async function getAllCoursePricing(
   if (!supabase) return pricingMap;
 
   try {
-    // 1. Try querying courses table
-    const { data: courses, error } = await supabase
-      .from("courses")
-      .select("id, code, name, actual_price, discounted_price")
-      .eq("is_active", true);
+    const courseSelectCols =
+      coursesHasPricingColumns === false
+        ? "id, code, name"
+        : "id, code, name, actual_price, discounted_price";
 
-    if (!error && courses && courses.length > 0) {
+    // Run course metadata query & latest pricing audit logs concurrently
+    const [coursesRes, auditRes] = await Promise.all([
+      supabase.from("courses").select(courseSelectCols).eq("is_active", true),
+      supabase
+        .from("admin_audit_logs")
+        .select("details, created_at")
+        .eq("action", "UPDATE_COURSE_PRICING")
+        .order("created_at", { ascending: false })
+        .limit(60),
+    ]);
+
+    let courses: any[] | null = coursesRes.data as any[] | null;
+    if (coursesRes.error && (coursesRes.error.code === "42703" || coursesRes.error.message?.includes("does not exist"))) {
+      coursesHasPricingColumns = false;
+      const fallbackCourses = await supabase
+        .from("courses")
+        .select("id, code, name")
+        .eq("is_active", true);
+      courses = fallbackCourses.data;
+    } else if (!coursesRes.error && courseSelectCols.includes("actual_price")) {
+      coursesHasPricingColumns = true;
+    }
+
+    if (courses && courses.length > 0) {
       courses.forEach((c) => {
         const normCode = normalizeCourseCode(c.code);
-        const actual = typeof c.actual_price === "number" && c.actual_price >= 0 ? c.actual_price : DEFAULT_COURSE_PRICE;
-        const discounted = typeof c.discounted_price === "number" && c.discounted_price >= 0 && c.discounted_price <= actual
-          ? c.discounted_price
-          : actual;
+        const actual =
+          typeof c.actual_price === "number" && c.actual_price >= 0
+            ? c.actual_price
+            : DEFAULT_COURSE_PRICE;
+        const discounted =
+          typeof c.discounted_price === "number" &&
+          c.discounted_price >= 0 &&
+          c.discounted_price <= actual
+            ? c.discounted_price
+            : actual;
         const hasDiscount = discounted < actual;
 
         pricingMap[normCode] = {
@@ -141,13 +182,7 @@ export async function getAllCoursePricing(
       });
     }
 
-    // 2. Also check admin_audit_logs for latest course pricing overrides
-    const { data: auditLogs } = await supabase
-      .from("admin_audit_logs")
-      .select("details, created_at")
-      .eq("action", "UPDATE_COURSE_PRICING")
-      .order("created_at", { ascending: false });
-
+    const auditLogs = auditRes.data;
     if (auditLogs && auditLogs.length > 0) {
       const seenCourses = new Set<string>();
       for (const log of auditLogs) {
@@ -155,10 +190,16 @@ export async function getAllCoursePricing(
         const code = d.course_code ? normalizeCourseCode(d.course_code) : "";
         if (code && !seenCourses.has(code)) {
           seenCourses.add(code);
-          const actual = typeof d.actual_price === "number" && d.actual_price >= 0 ? d.actual_price : DEFAULT_COURSE_PRICE;
-          const discounted = typeof d.discounted_price === "number" && d.discounted_price >= 0 && d.discounted_price <= actual
-            ? d.discounted_price
-            : actual;
+          const actual =
+            typeof d.actual_price === "number" && d.actual_price >= 0
+              ? d.actual_price
+              : DEFAULT_COURSE_PRICE;
+          const discounted =
+            typeof d.discounted_price === "number" &&
+            d.discounted_price >= 0 &&
+            d.discounted_price <= actual
+              ? d.discounted_price
+              : actual;
           const hasDiscount = discounted < actual;
 
           pricingMap[code] = {
@@ -173,6 +214,13 @@ export async function getAllCoursePricing(
           };
         }
       }
+    }
+
+    if (!supabaseClient) {
+      memoryPricingSnapshot = {
+        data: pricingMap,
+        expiresAt: Date.now() + PRICING_MEMORY_TTL_MS,
+      };
     }
   } catch (err) {
     console.warn("[Course Pricing Query Warning]:", err);
@@ -291,18 +339,23 @@ export async function updateCoursePricing(
 
   const now = new Date().toISOString();
 
-  // 2. Try updating columns on courses table
-  try {
-    await supabase
-      .from("courses")
-      .update({
-        actual_price: actualPrice,
-        discounted_price: discountedPrice,
-        updated_at: now,
-      })
-      .eq("id", courseId);
-  } catch (err) {
-    console.warn("[Course Pricing Update Table Warning]:", err);
+  // 2. Try updating columns on courses table only when supported by schema
+  if (coursesHasPricingColumns !== false) {
+    try {
+      const { error: updateErr } = await supabase
+        .from("courses")
+        .update({
+          actual_price: actualPrice,
+          discounted_price: discountedPrice,
+          updated_at: now,
+        })
+        .eq("id", courseId);
+      if (updateErr && updateErr.code === "42703") {
+        coursesHasPricingColumns = false;
+      }
+    } catch (err) {
+      console.warn("[Course Pricing Update Table Warning]:", err);
+    }
   }
 
   // 3. Record in admin_audit_logs for permanent traceability
@@ -320,6 +373,8 @@ export async function updateCoursePricing(
       updated_at: now,
     },
   });
+
+  invalidateCoursePricingCache();
 
   const hasDiscount = discountedPrice < actualPrice;
   const pricing: CoursePricingInfo = {

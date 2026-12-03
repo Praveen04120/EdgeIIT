@@ -9,6 +9,7 @@ import {
   enrollStudentAfterVerifiedPayment,
 } from "@/lib/razorpay";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
+import { getCoursePricingForProgram } from "@/lib/coursePricing";
 import { recordCouponRedemption, STANDARD_BATCH_MAP } from "@/lib/coupons";
 
 /**
@@ -157,6 +158,25 @@ export async function POST(request: NextRequest) {
           }
         } catch (err) {
           console.warn("[Webhook Order Log Lookup Warning]:", err);
+        }
+      }
+
+      if (expectedPaise === null) {
+        const hintProg =
+          notes.courseId ||
+          notes.courseName ||
+          notes.batchName ||
+          orderLogDetails?.course_id ||
+          orderLogDetails?.batch_name ||
+          "";
+        if (hintProg) {
+          try {
+            const liveP = await getCoursePricingForProgram(hintProg, supabase || undefined);
+            const discInr = notes.discountInr ? Number(notes.discountInr) : 0;
+            expectedPaise = Math.max(0, Math.round((liveP.sellingPrice - discInr) * 100));
+          } catch {
+            // fallback below
+          }
         }
       }
 

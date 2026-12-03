@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { normalizeStudentMobile } from "@/lib/phone";
@@ -51,6 +51,8 @@ export default function StudentRegistrationFlow({
 
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isEnteringPortal, setIsEnteringPortal] = useState(false);
+  const finalSubmitLockRef = useRef(false);
 
   // Issued credentials state (Step 3: Confirmation screen)
   const [issuedCredentials, setIssuedCredentials] = useState<{
@@ -163,6 +165,7 @@ export default function StudentRegistrationFlow({
   // Step 2 Submission -> Register Student & Hash Password
   const handleSubmitFinal = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (finalSubmitLockRef.current || isSubmitting) return;
     setFormError(null);
 
     if (password.length < 8) {
@@ -180,6 +183,7 @@ export default function StudentRegistrationFlow({
       setFormError(phoneNorm.error);
       return;
     }
+    finalSubmitLockRef.current = true;
     setIsSubmitting(true);
 
     try {
@@ -212,6 +216,7 @@ export default function StudentRegistrationFlow({
       setFormError("Network communication error. Please check your internet connection.");
     } finally {
       setIsSubmitting(false);
+      finalSubmitLockRef.current = false;
     }
   };
 
@@ -358,11 +363,26 @@ export default function StudentRegistrationFlow({
 
             {/* Primary Action Button */}
             <button
-              onClick={() => onRegistrationComplete(issuedCredentials)}
-              className="w-full py-3.5 px-6 rounded-2xl bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] font-bold text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2 transition-all active:scale-98"
+              type="button"
+              disabled={isEnteringPortal}
+              onClick={() => {
+                if (isEnteringPortal) return;
+                setIsEnteringPortal(true);
+                onRegistrationComplete(issuedCredentials);
+              }}
+              className="w-full py-3.5 px-6 rounded-2xl bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] font-bold text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2 transition-all active:scale-98 disabled:opacity-70 cursor-pointer"
             >
-              <span>Enter Student Portal</span>
-              <ArrowRight className="w-4 h-4 text-[#E5CBA9]" />
+              {isEnteringPortal ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin text-[#E5CBA9]" />
+                  <span>Entering Student Portal...</span>
+                </>
+              ) : (
+                <>
+                  <span>Enter Student Portal</span>
+                  <ArrowRight className="w-4 h-4 text-[#E5CBA9]" />
+                </>
+              )}
             </button>
           </div>
         </div>

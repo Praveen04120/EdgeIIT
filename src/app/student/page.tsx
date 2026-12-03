@@ -12,17 +12,6 @@ export default function StudentPortalRootPage() {
   const [loading, setLoading] = useState(true);
   const [regToken, setRegToken] = useState<string | null>(null);
 
-  // Check URL query parameters for registration token
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      const token = params.get("reg_token");
-      if (token) {
-        setRegToken(token);
-      }
-    }
-  }, []);
-
   const checkSession = async () => {
     try {
       setLoading(true);
@@ -40,7 +29,17 @@ export default function StudentPortalRootPage() {
     }
   };
 
+  // Check URL query parameters for registration token immediately so registration screen never waits on session check
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get("reg_token");
+      if (token) {
+        setRegToken(token);
+        setLoading(false);
+        return;
+      }
+    }
     checkSession();
   }, []);
 

@@ -38,66 +38,34 @@ export async function GET(request: NextRequest) {
     const supabase = getSupabaseServerClient();
     if (supabase) {
       try {
-        // Query genuine students count
-        const { count: studentsCount, error: sErr } = await supabase
-          .from("students")
-          .select("*", { count: "exact", head: true });
-        if (!sErr && typeof studentsCount === "number") {
-          totalStudents = studentsCount;
+        const nowIso = new Date().toISOString();
+        const [sRes, aRes, cRes, bRes, tRes, rRes, counsRes] = await Promise.all([
+          supabase.from("students").select("*", { count: "exact", head: true }),
+          supabase.from("students").select("*", { count: "exact", head: true }).eq("is_active", true),
+          supabase.from("courses").select("*", { count: "exact", head: true }),
+          supabase.from("batches").select("*", { count: "exact", head: true }),
+          supabase.from("tests").select("*", { count: "exact", head: true }),
+          supabase.from("study_resources").select("*", { count: "exact", head: true }),
+          supabase
+            .from("counselling_sessions")
+            .select("*", { count: "exact", head: true })
+            .gte("scheduled_at", nowIso)
+            .eq("status", "scheduled"),
+        ]);
+
+        if (!sRes.error && typeof sRes.count === "number") {
+          totalStudents = sRes.count;
           dbConnected = true;
         }
-
-        // Query genuine active students count
-        const { count: activeCount, error: aErr } = await supabase
-          .from("students")
-          .select("*", { count: "exact", head: true })
-          .eq("is_active", true);
-        if (!aErr && typeof activeCount === "number") {
-          activeStudents = activeCount;
-        }
-
-        // Query genuine courses count
-        const { count: coursesCount, error: cErr } = await supabase
-          .from("courses")
-          .select("*", { count: "exact", head: true });
-        if (!cErr && typeof coursesCount === "number") {
-          totalCourses = coursesCount;
+        if (!aRes.error && typeof aRes.count === "number") activeStudents = aRes.count;
+        if (!cRes.error && typeof cRes.count === "number") {
+          totalCourses = cRes.count;
           dbConnected = true;
         }
-
-        // Query genuine batches count
-        const { count: batchesCount, error: bErr } = await supabase
-          .from("batches")
-          .select("*", { count: "exact", head: true });
-        if (!bErr && typeof batchesCount === "number") {
-          totalBatches = batchesCount;
-        }
-
-        // Query genuine tests count
-        const { count: testsCount, error: tErr } = await supabase
-          .from("tests")
-          .select("*", { count: "exact", head: true });
-        if (!tErr && typeof testsCount === "number") {
-          totalTests = testsCount;
-        }
-
-        // Query genuine study resources count
-        const { count: resCount, error: rErr } = await supabase
-          .from("study_resources")
-          .select("*", { count: "exact", head: true });
-        if (!rErr && typeof resCount === "number") {
-          totalResources = resCount;
-        }
-
-        // Query genuine upcoming counselling sessions
-        const { count: counselCount, error: counsErr } = await supabase
-          .from("counselling_sessions")
-          .select("*", { count: "exact", head: true })
-          .gte("scheduled_at", new Date().toISOString())
-          .eq("status", "scheduled");
-        if (!counsErr && typeof counselCount === "number") {
-          upcomingCounselling = counselCount;
-        }
+        if (!bRes.error && typeof bRes.count === "number") totalBatches = bRes.count;
+        if (!tRes.error && typeof tRes.count === "number") totalTests = tRes.count;
+        if (!rRes.error && typeof rRes.count === "number") totalResources = rRes.count;
+        if (!counsRes.error && typeof counsRes.count === "number") upcomingCounselling = counsRes.count;
       } catch (err) {
         console.error("[Admin Stats] Supabase query error:", err);
         dbError = "Database query failed or tables not yet created";

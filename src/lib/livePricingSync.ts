@@ -209,10 +209,12 @@ export function useLiveCoursePricing(initialMap?: Record<string, CoursePricingCa
     [pricingMap]
   );
 
+  const refreshPricing = useCallback(() => fetchLivePricing(true), []);
+
   return {
     pricingMap,
     isPricingLoaded: Object.keys(pricingMap).length > 0,
     getPricingForProgram,
-    refreshPricing: () => fetchLivePricing(true),
+    refreshPricing,
   };
 }

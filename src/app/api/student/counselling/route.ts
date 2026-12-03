@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedStudent } from "@/lib/studentAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
-import { fetchAllCounsellingBookings } from "@/lib/counsellingSchedule";
+import { CounsellingBooking } from "@/lib/counsellingSchedule";
 
 export async function GET(request: NextRequest) {
   const student = await getAuthenticatedStudent(request);
@@ -46,9 +46,22 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Paid-Batch Student: fetch EdgeIIT internal counselling bookings
-    const allBookings = await fetchAllCounsellingBookings(supabase);
-    const studentBookings = allBookings.filter((b) => b.student_id === student.id);
+    // Paid-Batch Student: fetch ONLY this student's counselling booking logs cleanly
+    const { data: studentBookingRows } = await supabase
+      .from("admin_audit_logs")
+      .select("entity_id, details, created_at")
+      .eq("entity_type", "counselling_bookings")
+      .filter("details->>student_id", "eq", student.id)
+      .order("created_at", { ascending: false });
+
+    const bookingMap = new Map<string, CounsellingBooking>();
+    for (const row of studentBookingRows || []) {
+      const b = (row.details as CounsellingBooking) || null;
+      if (b && b.id && !bookingMap.has(b.id)) {
+        bookingMap.set(b.id, b);
+      }
+    }
+    const studentBookings = Array.from(bookingMap.values());
 
     // Active booking is either requested or confirmed
     const activeBooking = studentBookings.find(

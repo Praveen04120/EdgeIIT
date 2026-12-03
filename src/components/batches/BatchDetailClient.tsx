@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -25,7 +25,9 @@ import {
 import { BatchDetail } from "@/lib/batchData";
 import CheckoutCouponModal from "@/components/CheckoutCouponModal";
 import PaymentSuccessModal from "@/components/PaymentSuccessModal";
-import { useLiveCoursePricing, CoursePricingCardInfo, fetchLivePricing } from "@/lib/livePricingSync";
+import PaymentProcessingOverlay from "@/components/PaymentProcessingOverlay";
+import { useLiveCoursePricing, CoursePricingCardInfo } from "@/lib/livePricingSync";
+import { useRazorpayCheckout, preloadRazorpayScript } from "@/lib/useRazorpayCheckout";
 import ScrollObserver from "@/components/ScrollObserver";
 
 interface BatchDetailClientProps {
@@ -39,11 +41,6 @@ export default function BatchDetailClient({ batch, initialPosters, initialPricin
   const pricing = getPricingForProgram(batch.courseKey);
 
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
-  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
-  const [toastNotice, setToastNotice] = useState<{
-    type: "info" | "error";
-    message: string;
-  } | null>(null);
 
   const [successPayment, setSuccessPayment] = useState<{
     orderId: string;
@@ -52,6 +49,23 @@ export default function BatchDetailClient({ batch, initialPosters, initialPricin
     amount: number;
     redirectUrl?: string;
   } | null>(null);
+
+  const closeCheckoutModal = useCallback(() => {
+    setCheckoutModalOpen(false);
+  }, []);
+
+  const {
+    isProcessingPayment,
+    toastNotice,
+    setToastNotice,
+    processingState,
+    initiatePayment,
+    retryPendingVerification,
+    dismissProcessingOverlay,
+  } = useRazorpayCheckout({
+    scopeProgramId: batch.id,
+    onCheckoutModalClose: closeCheckoutModal,
+  });
 
   const [activeTab, setActiveTab] = useState<
     "overview" | "included" | "schedule" | "guarantee" | "howItWorks" | "about"
@@ -89,190 +103,18 @@ export default function BatchDetailClient({ batch, initialPosters, initialPricin
       ? Math.round(((pricing.actualPrice - pricing.sellingPrice) / pricing.actualPrice) * 100)
       : 0;
 
-  const loadRazorpayScript = (): Promise<boolean> => {
-    return new Promise((resolve) => {
-      if (typeof window !== "undefined" && (window as any).Razorpay) {
-        resolve(true);
-        return;
-      }
-      const script = document.createElement("script");
-      script.src = "https://checkout.razorpay.com/v1/checkout.js";
-      script.async = true;
-      script.onload = () => resolve(true);
-      script.onerror = () => resolve(false);
-      document.body.appendChild(script);
+  const handleProceedWithPayment = async (
+    couponCode?: string,
+    expectedSellingPrice?: number,
+    idempotencyKey?: string
+  ) => {
+    await initiatePayment({
+      programId: batch.id,
+      programName: batch.name,
+      couponCode,
+      expectedSellingPrice,
+      idempotencyKey,
     });
-  };
-
-  const handleProceedWithPayment = async (couponCode?: string, expectedSellingPrice?: number) => {
-    if (isProcessingPayment) return;
-    setIsProcessingPayment(true);
-    setToastNotice(null);
-
-    try {
-      const loaded = await loadRazorpayScript();
-      if (!loaded) {
-        setToastNotice({
-          type: "error",
-          message: "Unable to load Razorpay payment gateway. Please check your internet connection.",
-        });
-        setIsProcessingPayment(false);
-        return;
-      }
-
-      // 1. Create order on backend
-      const orderRes = await fetch("/api/create-order", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          programId: batch.id,
-          couponCode: couponCode || undefined,
-          expectedSellingPrice,
-          termsAccepted: true,
-          termsAcceptedAt: new Date().toISOString(),
-          policyVersion: "2026.11",
-        }),
-      });
-
-      const orderData = await orderRes.json().catch(() => null);
-
-      if (!orderRes.ok || !orderData?.success) {
-        if (orderRes.status === 409 && orderData?.priceChanged) {
-          await fetchLivePricing(true);
-        }
-        setToastNotice({
-          type: "error",
-          message: orderData?.error || "Failed to initialize payment order. Please try again.",
-        });
-        setIsProcessingPayment(false);
-        return;
-      }
-
-      // Handle 100% Free Coupon directly
-      if (orderData.isFree) {
-        setCheckoutModalOpen(false);
-        setIsProcessingPayment(false);
-        setToastNotice({
-          type: "info",
-          message: orderData.message || "Enrollment activated! Redirecting to student dashboard...",
-        });
-        setTimeout(() => {
-          window.location.href = orderData.redirectUrl || "/student";
-        }, 800);
-        return;
-      }
-
-      if (!orderData.orderId) {
-        setToastNotice({
-          type: "error",
-          message: "Failed to initialize payment order with Razorpay.",
-        });
-        setIsProcessingPayment(false);
-        return;
-      }
-
-      const finalAmountInr = orderData.amount / 100;
-
-      // 2. Open official Razorpay modal
-      const options = {
-        key: orderData.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-        amount: orderData.amount,
-        currency: orderData.currency || "INR",
-        name: "EdgeIIT",
-        description: `${batch.name} (₹${finalAmountInr})`,
-        image: "/icon.png",
-        order_id: orderData.orderId,
-        theme: {
-          color: "#173F7A",
-        },
-        modal: {
-          ondismiss: () => {
-            setIsProcessingPayment(false);
-            setToastNotice({
-              type: "info",
-              message: "Checkout was cancelled. Your card or UPI was not charged.",
-            });
-          },
-        },
-        handler: async (response: {
-          razorpay_order_id: string;
-          razorpay_payment_id: string;
-          razorpay_signature: string;
-        }) => {
-          setIsProcessingPayment(false);
-          setCheckoutModalOpen(false);
-
-          try {
-            const verifyRes = await fetch("/api/verify-payment", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                // Official Razorpay parameters (snake_case)
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-                // Backward-compatible camelCase aliases
-                orderCreationId: response.razorpay_order_id,
-                razorpayOrderId: response.razorpay_order_id,
-                razorpayPaymentId: response.razorpay_payment_id,
-                razorpaySignature: response.razorpay_signature,
-                programId: batch.id,
-                programName: batch.name,
-                couponCode: couponCode || undefined,
-              }),
-            });
-
-            const verifyData = await verifyRes.json();
-
-            if (verifyData.success) {
-              const destUrl =
-                verifyData.redirectUrl ||
-                `/student?reg_token=${encodeURIComponent(verifyData.registrationToken || "")}`;
-
-              setToastNotice({
-                type: "info",
-                message: `Payment of ₹${verifyData.amount ?? finalAmountInr} verified! Directing to student portal to complete your registration...`,
-              });
-
-              setSuccessPayment({
-                orderId: response.razorpay_order_id,
-                paymentId: response.razorpay_payment_id,
-                programName: batch.name,
-                amount: finalAmountInr,
-                redirectUrl: destUrl,
-              });
-
-              setTimeout(() => {
-                window.location.href = destUrl;
-              }, 1200);
-            } else {
-              setToastNotice({
-                type: "error",
-                message:
-                  verifyData.error ||
-                  "Payment verification pending. Our team will verify and activate your access.",
-              });
-            }
-          } catch (vErr) {
-            console.error("Payment verification network error:", vErr);
-            setToastNotice({
-              type: "error",
-              message: "Network error verifying payment. Please contact contact@edgeiit.in",
-            });
-          }
-        },
-      };
-
-      const rzp = new (window as any).Razorpay(options);
-      rzp.open();
-    } catch (err) {
-      console.error("Payment flow error:", err);
-      setToastNotice({
-        type: "error",
-        message: "Payment flow encountered an unexpected error. Please try again.",
-      });
-      setIsProcessingPayment(false);
-    }
   };
 
   const scrollToSection = (id: string) => {
@@ -727,11 +569,14 @@ export default function BatchDetailClient({ batch, initialPosters, initialPricin
             <button
               id={`buy-now-sticky-${batch.id}`}
               disabled={!pricing}
+              onMouseEnter={() => preloadRazorpayScript()}
+              onFocus={() => preloadRazorpayScript()}
               onClick={() => {
                 setToastNotice(null);
+                preloadRazorpayScript();
                 setCheckoutModalOpen(true);
               }}
-              className="w-full py-4 px-6 rounded-2xl font-extrabold text-sm sm:text-base transition-all flex items-center justify-center gap-2.5 bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] shadow-lg hover:shadow-xl group disabled:opacity-60"
+              className="w-full py-4 px-6 rounded-2xl font-extrabold text-sm sm:text-base transition-all flex items-center justify-center gap-2.5 bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] shadow-lg hover:shadow-xl group disabled:opacity-60 cursor-pointer"
             >
               <span>{pricing ? `Buy Now — ₹${pricing.sellingPrice}` : "Loading Price..."}</span>
               <ArrowRight className="w-4 h-4 text-[#E5CBA9] group-hover:translate-x-1 transition-transform" />
@@ -787,6 +632,22 @@ export default function BatchDetailClient({ batch, initialPosters, initialPricin
         initialPricing={pricing}
         onProceedToPay={handleProceedWithPayment}
         isProcessingPayment={isProcessingPayment}
+      />
+
+      {/* Full-Screen Dedicated Payment Processing & Recovery Overlay */}
+      <PaymentProcessingOverlay
+        isOpen={processingState.isOpen}
+        stage={processingState.stage}
+        programName={processingState.programName || batch.name}
+        orderId={processingState.orderId}
+        paymentId={processingState.paymentId}
+        amountInr={processingState.amountInr}
+        statusMessage={processingState.statusMessage}
+        errorMessage={processingState.errorMessage}
+        isRetrying={processingState.isRetrying}
+        onRetryVerification={retryPendingVerification}
+        onDismissError={dismissProcessingOverlay}
+        redirectUrl={processingState.redirectUrl}
       />
 
       {/* Payment Success Modal */}
