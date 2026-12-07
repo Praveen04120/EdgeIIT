@@ -34,8 +34,8 @@ export default function MentorsPerspective() {
 
           // Alternating mobile layout: even indices (0, 2) photo on left; odd index (1) photo on right
           const isEven = index % 2 === 0;
-          const useContainFrame =
-            mentor.objectFit === "contain" ||
+          // Neha (1024x1024) & Arun (1024x1024) use natural 1:1 square containers so object-cover fills cleanly with zero empty bands or cropping
+          const isSquarePortrait =
             mentor.id === "mentor-neha" ||
             mentor.id === "mentor-arun" ||
             index > 0;
@@ -54,8 +54,8 @@ export default function MentorsPerspective() {
                 <div className="flex flex-col items-center flex-shrink-0 text-center">
                   <div
                     className={
-                      useContainFrame
-                        ? "relative w-20 h-24 xs:w-24 xs:h-28 sm:w-20 sm:h-24 rounded-xl overflow-hidden border-2 border-[#173F7A] shadow-md bg-[#A19D98]"
+                      isSquarePortrait
+                        ? "relative w-24 h-24 xs:w-28 xs:h-28 sm:w-24 sm:h-24 aspect-square rounded-xl overflow-hidden border-2 border-[#173F7A] shadow-md bg-[#F1E4D2]/30"
                         : "relative w-20 h-24 xs:w-24 xs:h-28 sm:w-20 sm:h-20 rounded-xl sm:rounded-full overflow-hidden border-2 border-[#173F7A] shadow-md bg-[#E5CBA9]/30"
                     }
                   >
@@ -65,10 +65,10 @@ export default function MentorsPerspective() {
                       fill
                       style={{
                         objectPosition:
-                          mentor.objectPosition || (useContainFrame ? "center center" : "center top"),
+                          mentor.objectPosition || (isSquarePortrait ? "center center" : "center top"),
                       }}
-                      className={useContainFrame ? "object-contain" : "object-cover object-top"}
-                      sizes="(max-width: 640px) 100px, 80px"
+                      className={isSquarePortrait ? "object-cover" : "object-cover object-top"}
+                      sizes="(max-width: 640px) 112px, 96px"
                     />
                   </div>
                   <span className="mt-1.5 sm:mt-2 text-[11px] sm:text-sm font-bold text-[#173F7A] leading-tight">

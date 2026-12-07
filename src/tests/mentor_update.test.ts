@@ -36,7 +36,7 @@ function runTests() {
   assert.strictEqual(m2.name, "Neha", "Mentor 2 name must be Neha");
   assert.strictEqual(m2.image, "/images/mentors/neha.jpg", "Mentor 2 image must be /images/mentors/neha.jpg");
   assert.strictEqual(m2.affiliation, "IITian Mentor", "Mentor 2 affiliation must be IITian Mentor");
-  assert.strictEqual(m2.objectFit, "contain", "Mentor 2 objectFit must be contain to remain uncropped");
+  assert.strictEqual(m2.objectFit, "cover", "Mentor 2 objectFit must be cover inside natural 1:1 square frame");
   console.log("[PASS] Mentor 2 updated cleanly to Neha with /images/mentors/neha.jpg");
 
   // Mentor 3 (Arun)
@@ -44,21 +44,22 @@ function runTests() {
   assert.strictEqual(m3.name, "Arun", "Mentor 3 name must be Arun");
   assert.strictEqual(m3.image, "/images/mentors/arun-portrait.jpg", "Mentor 3 image must be /images/mentors/arun-portrait.jpg");
   assert.strictEqual(m3.affiliation, "IITian Mentor", "Mentor 3 affiliation must be IITian Mentor");
-  assert.strictEqual(m3.objectFit, "contain", "Mentor 3 objectFit must be contain so face/forehead/shoulders are uncropped");
+  assert.strictEqual(m3.objectFit, "cover", "Mentor 3 objectFit must be cover inside natural 1:1 square frame");
   assert(m3.quote && m3.quote.length > 20, "Mentor 3 quote must be preserved");
   assert.strictEqual(m3.specialization, "Revision Roadmaps & Test Composure", "Mentor 3 specialization preserved");
-  console.log("[PASS] Mentor 3 (Arun) updated with /images/mentors/arun-portrait.jpg and uncropped object-contain");
+  console.log("[PASS] Mentor 3 (Arun) updated with /images/mentors/arun-portrait.jpg inside natural 1:1 square frame");
 
   // 3. Verify MentorsPerspective component logic
   const componentPath = path.join(process.cwd(), "src", "components", "MentorsPerspective.tsx");
   const componentCode = fs.readFileSync(componentPath, "utf8");
 
-  assert(componentCode.includes("useContainFrame"), "MentorsPerspective must handle uncropped portrait framing cleanly");
-  assert(componentCode.includes("object-contain"), "MentorsPerspective must use object-contain for Neha & Arun uncropped portraits");
-  assert(componentCode.includes("rounded-xl"), "MentorsPerspective must use rounded vertical rectangular portrait frames");
+  assert(componentCode.includes("isSquarePortrait"), "MentorsPerspective must use natural square framing for Neha & Arun");
+  assert(componentCode.includes("aspect-square") && componentCode.includes("object-cover"), "MentorsPerspective must fit 1024x1024 portraits edge-to-edge without blank bands");
+  assert(!componentCode.includes("object-contain"), "MentorsPerspective must NOT leave empty letterbox gaps on square photos");
+  assert(componentCode.includes("rounded-xl"), "MentorsPerspective must keep crisp rounded corners");
   assert(!componentCode.includes("Himanshu"), "MentorsPerspective must NOT contain Himanshu");
   assert(!componentCode.includes("Shlok"), "MentorsPerspective must NOT contain Shlok");
-  console.log("[PASS] MentorsPerspective correctly renders Neha & Arun uncropped with object-contain");
+  console.log("[PASS] MentorsPerspective correctly renders Neha & Arun inside square containers with zero empty space or cropping");
 
   // 4. Verify no remaining "Shlok" or "Himanshu" in data or layout
   const dataMentorsCode = fs.readFileSync(path.join(process.cwd(), "src", "data", "mentors.ts"), "utf8");

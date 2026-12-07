@@ -38,7 +38,7 @@ export const IITIANS_MENTORS: IITianMentor[] = [
     affiliation: "IITian Mentor",
     image: "/images/mentors/neha.jpg",
     objectPosition: "center center",
-    objectFit: "contain",
+    objectFit: "cover",
     specialization: "Concept Mastery & Problem Rhythm",
     description:
       "Helps students identify analytical bottlenecks, evaluate mock test accuracy, and strengthen fundamental problem-solving intuition.",
@@ -57,7 +57,7 @@ export const IITIANS_MENTORS: IITianMentor[] = [
     affiliation: "IITian Mentor",
     image: "/images/mentors/arun-portrait.jpg",
     objectPosition: "center center",
-    objectFit: "contain",
+    objectFit: "cover",
     specialization: "Revision Roadmaps & Test Composure",
     description:
       "Provides structured study roadmaps, exam-day negative-marking control, and regular motivation to keep students consistent throughout their prep.",

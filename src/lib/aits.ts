@@ -520,6 +520,7 @@ export async function createAitsPaper(
     description?: string | null;
     instructions?: string | null;
     examType?: "JEE" | "NEET";
+    durationMinutes?: number;
     totalMarks?: number;
     defaultPositiveMarks?: number;
     defaultNegativeMarks?: number;
@@ -573,6 +574,18 @@ export async function createAitsPaper(
     return { success: false, error: "AITS test title is required." };
   }
 
+  let resolvedDuration = examType === "NEET" ? 200 : AITS_DURATION_MINUTES;
+  if (params.durationMinutes !== undefined && params.durationMinutes !== null) {
+    const parsedDur = parseInt(String(params.durationMinutes), 10);
+    if (isNaN(parsedDur) || parsedDur < 1 || parsedDur > 720) {
+      return {
+        success: false,
+        error: "Duration must be between 1 and 720 minutes.",
+      };
+    }
+    resolvedDuration = parsedDur;
+  }
+
   // Insert real test row in Supabase `tests` (folder_id = null so completely isolated from regular test_folders)
   const { data: insertedTest, error: tErr } = await supabase
     .from("tests")
@@ -581,9 +594,9 @@ export async function createAitsPaper(
       description: params.description?.trim() || null,
       instructions:
         params.instructions?.trim() ||
-        "All India Test Series (AITS) CBT Paper. Window: Sunday 9:00 AM - 3:00 PM IST. Duration: 180 minutes.",
+        `All India Test Series (AITS) CBT Paper. Window: Sunday 9:00 AM - 3:00 PM IST. Duration: ${resolvedDuration} minutes.`,
       exam_type: examType,
-      duration_minutes: AITS_DURATION_MINUTES,
+      duration_minutes: resolvedDuration,
       total_marks:
         params.totalMarks !== undefined && Number.isFinite(Number(params.totalMarks))
           ? Number(params.totalMarks)
@@ -851,7 +864,7 @@ export async function publishAitsSchedule(
       attemptCount: p.attemptCount,
       scheduledDate: assignedDate,
       formattedDate: formatAitsIstDate(assignedDate),
-      windowLabel: "9:00 AM – 3:00 PM IST (180 min)",
+      windowLabel: `9:00 AM – 3:00 PM IST (${p.durationMinutes} min)`,
       alreadyPublished,
     });
   }

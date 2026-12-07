@@ -69,6 +69,12 @@ export async function POST(request: NextRequest) {
           description: body.description,
           instructions: body.instructions,
           examType: body.examType,
+          durationMinutes:
+            body.durationMinutes !== undefined && body.durationMinutes !== ""
+              ? Number(body.durationMinutes)
+              : body.duration_minutes !== undefined && body.duration_minutes !== ""
+                ? Number(body.duration_minutes)
+                : undefined,
           totalMarks: body.totalMarks,
           defaultPositiveMarks: body.defaultPositiveMarks,
           defaultNegativeMarks: body.defaultNegativeMarks,

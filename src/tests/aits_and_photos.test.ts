@@ -32,6 +32,7 @@ import {
   createAitsPaper,
   deleteAitsFolder,
   deleteAitsPaper,
+  getHydratedAitsData,
   loadAitsRegistry,
   publishAitsSchedule,
   reorderAitsPaperSequence,
@@ -42,6 +43,7 @@ import {
   removeBatchAitsScheduleRecord,
   saveBatchAitsScheduleRecord,
 } from "../lib/aitsSchedules";
+import { computeAuthoritativeTiming } from "../lib/examTimer";
 import { getSupabaseServerClient } from "../lib/supabaseServer";
 
 async function run() {
@@ -56,21 +58,22 @@ async function run() {
 
   assert.strictEqual(IITIANS_MENTORS[1].name, "Neha");
   assert.strictEqual(IITIANS_MENTORS[1].image, "/images/mentors/neha.jpg");
-  assert.strictEqual(IITIANS_MENTORS[1].objectFit, "contain");
+  assert.strictEqual(IITIANS_MENTORS[1].objectFit, "cover");
   assert(fs.existsSync(path.join(process.cwd(), "public/images/mentors/neha.jpg")));
 
   assert.strictEqual(IITIANS_MENTORS[2].name, "Arun");
   assert.strictEqual(IITIANS_MENTORS[2].image, "/images/mentors/arun-portrait.jpg");
-  assert.strictEqual(IITIANS_MENTORS[2].objectFit, "contain");
+  assert.strictEqual(IITIANS_MENTORS[2].objectFit, "cover");
   assert(fs.existsSync(path.join(process.cwd(), "public/images/mentors/arun-portrait.jpg")));
 
   const mentorsComp = fs.readFileSync(
     path.join(process.cwd(), "src/components/MentorsPerspective.tsx"),
     "utf8"
   );
-  assert(mentorsComp.includes("object-contain"), "Must use uncropped object-contain styling");
+  assert(mentorsComp.includes("aspect-square"), "Neha & Arun 1024x1024 images must use 1:1 square aspect-square framing");
+  assert(!mentorsComp.includes("object-contain"), "Must not use object-contain causing top/bottom empty letterbox bars");
   assert(!mentorsComp.includes("Shlok"), "Shlok must be replaced by Neha");
-  console.log("[PASS] Part 1: Homepage photos (Shankar intact, Neha & Arun uncropped)");
+  console.log("[PASS] Part 1: Homepage photos (Shankar intact, Neha & Arun natural 1:1 square cover)");
 
   // 2. Sunday Date Calendar Math (First date Sunday Dec 13, 2026)
   assert.strictEqual(FIRST_AITS_DATE, "2026-12-13");
@@ -224,19 +227,61 @@ async function run() {
     assert(fRes.success && fRes.folder, `Temp folder creation failed: ${fRes.error}`);
     tempFolderId = fRes.folder.id;
 
-    // Create 19 papers -> Publish MUST reject < 20
-    for (let i = 1; i <= 19; i++) {
+    // Create 18 papers with 180m (JEE) + 1 paper with 200m (NEET custom duration check) -> Publish MUST reject < 20
+    for (let i = 1; i <= 18; i++) {
       const pRes = await createAitsPaper(
         {
           aitsFolderId: tempFolderId,
           title: `TEMP AITS Verification #${i}`,
           examType: "JEE",
+          durationMinutes: 180,
         },
         supabase
       );
       assert(pRes.success && pRes.paper, `Paper #${i} creation failed: ${pRes.error}`);
       tempPaperIds.push(pRes.paper.testId);
     }
+
+    const neet200Res = await createAitsPaper(
+      {
+        aitsFolderId: tempFolderId,
+        title: `TEMP NEET 200-Min AITS Verification #19`,
+        examType: "NEET",
+        durationMinutes: 200,
+      },
+      supabase
+    );
+    assert(neet200Res.success && neet200Res.paper, `NEET 200m creation failed: ${neet200Res.error}`);
+    tempPaperIds.push(neet200Res.paper.testId);
+
+    // Reload via getHydratedAitsData & verify paper #19 persisted 200 min and paper #1 kept 180 min independently
+    const hydratedBeforeEdit = await getHydratedAitsData(supabase);
+    const loadedNeet200 = hydratedBeforeEdit.papers.find((p) => p.testId === neet200Res.paper!.testId);
+    const loadedJee180 = hydratedBeforeEdit.papers.find((p) => p.testId === tempPaperIds[0]);
+    assert.strictEqual(loadedNeet200?.durationMinutes, 200, "NEET AITS paper must persist 200 minutes on reload");
+    assert.strictEqual(loadedJee180?.durationMinutes, 180, "JEE AITS paper must independently retain 180 minutes");
+
+    // Verify editing one AITS paper duration in tests table does not alter any other paper
+    await supabase
+      .from("tests")
+      .update({ duration_minutes: 210 })
+      .eq("id", neet200Res.paper!.testId);
+    const hydratedAfterEdit = await getHydratedAitsData(supabase);
+    assert.strictEqual(
+      hydratedAfterEdit.papers.find((p) => p.testId === neet200Res.paper!.testId)?.durationMinutes,
+      210,
+      "Edited NEET paper must reflect 210 minutes"
+    );
+    assert.strictEqual(
+      hydratedAfterEdit.papers.find((p) => p.testId === tempPaperIds[0])?.durationMinutes,
+      180,
+      "Editing one AITS paper duration must NOT affect other papers"
+    );
+    // Restore back to 200 min for schedule verification
+    await supabase
+      .from("tests")
+      .update({ duration_minutes: 200 })
+      .eq("id", neet200Res.paper!.testId);
 
     const prematurePublish = await publishAitsSchedule(tempFolderId, {}, supabase);
     assert.strictEqual(prematurePublish.success, false, "Must reject publishing with only 19 papers");
@@ -274,7 +319,25 @@ async function run() {
     const pub = await publishAitsSchedule(tempFolderId, {}, supabase);
     assert(pub.success && pub.plan && pub.plan.length === AITS_REQUIRED_PAPER_COUNT, `Publish failed: ${pub.error}`);
     assert.strictEqual(pub.plan[0].scheduledDate, "2026-12-13");
+    assert(pub.plan[0].windowLabel.includes("180 min"), "JEE 180m paper must show 180 min window label");
+    assert(pub.plan[18].windowLabel.includes("200 min"), "NEET 200m paper must show 200 min window label");
     assert.strictEqual(pub.plan[19].scheduledDate, "2027-04-25");
+
+    // Verify 200-minute timer calculation & countdown semantics via existing computeAuthoritativeTiming
+    const startMs = Date.parse("2026-12-13T10:00:00.000Z");
+    const t0 = computeAuthoritativeTiming({
+      startedAt: new Date(startMs).toISOString(),
+      durationMinutes: 200,
+      nowMs: startMs,
+    });
+    assert.strictEqual(t0.durationMinutes, 200);
+    assert.strictEqual(t0.remainingSeconds, 200 * 60);
+    const tPlus60s = computeAuthoritativeTiming({
+      startedAt: new Date(startMs).toISOString(),
+      durationMinutes: 200,
+      nowMs: startMs + 60_000,
+    });
+    assert.strictEqual(tPlus60s.remainingSeconds, 200 * 60 - 60);
 
     // Idempotent second publish
     const pubAgain = await publishAitsSchedule(tempFolderId, {}, supabase);

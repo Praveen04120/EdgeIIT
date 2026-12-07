@@ -170,7 +170,7 @@ export default function StudentAitsView() {
             {folders.length > 0
               ? `Assigned Track: ${folders.map((f) => f.name).join(" • ")}. `
               : ""}
-            Every Sunday between <strong className="text-white">9:00 AM and 3:00 PM IST</strong> (180-minute full CBT attempt, 1 attempt per paper). Starting even at 2:59 PM grants your complete 180 minutes.
+            Every Sunday between <strong className="text-white">9:00 AM and 3:00 PM IST</strong> (full CBT duration as configured for each paper, 1 attempt per paper). Starting even at 2:59 PM grants your paper&apos;s complete allotted duration.
           </p>
         </div>
 

@@ -94,12 +94,34 @@ export default function AitsManagement({ onEditTestQuestions }: AitsManagementPr
     title: "",
     description: "",
     examType: "JEE" as "JEE" | "NEET",
+    durationMinutes: 180,
     totalMarks: 300,
     defaultPositiveMarks: 4,
     defaultNegativeMarks: 1,
     sequenceNumber: "",
   });
   const [isSavingPaper, setIsSavingPaper] = useState(false);
+
+  // Edit AITS Test Name & Duration Modal State (reuses existing PUT /api/admin/tests)
+  const [editDurationModal, setEditDurationModal] = useState<{
+    isOpen: boolean;
+    testId: string;
+    currentTitle: string;
+    newTitle: string;
+    currentDurationMinutes: number;
+    newDurationMinutes: number;
+    isSaving: boolean;
+    error: string | null;
+  }>({
+    isOpen: false,
+    testId: "",
+    currentTitle: "",
+    newTitle: "",
+    currentDurationMinutes: 180,
+    newDurationMinutes: 180,
+    isSaving: false,
+    error: null,
+  });
 
   // Create / edit folder modal state
   const [showFolderModal, setShowFolderModal] = useState(false);
@@ -183,12 +205,75 @@ export default function AitsManagement({ onEditTestQuestions }: AitsManagementPr
         : `AITS Mock #${nextSeq}`,
       description: "",
       examType: defaultExamType,
+      durationMinutes: defaultExamType === "NEET" ? 200 : 180,
       totalMarks: defaultExamType === "NEET" ? 720 : 300,
       defaultPositiveMarks: 4,
       defaultNegativeMarks: 1,
       sequenceNumber: nextSeq <= 20 ? String(nextSeq) : "",
     });
     setShowPaperModal(true);
+  };
+
+  const handleSaveAitsDurationAndTitle = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editDurationModal.testId) return;
+    const trimmed = editDurationModal.newTitle.trim();
+    if (!trimmed) {
+      setEditDurationModal((prev) => ({ ...prev, error: "Test title cannot be empty." }));
+      return;
+    }
+    const parsedDuration = parseInt(String(editDurationModal.newDurationMinutes), 10);
+    if (isNaN(parsedDuration) || parsedDuration < 1 || parsedDuration > 720) {
+      setEditDurationModal((prev) => ({
+        ...prev,
+        error: "Duration must be between 1 and 720 minutes.",
+      }));
+      return;
+    }
+
+    setEditDurationModal((prev) => ({ ...prev, isSaving: true, error: null }));
+    try {
+      const res = await fetch("/api/admin/tests", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: editDurationModal.testId,
+          title: trimmed,
+          duration_minutes: parsedDuration,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        const activeSyncMsg =
+          data.updatedActiveAttemptsCount && data.updatedActiveAttemptsCount > 0
+            ? ` (${data.updatedActiveAttemptsCount} active attempt timer(s) updated live)`
+            : "";
+        setSuccessMsg(`AITS paper updated successfully!${activeSyncMsg}`);
+        setEditDurationModal({
+          isOpen: false,
+          testId: "",
+          currentTitle: "",
+          newTitle: "",
+          currentDurationMinutes: 180,
+          newDurationMinutes: 180,
+          isSaving: false,
+          error: null,
+        });
+        await fetchAitsData();
+      } else {
+        setEditDurationModal((prev) => ({
+          ...prev,
+          isSaving: false,
+          error: data.error || "Failed updating AITS duration.",
+        }));
+      }
+    } catch {
+      setEditDurationModal((prev) => ({
+        ...prev,
+        isSaving: false,
+        error: "Network error updating AITS paper.",
+      }));
+    }
   };
 
   const handleCreatePaper = async (e: React.FormEvent) => {
@@ -429,7 +514,7 @@ export default function AitsManagement({ onEditTestQuestions }: AitsManagementPr
           </div>
           <p className="text-xs text-slate-600 mt-0.5">
             Upload 20 weekly AITS papers per folder. Publishing locks 20 consecutive Sundays starting{" "}
-            <strong className="text-slate-900">Sunday, 13 Dec 2026</strong> (9:00 AM – 3:00 PM IST, 180 min).
+            <strong className="text-slate-900">Sunday, 13 Dec 2026</strong> (9:00 AM – 3:00 PM IST window; configurable duration per test).
           </p>
         </div>
 
@@ -672,6 +757,26 @@ export default function AitsManagement({ onEditTestQuestions }: AitsManagementPr
                         <td className="px-4 py-3 text-right whitespace-nowrap space-x-1.5">
                           <button
                             type="button"
+                            onClick={() =>
+                              setEditDurationModal({
+                                isOpen: true,
+                                testId: paper.testId,
+                                currentTitle: paper.title,
+                                newTitle: paper.title,
+                                currentDurationMinutes: paper.durationMinutes || (paper.examType === "NEET" ? 200 : 180),
+                                newDurationMinutes: paper.durationMinutes || (paper.examType === "NEET" ? 200 : 180),
+                                isSaving: false,
+                                error: null,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 font-semibold text-[11px]"
+                            title="Edit Test Name & Duration"
+                          >
+                            <Clock className="w-3 h-3" />
+                            Edit Duration
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => onEditTestQuestions(paper.testId)}
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#173F7A] text-white hover:bg-[#1E4D8F] font-bold text-[11px]"
                           >
@@ -818,6 +923,7 @@ export default function AitsManagement({ onEditTestQuestions }: AitsManagementPr
                       ...paperForm,
                       aitsFolderId: e.target.value,
                       examType: ex,
+                      durationMinutes: ex === "NEET" ? 200 : 180,
                       totalMarks: ex === "NEET" ? 720 : 300,
                     });
                   }}
@@ -863,13 +969,15 @@ export default function AitsManagement({ onEditTestQuestions }: AitsManagementPr
                   <label className="block text-xs font-bold text-slate-700 mb-1">Exam Type</label>
                   <select
                     value={paperForm.examType}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const nextEx = e.target.value as "JEE" | "NEET";
                       setPaperForm({
                         ...paperForm,
-                        examType: e.target.value as "JEE" | "NEET",
-                        totalMarks: e.target.value === "NEET" ? 720 : 300,
-                      })
-                    }
+                        examType: nextEx,
+                        durationMinutes: nextEx === "NEET" ? 200 : 180,
+                        totalMarks: nextEx === "NEET" ? 720 : 300,
+                      });
+                    }}
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white text-slate-900"
                   >
                     <option value="JEE">JEE</option>
@@ -889,12 +997,23 @@ export default function AitsManagement({ onEditTestQuestions }: AitsManagementPr
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Duration</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Duration (Minutes) *
+                  </label>
                   <input
-                    type="text"
-                    readOnly
-                    value="180 min (3 Hours)"
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-100 text-slate-700 font-semibold"
+                    type="number"
+                    required
+                    min={1}
+                    max={720}
+                    value={paperForm.durationMinutes}
+                    onChange={(e) =>
+                      setPaperForm({
+                        ...paperForm,
+                        durationMinutes: parseInt(e.target.value, 10) || 1,
+                      })
+                    }
+                    placeholder="180 (JEE) / 200 (NEET)"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold"
                   />
                 </div>
               </div>
@@ -926,6 +1045,112 @@ export default function AitsManagement({ onEditTestQuestions }: AitsManagementPr
                   className="px-5 py-2 rounded-xl bg-[#173F7A] text-white text-xs font-bold hover:bg-[#1E4D8F] disabled:opacity-50"
                 >
                   {isSavingPaper ? "Creating..." : "Create AITS Paper"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit AITS Test Name & Duration Modal (reuses existing PUT /api/admin/tests pipeline) */}
+      {editDurationModal.isOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 text-slate-800">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2 text-[#173F7A]">
+                <Clock className="w-4 h-4" />
+                <h3 className="text-base font-extrabold text-slate-900">Edit AITS Test Name &amp; Duration</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setEditDurationModal({
+                    isOpen: false,
+                    testId: "",
+                    currentTitle: "",
+                    newTitle: "",
+                    currentDurationMinutes: 180,
+                    newDurationMinutes: 180,
+                    isSaving: false,
+                    error: null,
+                  })
+                }
+                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveAitsDurationAndTitle} className="mt-4 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Test Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={editDurationModal.newTitle}
+                  onChange={(e) =>
+                    setEditDurationModal((prev) => ({ ...prev, newTitle: e.target.value }))
+                  }
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white text-slate-900 font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Duration (Minutes) *
+                </label>
+                <input
+                  type="number"
+                  required
+                  min={1}
+                  max={720}
+                  value={editDurationModal.newDurationMinutes}
+                  onChange={(e) =>
+                    setEditDurationModal((prev) => ({
+                      ...prev,
+                      newDurationMinutes: parseInt(e.target.value, 10) || 1,
+                    }))
+                  }
+                  placeholder="e.g. 180 or 200"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold"
+                />
+                <span className="text-[11px] text-slate-500 mt-1 block">
+                  Current duration: {editDurationModal.currentDurationMinutes} minutes. Updating synchronises with ongoing attempts and sets future attempts cleanly for this paper only.
+                </span>
+              </div>
+
+              {editDurationModal.error && (
+                <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+                  {editDurationModal.error}
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  disabled={editDurationModal.isSaving}
+                  onClick={() =>
+                    setEditDurationModal({
+                      isOpen: false,
+                      testId: "",
+                      currentTitle: "",
+                      newTitle: "",
+                      currentDurationMinutes: 180,
+                      newDurationMinutes: 180,
+                      isSaving: false,
+                      error: null,
+                    })
+                  }
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={editDurationModal.isSaving}
+                  className="px-5 py-2 rounded-xl bg-[#173F7A] text-white text-xs font-bold hover:bg-[#1E4D8F] disabled:opacity-50"
+                >
+                  {editDurationModal.isSaving ? "Saving..." : "Save Duration & Title"}
                 </button>
               </div>
             </form>
@@ -1035,6 +1260,112 @@ export default function AitsManagement({ onEditTestQuestions }: AitsManagementPr
                   className="px-5 py-2 rounded-xl bg-[#173F7A] text-white text-xs font-bold hover:bg-[#1E4D8F] disabled:opacity-50"
                 >
                   {isSavingFolder ? "Saving..." : editingFolder ? "Update Folder" : "Create Folder"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit AITS Test Name & Duration Modal (reuses existing PUT /api/admin/tests pipeline) */}
+      {editDurationModal.isOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 text-slate-800">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2 text-[#173F7A]">
+                <Clock className="w-4 h-4" />
+                <h3 className="text-base font-extrabold text-slate-900">Edit AITS Test Name &amp; Duration</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setEditDurationModal({
+                    isOpen: false,
+                    testId: "",
+                    currentTitle: "",
+                    newTitle: "",
+                    currentDurationMinutes: 180,
+                    newDurationMinutes: 180,
+                    isSaving: false,
+                    error: null,
+                  })
+                }
+                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveAitsDurationAndTitle} className="mt-4 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Test Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={editDurationModal.newTitle}
+                  onChange={(e) =>
+                    setEditDurationModal((prev) => ({ ...prev, newTitle: e.target.value }))
+                  }
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white text-slate-900 font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Duration (Minutes) *
+                </label>
+                <input
+                  type="number"
+                  required
+                  min={1}
+                  max={720}
+                  value={editDurationModal.newDurationMinutes}
+                  onChange={(e) =>
+                    setEditDurationModal((prev) => ({
+                      ...prev,
+                      newDurationMinutes: parseInt(e.target.value, 10) || 1,
+                    }))
+                  }
+                  placeholder="e.g. 180 or 200"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold"
+                />
+                <span className="text-[11px] text-slate-500 mt-1 block">
+                  Current duration: {editDurationModal.currentDurationMinutes} minutes. Updating synchronises with ongoing attempts and sets future attempts cleanly for this paper only.
+                </span>
+              </div>
+
+              {editDurationModal.error && (
+                <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+                  {editDurationModal.error}
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  disabled={editDurationModal.isSaving}
+                  onClick={() =>
+                    setEditDurationModal({
+                      isOpen: false,
+                      testId: "",
+                      currentTitle: "",
+                      newTitle: "",
+                      currentDurationMinutes: 180,
+                      newDurationMinutes: 180,
+                      isSaving: false,
+                      error: null,
+                    })
+                  }
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={editDurationModal.isSaving}
+                  className="px-5 py-2 rounded-xl bg-[#173F7A] text-white text-xs font-bold hover:bg-[#1E4D8F] disabled:opacity-50"
+                >
+                  {editDurationModal.isSaving ? "Saving..." : "Save Duration & Title"}
                 </button>
               </div>
             </form>
