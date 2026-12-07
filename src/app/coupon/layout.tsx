@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Referral Code Tracking Portal | EdgeIIT",
+  title: "Referral Code Tracking Portal",
   description: "Track referral codes, registrations, student enrollments and referral performance.",
   robots: {
     index: false,
