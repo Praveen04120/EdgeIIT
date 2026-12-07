@@ -280,7 +280,7 @@ export async function getAuthenticatedReferralSession(request: NextRequest): Pro
   }
 
   if (!coupon.referral_portal_enabled) {
-    return { authenticated: false, error: "Referral portal access is disabled for this account." };
+    return { authenticated: false, error: "Referral Code Tracking Portal access is disabled for this account." };
   }
 
   return {

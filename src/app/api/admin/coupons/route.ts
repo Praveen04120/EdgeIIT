@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}));
 
-    // Referral portal fields validation
+    // Referral Code Tracking Portal fields validation
     let referralPasswordHash: string | undefined = undefined;
     const referralPortalEnabled = body.referral_portal_enabled !== undefined ? Boolean(body.referral_portal_enabled) : false;
 
@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
       const rawPass = String(body.referral_password || "").trim();
       if (!rawPass || rawPass.length < 8) {
         return NextResponse.json(
-          { success: false, error: "Referral portal password must be at least 8 characters in length." },
+          { success: false, error: "Referral Code Tracking Portal password must be at least 8 characters in length." },
           { status: 400 }
         );
       }
@@ -161,7 +161,7 @@ export async function PUT(request: NextRequest) {
       const rawPass = String(body.referral_password).trim();
       if (rawPass.length < 8) {
         return NextResponse.json(
-          { success: false, error: "Referral portal password must be at least 8 characters in length." },
+          { success: false, error: "Referral Code Tracking Portal password must be at least 8 characters in length." },
           { status: 400 }
         );
       }

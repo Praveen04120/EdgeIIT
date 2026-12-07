@@ -96,18 +96,14 @@ async function runTargetedFixesTests() {
     "Incomplete 'E' box logo in login header must be replaced"
   );
 
-  // Verify login heading is white (#FFFFFF)
+  // Verify login heading is white (#FFFFFF) with updated portal branding
   assert(
-    couponPageContent.includes("Coaching Centre Referral Portal") &&
-    couponPageContent.includes("style={{ color: \"#FFFFFF\" }}"),
-    "Login heading 'Coaching Centre Referral Portal' must have explicit white color style"
-  );
-
-  // Verify dashboard heading is white (#FFFFFF)
-  assert(
-    couponPageContent.includes("Coaching Centre Referral Dashboard") &&
-    couponPageContent.includes("style={{ color: \"#FFFFFF\" }}"),
-    "Dashboard heading 'Coaching Centre Referral Dashboard' must have explicit white color style"
+    couponPageContent.includes("Referral Code Tracking Portal") &&
+    couponPageContent.includes("Track referral codes, registrations, student enrollments and referral performance.") &&
+    couponPageContent.includes("style={{ color: \"#FFFFFF\" }}") &&
+    !couponPageContent.includes("Coaching Centre Referral Portal") &&
+    !couponPageContent.includes("Coaching Centre Referral Dashboard"),
+    "Portal headings must use 'Referral Code Tracking Portal' with explicit white color style and zero outdated references"
   );
   console.log("  ✓ Complete official EdgeIIT logo component rendered on Login & Dashboard headers");
   console.log("  ✓ Incomplete 'E' placeholder completely removed");

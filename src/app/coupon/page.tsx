@@ -290,7 +290,7 @@ export default function ReferralPortalPage() {
         </div>
         <div className="flex items-center gap-2 text-sm text-slate-500 font-semibold">
           <RefreshCw className="w-4 h-4 animate-spin text-[#173F7A]" />
-          <span>Connecting to Coaching Centre Referral Portal...</span>
+          <span>Connecting to Referral Code Tracking Portal...</span>
         </div>
       </div>
     );
@@ -329,13 +329,13 @@ export default function ReferralPortalPage() {
                 className="text-xl font-black tracking-tight text-white !text-white"
                 style={{ color: "#FFFFFF" }}
               >
-                Coaching Centre Referral Portal
+                Referral Code Tracking Portal
               </h1>
               <p
                 className="text-xs text-white/90 !text-white/90 mt-1.5 max-w-xs mx-auto leading-relaxed"
                 style={{ color: "rgba(255, 255, 255, 0.9)" }}
               >
-                Track your registrations, student enrollments and referral performance.
+                Track referral codes, registrations, student enrollments and referral performance.
               </p>
             </div>
 
@@ -449,7 +449,7 @@ export default function ReferralPortalPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           {/* Brand & Partner Identity */}
           <div className="flex items-center gap-3">
-            <Link href="/coupon" className="flex items-center py-1 shrink-0" title="EdgeIIT Referral Portal">
+            <Link href="/coupon" className="flex items-center py-1 shrink-0" title="EdgeIIT Referral Code Tracking Portal">
               <ScoreGradeLogo variant="header" />
             </Link>
             <div className="border-l border-slate-200 pl-3">
@@ -509,7 +509,7 @@ export default function ReferralPortalPage() {
             {/* Logout */}
             <button
               onClick={handleLogout}
-              title="Log out of Referral Portal"
+              title="Log out of Referral Code Tracking Portal"
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200/80 hover:bg-rose-100 transition-colors cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
@@ -530,7 +530,7 @@ export default function ReferralPortalPage() {
                 className="text-lg font-black tracking-tight text-white !text-white"
                 style={{ color: "#FFFFFF" }}
               >
-                {activePartnerName ? `${activePartnerName} — Referral Dashboard` : "Coaching Centre Referral Dashboard"}
+                {activePartnerName ? `${activePartnerName} — Referral Code Tracking Portal` : "Referral Code Tracking Portal"}
               </h2>
             </div>
             <p

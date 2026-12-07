@@ -379,7 +379,7 @@ export default function CouponsManagement() {
       const data = await res.json().catch(() => null);
       if (res.ok && data?.success && data?.coupon) {
         setSuccessMessage(
-          `Referral portal access for coupon "${accessModalCoupon.code}" updated successfully!`
+          `Referral Code Tracking Portal access for coupon "${accessModalCoupon.code}" updated successfully!`
         );
         setAccessModalCoupon(null);
         fetchData();
@@ -465,21 +465,21 @@ export default function CouponsManagement() {
       return;
     }
 
-    // Referral portal validation
+    // Referral Code Tracking Portal validation
     if (formReferralEnabled) {
       if (!editingCoupon && !formReferralPassword) {
-        setError("Please enter a referral portal password (minimum 8 characters) for coaching centre access.");
+        setError("Please enter a Referral Code Tracking Portal password (minimum 8 characters).");
         setIsSubmitting(false);
         return;
       }
       if (formReferralPassword) {
         if (formReferralPassword.length < 8) {
-          setError("Referral portal password must be at least 8 characters in length.");
+          setError("Referral Code Tracking Portal password must be at least 8 characters in length.");
           setIsSubmitting(false);
           return;
         }
         if (formReferralPassword !== formConfirmPassword) {
-          setError("Referral portal passwords do not match. Please verify.");
+          setError("Referral Code Tracking Portal passwords do not match. Please verify.");
           setIsSubmitting(false);
           return;
         }
@@ -1024,7 +1024,7 @@ export default function CouponsManagement() {
 
                           <button
                             onClick={() => openAccessModal(coupon)}
-                            title="Configure / Reset Referral Portal Access"
+                            title="Configure / Reset Referral Code Tracking Portal Access"
                             className="p-1.5 rounded-lg hover:bg-indigo-100 text-muted-foreground hover:text-indigo-600 transition-colors"
                           >
                             <KeyRound className="w-3.5 h-3.5" />
@@ -1385,13 +1385,13 @@ export default function CouponsManagement() {
                 </div>
               </div>
 
-              {/* 8. Coaching Centre Referral Portal Access (Optional) */}
+              {/* 8. Referral Code Tracking Portal Access (Optional) */}
               <div className="p-4 rounded-2xl bg-indigo-50/50 border border-indigo-200/60 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <KeyRound className="w-4 h-4 text-indigo-700" />
                     <label className="font-bold text-foreground">
-                      Coaching Centre Referral Portal Access
+                      Referral Code Tracking Portal Access
                     </label>
                   </div>
                   <label className="flex items-center gap-1.5 cursor-pointer font-semibold text-foreground">
@@ -1406,7 +1406,7 @@ export default function CouponsManagement() {
                 </div>
 
                 <p className="text-[11px] text-muted-foreground">
-                  Allow external coaching centres to log in at <strong className="text-foreground font-mono">/coupon</strong> with this code and view their referred student registrations & revenue.
+                  Allow authorised partners and coaching centres to log in at <strong className="text-foreground font-mono">/coupon</strong> with this code and track their referred student registrations & revenue.
                 </p>
 
                 {formReferralEnabled && (
@@ -1462,7 +1462,7 @@ export default function CouponsManagement() {
                     </div>
 
                     <div className="text-[10px] text-muted-foreground bg-muted/40 p-2 rounded-lg">
-                      Note: Referral portal access and student checkout discounts are independent. Disabling access never disrupts student discount redemptions.
+                      Note: Referral Code Tracking Portal access and student checkout discounts are independent. Disabling access never disrupts student discount redemptions.
                     </div>
                   </div>
                 )}
@@ -1496,7 +1496,7 @@ export default function CouponsManagement() {
         </div>
       )}
 
-      {/* 6.1 DEDICATED REFERRAL PORTAL ACCESS MODAL */}
+      {/* 6.1 DEDICATED REFERRAL CODE TRACKING PORTAL ACCESS MODAL */}
       {accessModalCoupon && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
           <div className="bg-card w-full max-w-lg rounded-3xl border border-border shadow-2xl overflow-hidden flex flex-col">
@@ -1508,7 +1508,7 @@ export default function CouponsManagement() {
                 </div>
                 <div>
                   <h2 className="text-base font-black tracking-tight">
-                    Referral Portal Access
+                    Referral Code Tracking Portal Access
                   </h2>
                   <p className="text-xs text-white/80 font-mono">
                     Code: <strong className="text-amber-300">{accessModalCoupon.code}</strong>
@@ -1537,7 +1537,7 @@ export default function CouponsManagement() {
                 <div>
                   <div className="font-bold text-foreground">Portal Access Status</div>
                   <div className="text-[11px] text-muted-foreground">
-                    Enable or disable login for coaching centres at /coupon
+                    Enable or disable login at /coupon for Referral Code Tracking Portal access
                   </div>
                 </div>
                 <button
@@ -1615,7 +1615,7 @@ export default function CouponsManagement() {
                   <span>Strict Checkout Independence</span>
                 </div>
                 <p>
-                  Disabling portal access stops the coaching centre from viewing this dashboard, but <strong>does not disable student coupon discounts</strong> during checkout.
+                  Disabling portal access prevents login to the Referral Code Tracking Portal dashboard, but <strong>does not disable student coupon discounts</strong> during checkout.
                 </p>
               </div>
 
@@ -1731,12 +1731,12 @@ export default function CouponsManagement() {
                 </div>
               </div>
 
-              {/* Referral Portal Details */}
+              {/* Referral Code Tracking Portal Details */}
               <div className="p-4 rounded-2xl bg-card border border-border/60 space-y-2">
                 <div className="flex items-center justify-between">
                   <h4 className="font-bold text-foreground flex items-center gap-1.5">
                     <KeyRound className="w-4 h-4 text-indigo-600" />
-                    <span>Referral Portal Access</span>
+                    <span>Referral Code Tracking Portal Access</span>
                   </h4>
                   {viewingCoupon.referral_status === "CONFIGURED" ? (
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
@@ -1759,7 +1759,7 @@ export default function CouponsManagement() {
                   </p>
                 )}
                 <p className="text-[11px] text-muted-foreground">
-                  Coaching centre URL: <span className="font-mono text-foreground font-semibold">{COUPON_PORTAL_URL}</span>
+                  Portal URL: <span className="font-mono text-foreground font-semibold">{COUPON_PORTAL_URL}</span>
                 </p>
               </div>
 

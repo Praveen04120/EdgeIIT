@@ -54,9 +54,9 @@ async function cleanupTestFixtures() {
 }
 
 async function runReferralPortalTests() {
-  console.log("==================================================================");
-  console.log("   EdgeIIT Coaching Centre Referral Portal Automated Test Suite   ");
-  console.log("==================================================================\n");
+  console.log("=======================================================================");
+  console.log("   EdgeIIT Referral Code Tracking Portal Automated Test Suite          ");
+  console.log("=======================================================================\n");
 
   let passed = 0;
   let failed = 0;

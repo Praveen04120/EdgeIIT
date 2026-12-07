@@ -24,7 +24,7 @@ function getClientIp(request: NextRequest): string {
 
 /**
  * POST /api/referral/login
- * Authenticates a coaching centre using referral code and password
+ * Authenticates Referral Code Tracking Portal access using referral code and password
  */
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
@@ -131,7 +131,7 @@ export async function POST(request: NextRequest) {
       success: true,
       couponCode: storedCoupon.code,
       partnerName: storedCoupon.partner_name || null,
-      message: "Login successful. Redirecting to your Referral Dashboard...",
+      message: "Login successful. Redirecting to your Referral Code Tracking Portal...",
     });
 
     response.cookies.set({
@@ -146,7 +146,7 @@ export async function POST(request: NextRequest) {
 
     return response;
   } catch (error: any) {
-    console.error("[Referral Portal Login Error]:", error);
+    console.error("[Referral Code Tracking Portal Login Error]:", error);
     return NextResponse.json(
       { success: false, error: "An unexpected error occurred during login." },
       { status: 500 }
