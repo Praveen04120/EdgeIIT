@@ -3,6 +3,7 @@ import { Outfit, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { CONTACT_EMAIL, CONTACT_PHONE, SITE_URL } from "@/data/config";
 import { getCachedCoursePricing, CoursePricingInfo } from "@/lib/coursePricing";
+import { Analytics } from '@vercel/analytics/next';
 
 const outfit = Outfit({
   subsets: ["latin"],
@@ -348,6 +349,7 @@ export default async function RootLayout({
       </head>
       <body className={`${outfit.className} min-h-screen bg-white font-sans text-slate-800 antialiased selection:bg-[#173F7A] selection:text-white`}>
         {children}
+        <Analytics />
       </body>
     </html>
   );
