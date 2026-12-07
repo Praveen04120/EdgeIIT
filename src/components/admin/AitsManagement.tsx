@@ -75,9 +75,13 @@ interface SchedulePlanItem {
 
 interface AitsManagementProps {
   onEditTestQuestions: (testId: string) => void;
+  role?: "super_admin" | "test_manager";
 }
 
-export default function AitsManagement({ onEditTestQuestions }: AitsManagementProps) {
+export default function AitsManagement({
+  onEditTestQuestions,
+  role = "super_admin",
+}: AitsManagementProps) {
   const [aitsTab, setAitsTab] = useState<"tests" | "folders">("tests");
   const [folders, setFolders] = useState<AitsFolder[]>([]);
   const [papers, setPapers] = useState<AitsPaper[]>([]);
@@ -505,13 +509,21 @@ export default function AitsManagement({ onEditTestQuestions }: AitsManagementPr
     setError(null);
     setSuccessMsg(null);
     try {
+      const folderPayload =
+        role === "super_admin"
+          ? folderForm
+          : {
+              name: folderForm.name,
+              description: folderForm.description,
+              examCategory: folderForm.examCategory,
+            };
       const res = await fetch("/api/admin/aits", {
         method: editingFolder ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
           editingFolder
-            ? { folderId: editingFolder.id, ...folderForm }
-            : { action: "create_folder", ...folderForm }
+            ? { folderId: editingFolder.id, ...folderPayload }
+            : { action: "create_folder", ...folderPayload }
         ),
       });
       const data = await res.json();
@@ -916,7 +928,7 @@ export default function AitsManagement({ onEditTestQuestions }: AitsManagementPr
                   {folder.description && (
                     <p className="text-xs text-muted-foreground">{folder.description}</p>
                   )}
-                  {folder.assignedBatchIds.length > 0 && (
+                  {role === "super_admin" && folder.assignedBatchIds.length > 0 && (
                     <div className="text-[11px] text-slate-600">
                       Extra Assigned Batches:{" "}
                       {folder.assignedBatchIds
@@ -1290,7 +1302,7 @@ export default function AitsManagement({ onEditTestQuestions }: AitsManagementPr
                 />
               </div>
 
-              {batches.length > 0 && (
+              {role === "super_admin" && batches.length > 0 && (
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     Extra Batch Access (for Custom Folders)

@@ -77,6 +77,9 @@ function isApiAllowedForTestManager(pathname: string): boolean {
   if (pathname.startsWith("/api/admin/tests")) {
     return true;
   }
+  if (pathname === "/api/admin/aits" || pathname.startsWith("/api/admin/aits/")) {
+    return true;
+  }
   if (pathname.startsWith("/api/admin/questions")) {
     return true;
   }

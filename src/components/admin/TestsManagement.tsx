@@ -1275,6 +1275,7 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
 
       {sectionMode === "aits" ? (
         <AitsManagement
+          role={role}
           onEditTestQuestions={(testId) => {
             setEditingTestId(testId);
           }}

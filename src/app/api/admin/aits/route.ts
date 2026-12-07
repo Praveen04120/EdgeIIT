@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
+import { ADMIN_COOKIE_NAME, AdminRole, getAdminSession } from "@/lib/adminAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import {
+  AitsFolderRecord,
   createAitsFolder,
   createAitsPaper,
   deleteAitsFolder,
@@ -17,10 +18,40 @@ import { getAllAitsSchedules } from "@/lib/aitsSchedules";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: NextRequest) {
+function authorizeAitsRequest(request: NextRequest):
+  | { authorized: true; role: AdminRole }
+  | { authorized: false; response: NextResponse } {
   const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  if (!verifyAdminSessionToken(token)) {
-    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  const session = getAdminSession(token);
+  if (!session.valid || !session.role) {
+    return {
+      authorized: false,
+      response: NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 }),
+    };
+  }
+  if (session.role !== "super_admin" && session.role !== "test_manager") {
+    return {
+      authorized: false,
+      response: NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 }),
+    };
+  }
+  return { authorized: true, role: session.role };
+}
+
+function sanitizeFolderForRole(folder: AitsFolderRecord, role: AdminRole): AitsFolderRecord {
+  if (role === "super_admin") {
+    return folder;
+  }
+  return {
+    ...folder,
+    assignedBatchIds: [],
+  };
+}
+
+export async function GET(request: NextRequest) {
+  const auth = authorizeAitsRequest(request);
+  if (!auth.authorized) {
+    return auth.response;
   }
 
   const supabase = getSupabaseServerClient();
@@ -29,18 +60,30 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const [{ folders, papers }, schedules, { data: batches }] = await Promise.all([
-      getHydratedAitsData(supabase),
-      getAllAitsSchedules(supabase, true),
-      supabase.from("batches").select("id, name, is_active, courses(name, exam_category)").order("name"),
-    ]);
+    if (auth.role === "super_admin") {
+      const [{ folders, papers }, schedules, { data: batches }] = await Promise.all([
+        getHydratedAitsData(supabase),
+        getAllAitsSchedules(supabase, true),
+        supabase.from("batches").select("id, name, is_active, courses(name, exam_category)").order("name"),
+      ]);
+
+      return NextResponse.json({
+        success: true,
+        folders,
+        papers,
+        schedules,
+        batches: batches || [],
+      });
+    }
+
+    const { folders, papers } = await getHydratedAitsData(supabase);
 
     return NextResponse.json({
       success: true,
-      folders,
+      folders: folders.map((folder) => sanitizeFolderForRole(folder, auth.role)),
       papers,
-      schedules,
-      batches: batches || [],
+      schedules: {},
+      batches: [],
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed loading AITS configuration.";
@@ -49,9 +92,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  if (!verifyAdminSessionToken(token)) {
-    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  const auth = authorizeAitsRequest(request);
+  if (!auth.authorized) {
+    return auth.response;
   }
 
   const supabase = getSupabaseServerClient();
@@ -94,20 +137,27 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === "create_folder") {
+      const assignedBatchIds =
+        auth.role === "super_admin" && Array.isArray(body.assignedBatchIds)
+          ? body.assignedBatchIds
+          : [];
       const res = await createAitsFolder(
         {
           name: body.name || "",
           description: body.description,
           trackKey: body.trackKey || "CUSTOM",
           examCategory: body.examCategory || "BOTH",
-          assignedBatchIds: Array.isArray(body.assignedBatchIds) ? body.assignedBatchIds : [],
+          assignedBatchIds,
         },
         supabase
       );
       if (!res.success) {
         return NextResponse.json({ success: false, error: res.error }, { status: 400 });
       }
-      return NextResponse.json({ success: true, folder: res.folder });
+      return NextResponse.json({
+        success: true,
+        folder: res.folder ? sanitizeFolderForRole(res.folder, auth.role) : undefined,
+      });
     }
 
     if (action === "preview_schedule" || action === "publish_schedule") {
@@ -183,9 +233,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  if (!verifyAdminSessionToken(token)) {
-    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  const auth = authorizeAitsRequest(request);
+  if (!auth.authorized) {
+    return auth.response;
   }
 
   const supabase = getSupabaseServerClient();
@@ -204,7 +254,7 @@ export async function PUT(request: NextRequest) {
         name: body.name,
         description: body.description,
         examCategory: body.examCategory,
-        assignedBatchIds: body.assignedBatchIds,
+        assignedBatchIds: auth.role === "super_admin" ? body.assignedBatchIds : undefined,
         isActive: body.isActive,
       },
       supabase
@@ -212,7 +262,10 @@ export async function PUT(request: NextRequest) {
     if (!res.success) {
       return NextResponse.json({ success: false, error: res.error }, { status: 400 });
     }
-    return NextResponse.json({ success: true, folder: res.folder });
+    return NextResponse.json({
+      success: true,
+      folder: res.folder ? sanitizeFolderForRole(res.folder, auth.role) : undefined,
+    });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed updating AITS folder.";
     return NextResponse.json({ success: false, error: message }, { status: 500 });
@@ -220,9 +273,9 @@ export async function PUT(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  if (!verifyAdminSessionToken(token)) {
-    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  const auth = authorizeAitsRequest(request);
+  if (!auth.authorized) {
+    return auth.response;
   }
 
   const supabase = getSupabaseServerClient();
