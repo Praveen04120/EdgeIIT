@@ -211,10 +211,10 @@ export default function StudentDashboard({ student }: StudentDashboardProps) {
           </div>
           <div className="mt-4">
             <div className="text-xl font-extrabold text-[#173F7A]">
-              20 Weekly Tests
+              All India Test Series
             </div>
             <p className="text-xs text-slate-500 mt-1 flex items-center justify-between">
-              <span>Sundays 9 AM–3 PM</span>
+              <span>Mock tests &amp; solutions</span>
               <span className="text-[#173F7A] font-semibold group-hover:translate-x-0.5 transition-transform inline-flex items-center">
                 Open &rarr;
               </span>

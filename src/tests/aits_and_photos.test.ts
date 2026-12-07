@@ -33,9 +33,12 @@ import {
   deleteAitsFolder,
   deleteAitsPaper,
   getHydratedAitsData,
+  getStudentAitsFeed,
   loadAitsRegistry,
   publishAitsSchedule,
+  publishSingleAitsPaper,
   reorderAitsPaperSequence,
+  unpublishSingleAitsPaper,
 } from "../lib/aits";
 import {
   ensureAitsScheduleBucketSupport,
@@ -191,7 +194,19 @@ async function run() {
   assert(batchDetailCode.includes('{hasAitsSchedule ? "5" : "4"}. Money-Back Offer'), "Dynamic 4/5 Money-Back numbering");
   assert(batchDetailCode.includes('{hasAitsSchedule ? "6" : "5"}. How It Works'), "Dynamic 5/6 How It Works numbering");
   assert(batchDetailCode.includes('{hasAitsSchedule ? "7" : "6"}. About EdgeIIT'), "Dynamic 6/7 About EdgeIIT numbering");
-  console.log("[PASS] Part 4: Dynamic batch section numbering & 9+20=29 copy verified");
+
+  // Part 1 Student Portal Cleanup Verification
+  const studentAitsCode = fs.readFileSync(
+    path.join(process.cwd(), "src/components/student/StudentAitsView.tsx"),
+    "utf8"
+  );
+  assert(studentAitsCode.includes("Coming Soon"), "StudentAitsView must display Coming Soon for upcoming tests");
+  assert(studentAitsCode.includes("Start Now"), "StudentAitsView must display Start Now for available tests");
+  assert(studentAitsCode.includes("Missed") && studentAitsCode.includes("View Solutions"), "StudentAitsView must show Missed & View Solutions");
+  assert(!studentAitsCode.includes("2:59 PM"), "StudentAitsView must NOT expose internal 2:59 PM cutoff operational rule");
+  assert(!studentAitsCode.includes("Live Soon"), "StudentAitsView must replace Live Soon with Coming Soon");
+  assert(!studentAitsCode.includes("9 AM – 3 PM"), "StudentAitsView must NOT display internal 9 AM - 3 PM admin window card");
+  console.log("[PASS] Part 4: Dynamic batch section numbering, 9+20=29 copy & Student AITS UI cleanup verified");
 
   // 6. Live Supabase Integration Test (100% Isolated + Guaranteed Cleanup in finally{})
   const supabase = getSupabaseServerClient();
@@ -215,20 +230,80 @@ async function run() {
     const initialReg = await loadAitsRegistry(supabase);
     assert(initialReg.folders.length >= 4, "Default 4 AITS folders must be present");
 
-    // Create temporary custom AITS folder
+    // Find real JEE 11 batch for custom folder access verification
+    const { data: jee11Batch } = await supabase
+      .from("batches")
+      .select("id, name")
+      .eq("name", "JEE 11")
+      .maybeSingle();
+
+    // Create temporary custom AITS folder (assigned to JEE 11 when queried for Ramcharan)
     const fRes = await createAitsFolder(
       {
         name: `__TEMP_AITS_VERIFY_${Date.now()}`,
         description: "Temporary automated test verification folder",
         examCategory: "JEE",
+        assignedBatchIds: jee11Batch?.id ? [jee11Batch.id] : [],
       },
       supabase
     );
     assert(fRes.success && fRes.folder, `Temp folder creation failed: ${fRes.error}`);
     tempFolderId = fRes.folder.id;
 
-    // Create 18 papers with 180m (JEE) + 1 paper with 200m (NEET custom duration check) -> Publish MUST reject < 20
-    for (let i = 1; i <= 18; i++) {
+    // 1) Incremental Single-Paper Publishing Verification: Upload 1 paper ONLY & publish immediately
+    const p1Res = await createAitsPaper(
+      {
+        aitsFolderId: tempFolderId,
+        title: `TEMP AITS Verification #1`,
+        examType: "JEE",
+        durationMinutes: 180,
+      },
+      supabase
+    );
+    assert(p1Res.success && p1Res.paper, `Paper #1 creation failed: ${p1Res.error}`);
+    tempPaperIds.push(p1Res.paper.testId);
+
+    // Unpublished paper must NOT appear to students yet
+    if (jee11Batch?.id) {
+      const feedBeforePub = await getStudentAitsFeed(
+        {
+          studentDbId: "527165d3-2f35-4ceb-a792-247ecd5899e5",
+          batchId: jee11Batch.id,
+          batchName: jee11Batch.name,
+          targetExam: "JEE",
+        },
+        supabase
+      );
+      assert(
+        !feedBeforePub.tests.some((t) => t.id === p1Res.paper!.testId),
+        "Unpublished AITS paper must NOT be exposed to students"
+      );
+    }
+
+    // Publish Paper #1 ALONE (without waiting for remaining 19 papers!)
+    const singlePub = await publishSingleAitsPaper(p1Res.paper.testId, {}, supabase);
+    assert(singlePub.success && singlePub.scheduledDate === "2026-12-13", `Single paper #1 publish failed: ${singlePub.error}`);
+
+    // Now Paper #1 MUST appear to eligible JEE 11 student on read
+    if (jee11Batch?.id) {
+      const feedAfterPub = await getStudentAitsFeed(
+        {
+          studentDbId: "527165d3-2f35-4ceb-a792-247ecd5899e5",
+          batchId: jee11Batch.id,
+          batchName: jee11Batch.name,
+          targetExam: "JEE",
+          nowMs: new Date("2026-12-10T10:00:00+05:30").getTime(),
+        },
+        supabase
+      );
+      const foundP1 = feedAfterPub.tests.find((t) => t.id === p1Res.paper!.testId);
+      assert(foundP1, "Published AITS paper #1 must immediately appear for eligible JEE 11 students");
+      assert.strictEqual(foundP1.scheduledDate, "2026-12-13");
+      assert.strictEqual(foundP1.availabilityStatus, "live_soon");
+    }
+
+    // Add papers #2..#18 with 180m + #19 with 200m (NEET custom duration) -> Paper #1 stays #1 on 2026-12-13!
+    for (let i = 2; i <= 18; i++) {
       const pRes = await createAitsPaper(
         {
           aitsFolderId: tempFolderId,
@@ -241,6 +316,18 @@ async function run() {
       assert(pRes.success && pRes.paper, `Paper #${i} creation failed: ${pRes.error}`);
       tempPaperIds.push(pRes.paper.testId);
     }
+
+    // Verify Paper #2 cannot collide with Paper #1 on 2026-12-13
+    const collisionCheck = await publishSingleAitsPaper(
+      tempPaperIds[1],
+      { scheduledDate: "2026-12-13" },
+      supabase
+    );
+    assert.strictEqual(collisionCheck.success, false, "Must reject scheduling 2 papers on same Sunday in same folder");
+
+    // Verify unpublish works while 0 attempts exist (so test reorder can run)
+    const unpub = await unpublishSingleAitsPaper(p1Res.paper.testId, supabase);
+    assert(unpub.success, `Unpublish failed: ${unpub.error}`);
 
     const neet200Res = await createAitsPaper(
       {
@@ -283,11 +370,15 @@ async function run() {
       .update({ duration_minutes: 200 })
       .eq("id", neet200Res.paper!.testId);
 
-    const prematurePublish = await publishAitsSchedule(tempFolderId, {}, supabase);
-    assert.strictEqual(prematurePublish.success, false, "Must reject publishing with only 19 papers");
-    assert(prematurePublish.error?.includes("19 of 20"), `Unexpected error: ${prematurePublish.error}`);
+    // Incremental folder publish succeeds with 19 uploaded papers (no 20-paper mandatory blocker!)
+    const partialPub = await publishAitsSchedule(tempFolderId, {}, supabase);
+    assert(partialPub.success && partialPub.plan?.length === 19, `Incremental publish of 19 papers failed: ${partialPub.error}`);
 
-    // Reorder test papers 1 & 2 cleanly before publishing
+    // Move P1 & P2 to draft briefly for reorder check before full 20-paper verification
+    await unpublishSingleAitsPaper(tempPaperIds[0], supabase);
+    await unpublishSingleAitsPaper(tempPaperIds[1], supabase);
+
+    // Reorder test papers 1 & 2 cleanly before final publish
     const reord = await reorderAitsPaperSequence(tempPaperIds[0], "down", supabase);
     assert(reord.success, `Reorder failed: ${reord.error}`);
     const reordBack = await reorderAitsPaperSequence(tempPaperIds[0], "up", supabase);

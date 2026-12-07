@@ -3,7 +3,12 @@ import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import { getAllTestFolderMemberships } from "@/lib/testFolders";
 import { computeAuthoritativeTiming } from "@/lib/examTimer";
-import { loadAitsRegistry } from "@/lib/aits";
+import {
+  getAitsPaperByTestId,
+  loadAitsRegistry,
+  publishSingleAitsPaper,
+  unpublishSingleAitsPaper,
+} from "@/lib/aits";
 
 export async function GET(request: NextRequest) {
   const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
@@ -325,6 +330,16 @@ export async function PUT(request: NextRequest) {
 
     if (updateError) {
       return NextResponse.json({ success: false, error: updateError.message }, { status: 400 });
+    }
+
+    // Keep AITS paper schedule metadata synchronized if published/unpublished via QuestionPaperEditor
+    const aitsPaper = await getAitsPaperByTestId(id, supabase);
+    if (aitsPaper) {
+      if (body.status === "published") {
+        await publishSingleAitsPaper(id, { preserveExistingDate: true }, supabase);
+      } else if (body.status === "draft") {
+        await unpublishSingleAitsPaper(id, supabase);
+      }
     }
 
     // Live synchronisation: update active (in_progress) attempts preserving original started_at & elapsed time

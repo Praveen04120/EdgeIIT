@@ -41,9 +41,9 @@ export async function GET(request: NextRequest) {
     // Verify batch / course access
     const { data: enrollments } = await supabase
       .from("student_enrollments")
-      .select("batch_id, batches(id, name, courses(title, exam_category))")
+      .select("batch_id, batches(id, name, courses(name, exam_category))")
       .eq("student_id", student.id)
-      .eq("enrollment_status", "active");
+      .eq("status", "active");
 
     const studentTracks = new Set<AitsTrackKey>();
     const batchIds = new Set<string>();
@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
 
     const primaryTrack = mapBatchToAitsTrack({
       batchName: student.enrollment?.batches?.name,
-      courseName: (student.enrollment?.batches as any)?.courses?.title,
+      courseName: (student.enrollment?.batches as any)?.courses?.name,
       targetExam: student.target_exam,
     });
     if (primaryTrack) studentTracks.add(primaryTrack);
@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
       if (enr.batch_id) batchIds.add(enr.batch_id);
       const t = mapBatchToAitsTrack({
         batchName: enr.batches?.name,
-        courseName: enr.batches?.courses?.title,
+        courseName: enr.batches?.courses?.name,
         targetExam: enr.batches?.courses?.exam_category,
       });
       if (t) studentTracks.add(t);

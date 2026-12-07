@@ -401,14 +401,14 @@ export default function BatchDetailClient({
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
                 <div className="space-y-2">
                   <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#173F7A] block">
-                    NATIONAL BENCHMARK SERIES • 20 WEEKLY SUNDAYS
+                    NATIONAL BENCHMARK SERIES
                   </span>
                   <h2 className="text-xl sm:text-2xl font-extrabold font-display text-[#173F7A] flex items-center gap-2">
                     <Award className="w-6 h-6 text-[#173F7A] flex-shrink-0" />
                     <span>4. All India Test Series (AITS)</span>
                   </h2>
                   <p className="text-xs sm:text-sm text-[#202124]/85 leading-relaxed max-w-xl">
-                    Along with 9 fixed mock tests, {batch.shortName} includes 20 weekly Sunday AITS national-level CBT mock tests starting Sunday, 13 December 2026 (9:00 AM – 3:00 PM IST attempt window, full 180-minute exam duration).
+                    {batch.shortName} includes the All India Test Series with one national-level CBT test per week and complete All India ranking and percentile analytics for completed attempts.
                   </p>
                   <p className="text-[11px] font-semibold text-[#173F7A]/80">
                     Schedule File: {batchAitsSchedule.fileName}

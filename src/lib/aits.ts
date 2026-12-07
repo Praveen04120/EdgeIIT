@@ -562,8 +562,14 @@ export async function createAitsPaper(
     }
   } else {
     seq = 1;
-    while (usedSequences.has(seq) && seq <= AITS_REQUIRED_PAPER_COUNT) {
-      seq++;
+    // Always append monotonically after existing sequence numbers so earlier papers are never shifted
+    const maxSeq = folderPapers.reduce((acc, p) => Math.max(acc, p.sequenceNumber), 0);
+    if (maxSeq < AITS_REQUIRED_PAPER_COUNT && !usedSequences.has(maxSeq + 1)) {
+      seq = maxSeq + 1;
+    } else {
+      while (usedSequences.has(seq) && seq <= AITS_REQUIRED_PAPER_COUNT) {
+        seq++;
+      }
     }
   }
 
@@ -633,11 +639,11 @@ export async function createAitsPaper(
     testId: insertedTest.id,
     aitsFolderId: folder.id,
     sequenceNumber: seq,
-    scheduledDate: folder.schedulePublishedAt ? getSundaySequenceDate(seq) : null,
+    scheduledDate: null,
     windowStartIst: "09:00:00",
     windowEndIst: "15:00:00",
-    isSchedulePublished: Boolean(folder.schedulePublishedAt),
-    publishedAt: folder.schedulePublishedAt ? now : null,
+    isSchedulePublished: false,
+    publishedAt: null,
     createdAt: now,
     updatedAt: now,
   };
@@ -777,8 +783,135 @@ export interface AitsSchedulePublishPlanItem {
 }
 
 /**
- * Preview or atomically publish the 20-week AITS schedule for one folder.
- * Strictly validates count === 20 (rejects < 20 or > 20).
+ * Publish a single AITS paper independently without requiring all 20 papers to exist.
+ * Assigns its Sunday release date from its sequence number (#1 => 2026-12-13, #2 => 2026-12-20, ...)
+ * or preserves an explicit date while guaranteeing no Sunday collisions in the same folder.
+ */
+export async function publishSingleAitsPaper(
+  testId: string,
+  options: { scheduledDate?: string | null; preserveExistingDate?: boolean } = {},
+  supabaseClient?: SupabaseClient
+): Promise<{
+  success: boolean;
+  paper?: AitsPaperRecord;
+  scheduledDate?: string;
+  error?: string;
+}> {
+  const supabase = supabaseClient || getSupabaseServerClient();
+  if (!supabase) return { success: false, error: "Database not configured" };
+
+  const { folders, papers } = await loadAitsRegistry(supabase);
+  const existing = papers.find((p) => p.testId === testId);
+  if (!existing) return { success: false, error: "AITS paper not found." };
+
+  const folder = folders.find((f) => f.id === existing.aitsFolderId);
+  if (!folder) return { success: false, error: "Parent AITS folder not found." };
+
+  let targetDate = existing.scheduledDate;
+  if (options.scheduledDate && /^\d{4}-\d{2}-\d{2}$/.test(options.scheduledDate)) {
+    targetDate = options.scheduledDate;
+  } else if (!options.preserveExistingDate || !targetDate) {
+    targetDate = getSundaySequenceDate(existing.sequenceNumber);
+  }
+
+  // Collision guard: never publish two papers in the same folder on the exact same Sunday
+  const collision = papers.find(
+    (p) =>
+      p.aitsFolderId === existing.aitsFolderId &&
+      p.testId !== existing.testId &&
+      p.isSchedulePublished &&
+      p.scheduledDate === targetDate
+  );
+  if (collision) {
+    return {
+      success: false,
+      error: `Another published AITS paper (#${collision.sequenceNumber}) is already scheduled on ${formatAitsIstDate(targetDate)}.`,
+    };
+  }
+
+  const now = new Date().toISOString();
+  const { error: pubErr } = await supabase
+    .from("tests")
+    .update({ status: "published", is_published: true, updated_at: now })
+    .eq("id", testId);
+
+  if (pubErr) {
+    return { success: false, error: `Failed publishing AITS test: ${pubErr.message}` };
+  }
+
+  const updatedPaper: AitsPaperRecord = {
+    ...existing,
+    scheduledDate: targetDate,
+    windowStartIst: "09:00:00",
+    windowEndIst: "15:00:00",
+    isSchedulePublished: true,
+    publishedAt: existing.publishedAt || now,
+    updatedAt: now,
+  };
+
+  const pSave = await persistAitsPaper(supabase, updatedPaper);
+  if (!pSave.success) {
+    return { success: false, error: pSave.error || "Failed saving AITS paper publication status." };
+  }
+
+  if (!folder.schedulePublishedAt) {
+    await persistAitsFolder(supabase, {
+      ...folder,
+      schedulePublishedAt: now,
+      updatedAt: now,
+    });
+  }
+
+  return { success: true, paper: updatedPaper, scheduledDate: targetDate };
+}
+
+/**
+ * Unpublish an AITS paper safely (only permitted if it has 0 student attempts).
+ */
+export async function unpublishSingleAitsPaper(
+  testId: string,
+  supabaseClient?: SupabaseClient
+): Promise<{ success: boolean; error?: string }> {
+  const supabase = supabaseClient || getSupabaseServerClient();
+  if (!supabase) return { success: false, error: "Database not configured" };
+
+  const { papers } = await loadAitsRegistry(supabase);
+  const existing = papers.find((p) => p.testId === testId);
+  if (!existing) return { success: false, error: "AITS paper not found." };
+
+  const { count } = await supabase
+    .from("exam_attempts")
+    .select("id", { head: true, count: "exact" })
+    .eq("test_id", testId);
+
+  if ((count || 0) > 0) {
+    return {
+      success: false,
+      error: "Cannot unpublish an AITS test that already has student attempts.",
+    };
+  }
+
+  const now = new Date().toISOString();
+  const { error: updErr } = await supabase
+    .from("tests")
+    .update({ status: "draft", is_published: false, updated_at: now })
+    .eq("id", testId);
+
+  if (updErr) return { success: false, error: updErr.message };
+
+  const pSave = await persistAitsPaper(supabase, {
+    ...existing,
+    isSchedulePublished: false,
+    updatedAt: now,
+  });
+  if (!pSave.success) return { success: false, error: pSave.error };
+
+  return { success: true };
+}
+
+/**
+ * Preview or incrementally publish all currently uploaded AITS papers in a folder (1..20).
+ * Works cleanly with any count from 1 up to 20 — never blocks the 1st paper waiting for remaining 19.
  * Assigns consecutive Sundays starting Sunday, 13 December 2026 (`2026-12-13`).
  * Preserves existing published dates for historical/attempted slots and is idempotent on re-run.
  */
@@ -805,22 +938,23 @@ export async function publishAitsSchedule(
     .filter((p) => p.aitsFolderId === folderId)
     .sort((a, b) => a.sequenceNumber - b.sequenceNumber);
 
-  if (folderPapers.length < AITS_REQUIRED_PAPER_COUNT) {
+  if (folderPapers.length === 0) {
     return {
       success: false,
-      error: `Cannot publish schedule: "${folder.name}" has ${folderPapers.length} of ${AITS_REQUIRED_PAPER_COUNT} required AITS papers. Upload ${AITS_REQUIRED_PAPER_COUNT - folderPapers.length} more test paper(s) first.`,
+      error: `No AITS papers uploaded in "${folder.name}" yet. Upload at least 1 AITS paper before publishing.`,
     };
   }
 
   if (folderPapers.length > AITS_REQUIRED_PAPER_COUNT) {
     return {
       success: false,
-      error: `Cannot publish schedule: "${folder.name}" has ${folderPapers.length} papers, exceeding the strict ${AITS_REQUIRED_PAPER_COUNT}-paper AITS schedule limit.`,
+      error: `Cannot publish schedule: "${folder.name}" has ${folderPapers.length} papers, exceeding the strict ${AITS_REQUIRED_PAPER_COUNT}-paper AITS series limit.`,
     };
   }
 
-  // Validate contiguous 1..20 sequence numbers without duplicates
+  // Validate no duplicate sequence numbers or duplicate Sunday dates inside this folder
   const seenSeq = new Set<number>();
+  const seenDates = new Set<string>();
   for (let i = 0; i < folderPapers.length; i++) {
     const seq = folderPapers[i].sequenceNumber;
     if (seenSeq.has(seq)) {
@@ -839,13 +973,20 @@ export async function publishAitsSchedule(
   for (let idx = 0; idx < folderPapers.length; idx++) {
     const p = folderPapers[idx];
     const effectiveSeq = idx + 1;
-    // Preserve already published & historical/attempted date if set; else compute exact Sunday sequence date
     const preserveExisting =
       p.isSchedulePublished && Boolean(p.scheduledDate) && (p.attemptCount > 0 || folder.schedulePublishedAt !== null);
     const assignedDate =
       preserveExisting && p.scheduledDate
         ? p.scheduledDate
         : getSundaySequenceDate(p.sequenceNumber || effectiveSeq);
+
+    if (seenDates.has(assignedDate)) {
+      return {
+        success: false,
+        error: `Two papers in "${folder.name}" cannot share the same release Sunday (${assignedDate}).`,
+      };
+    }
+    seenDates.add(assignedDate);
 
     if (p.questionCount === 0) {
       warnings.push(`AITS #${p.sequenceNumber} ("${p.title}") currently has 0 questions.`);
@@ -964,9 +1105,9 @@ export async function getStudentAitsFeed(
     getHydratedAitsData(supabase),
     supabase
       .from("student_enrollments")
-      .select("batch_id, batches(id, name, courses(title, exam_category))")
+      .select("batch_id, batches(id, name, courses(name, exam_category))")
       .eq("student_id", params.studentDbId)
-      .eq("enrollment_status", "active"),
+      .eq("status", "active"),
   ]);
 
   const studentTracks = new Set<AitsTrackKey>();
@@ -984,7 +1125,7 @@ export async function getStudentAitsFeed(
     if (enr.batch_id) batchIds.add(enr.batch_id);
     const t = mapBatchToAitsTrack({
       batchName: enr.batches?.name,
-      courseName: enr.batches?.courses?.title,
+      courseName: enr.batches?.courses?.name,
       targetExam: enr.batches?.courses?.exam_category,
     });
     if (t) studentTracks.add(t);

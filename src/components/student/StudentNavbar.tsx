@@ -163,7 +163,7 @@ export default function StudentNavbar({ student }: StudentNavbarProps) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${isActive
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${isActive
                       ? "bg-[#173F7A] text-[#FFFDF9] shadow-xs"
                       : "text-slate-600 hover:text-[#173F7A] hover:bg-[#F1E4D2]/40"
                     }`}

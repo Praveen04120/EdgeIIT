@@ -54,7 +54,7 @@ export default function AdminLoginGate({ onSuccess }: AdminLoginGateProps) {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#102A54] via-[#173F7A] to-[#0A192F] flex items-center justify-center p-4 sm:p-6 select-none">
+    <div className="relative overflow-hidden min-h-screen bg-gradient-to-br from-[#102A54] via-[#173F7A] to-[#0A192F] flex items-center justify-center p-4 sm:p-6 select-none">
       {/* Background ambient lighting */}
       <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-[#315C96]/30 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-[#E5CBA9]/10 rounded-full blur-3xl pointer-events-none" />

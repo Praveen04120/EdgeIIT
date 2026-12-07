@@ -173,18 +173,18 @@ export default function StudentAitsSolutionsView({ testId }: { testId: string })
             </div>
 
             {q.questionText && (
-              <div className="text-sm text-slate-900 whitespace-pre-wrap leading-relaxed">
+              <div className="text-sm text-slate-900 whitespace-pre-wrap leading-relaxed break-words">
                 {q.questionText}
               </div>
             )}
 
             {q.questionImageUrl && (
-              <div className="rounded-xl overflow-hidden border border-slate-200 bg-white max-w-xl">
+              <div className="rounded-xl overflow-hidden border border-slate-200 bg-white max-w-full sm:max-w-xl">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={q.questionImageUrl}
                   alt={`Question ${q.questionOrder}`}
-                  className="max-h-80 w-auto object-contain mx-auto"
+                  className="max-h-80 max-w-full w-auto object-contain mx-auto"
                 />
               </div>
             )}
@@ -217,14 +217,14 @@ export default function StudentAitsSolutionsView({ testId }: { testId: string })
                     >
                       {opt.letter}
                     </span>
-                    <div className="flex-1 space-y-1.5">
-                      {opt.text && <div className="whitespace-pre-wrap">{opt.text}</div>}
+                    <div className="flex-1 min-w-0 space-y-1.5">
+                      {opt.text && <div className="whitespace-pre-wrap break-words">{opt.text}</div>}
                       {opt.imageUrl && (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img
                           src={opt.imageUrl}
                           alt={`Option ${opt.letter}`}
-                          className="max-h-36 w-auto object-contain"
+                          className="max-h-36 max-w-full w-auto object-contain"
                         />
                       )}
                       {opt.isCorrect && (
@@ -245,7 +245,7 @@ export default function StudentAitsSolutionsView({ testId }: { testId: string })
                   Detailed Solution
                 </div>
                 {q.detailedSolutionText && (
-                  <p className="text-xs sm:text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">
+                  <p className="text-xs sm:text-sm text-slate-800 whitespace-pre-wrap leading-relaxed break-words">
                     {q.detailedSolutionText}
                   </p>
                 )}
@@ -254,7 +254,7 @@ export default function StudentAitsSolutionsView({ testId }: { testId: string })
                   <img
                     src={q.detailedSolutionImageUrl}
                     alt={`Solution ${q.questionOrder}`}
-                    className="max-h-80 w-auto object-contain rounded-lg border border-blue-200 bg-white"
+                    className="max-h-80 max-w-full w-auto object-contain rounded-lg border border-blue-200 bg-white"
                   />
                 )}
               </div>

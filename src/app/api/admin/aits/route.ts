@@ -8,7 +8,9 @@ import {
   deleteAitsPaper,
   getHydratedAitsData,
   publishAitsSchedule,
+  publishSingleAitsPaper,
   reorderAitsPaperSequence,
+  unpublishSingleAitsPaper,
   updateAitsFolder,
 } from "@/lib/aits";
 import { getAllAitsSchedules } from "@/lib/aitsSchedules";
@@ -30,7 +32,7 @@ export async function GET(request: NextRequest) {
     const [{ folders, papers }, schedules, { data: batches }] = await Promise.all([
       getHydratedAitsData(supabase),
       getAllAitsSchedules(supabase, true),
-      supabase.from("batches").select("id, name, is_active, courses(title, exam_category)").order("name"),
+      supabase.from("batches").select("id, name, is_active, courses(name, exam_category)").order("name"),
     ]);
 
     return NextResponse.json({
@@ -127,6 +129,36 @@ export async function POST(request: NextRequest) {
         alreadyPublished: res.alreadyPublished,
         warnings: res.warnings || [],
       });
+    }
+
+    if (action === "publish_paper") {
+      if (!body.testId) {
+        return NextResponse.json({ success: false, error: "testId is required." }, { status: 400 });
+      }
+      const res = await publishSingleAitsPaper(
+        body.testId,
+        { scheduledDate: body.scheduledDate || null },
+        supabase
+      );
+      if (!res.success) {
+        return NextResponse.json({ success: false, error: res.error }, { status: 400 });
+      }
+      return NextResponse.json({
+        success: true,
+        paper: res.paper,
+        scheduledDate: res.scheduledDate,
+      });
+    }
+
+    if (action === "unpublish_paper") {
+      if (!body.testId) {
+        return NextResponse.json({ success: false, error: "testId is required." }, { status: 400 });
+      }
+      const res = await unpublishSingleAitsPaper(body.testId, supabase);
+      if (!res.success) {
+        return NextResponse.json({ success: false, error: res.error }, { status: 400 });
+      }
+      return NextResponse.json({ success: true });
     }
 
     if (action === "reorder_paper") {
