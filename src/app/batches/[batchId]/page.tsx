@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import BatchDetailClient from "@/components/batches/BatchDetailClient";
 import { ALL_BATCHES, getBatchById } from "@/lib/batchData";
 import { getAllBatchPosters } from "@/lib/batchPosters";
+import { getAllAitsSchedules } from "@/lib/aitsSchedules";
 import { getCachedCoursePricing } from "@/lib/coursePricing";
 
 export const revalidate = 60;
@@ -41,7 +42,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     ? rawPosterUrl
     : `https://edgeiit.in${rawPosterUrl.startsWith("/") ? "" : "/"}${rawPosterUrl}`;
 
-  const description = `${batch.tagline} Includes 100+ hours with an IITian every month, 6 full CBT mock tests, chapter-wise mind maps, and a 100% money-back guarantee.`;
+  const description = `${batch.tagline} Includes 100+ hours with an IITian every month, 9 Fixed Mock Tests + 20 AITS Weekly Mock Tests (29 total), chapter-wise mind maps, and a 100% money-back guarantee.`;
 
   return {
     title: `${batch.name} | EdgeIIT Official Program`,
@@ -81,16 +82,22 @@ export default async function BatchPage({ params }: PageProps) {
     notFound();
   }
 
-  const [initialPosters, initialPricing] = await Promise.all([
+  const [initialPosters, initialPricing, initialAitsSchedules] = await Promise.all([
     getAllBatchPosters(),
     getCachedCoursePricing(),
+    getAllAitsSchedules(),
   ]);
 
   return (
     <div className="min-h-screen bg-[#FFFDF9] text-[#202124] flex flex-col">
       <Navbar />
       <main className="flex-1 pt-24 sm:pt-28 pb-16">
-        <BatchDetailClient batch={batch} initialPosters={initialPosters} initialPricing={initialPricing} />
+        <BatchDetailClient
+          batch={batch}
+          initialPosters={initialPosters}
+          initialPricing={initialPricing}
+          initialAitsSchedules={initialAitsSchedules}
+        />
       </main>
       <Footer />
     </div>

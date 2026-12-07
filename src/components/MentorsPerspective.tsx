@@ -34,7 +34,11 @@ export default function MentorsPerspective() {
 
           // Alternating mobile layout: even indices (0, 2) photo on left; odd index (1) photo on right
           const isEven = index % 2 === 0;
-          const isThirdMentor = mentor.id === "mentor-arun" || index === 2;
+          const useContainFrame =
+            mentor.objectFit === "contain" ||
+            mentor.id === "mentor-neha" ||
+            mentor.id === "mentor-arun" ||
+            index > 0;
 
           return (
             <div
@@ -50,8 +54,8 @@ export default function MentorsPerspective() {
                 <div className="flex flex-col items-center flex-shrink-0 text-center">
                   <div
                     className={
-                      isThirdMentor
-                        ? "relative w-20 h-24 xs:w-24 xs:h-28 sm:w-20 sm:h-24 rounded-xl overflow-hidden border-2 border-[#173F7A] shadow-md bg-[#E5CBA9]/30"
+                      useContainFrame
+                        ? "relative w-20 h-24 xs:w-24 xs:h-28 sm:w-20 sm:h-24 rounded-xl overflow-hidden border-2 border-[#173F7A] shadow-md bg-[#A19D98]"
                         : "relative w-20 h-24 xs:w-24 xs:h-28 sm:w-20 sm:h-20 rounded-xl sm:rounded-full overflow-hidden border-2 border-[#173F7A] shadow-md bg-[#E5CBA9]/30"
                     }
                   >
@@ -59,8 +63,11 @@ export default function MentorsPerspective() {
                       src={mentor.image}
                       alt={`${mentor.name} — ${mentor.affiliation}`}
                       fill
-                      style={{ objectPosition: mentor.objectPosition || "center top" }}
-                      className="object-cover object-top"
+                      style={{
+                        objectPosition:
+                          mentor.objectPosition || (useContainFrame ? "center center" : "center top"),
+                      }}
+                      className={useContainFrame ? "object-contain" : "object-cover object-top"}
                       sizes="(max-width: 640px) 100px, 80px"
                     />
                   </div>

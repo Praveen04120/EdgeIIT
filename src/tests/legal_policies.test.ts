@@ -26,7 +26,7 @@ describe("EdgeIIT Production Legal Policies and Checkout Acceptance Audit", () =
   });
 
   it("Terms & Conditions contains accurate EdgeIIT services and no discontinued items", () => {
-    assert(termsContent.includes("6 Full-Length CBT Mock Tests") || termsContent.includes("6 full CBT mock tests") || termsContent.includes("6 Full Computer-Based Tests"), "Must mention 6 full CBT mock tests");
+    assert(termsContent.includes("9 Fixed Full-Length CBT Mock Tests") || termsContent.includes("29 Total Tests"), "Must mention 9 Fixed + 20 AITS CBT mock tests (29 total)");
     assert(termsContent.includes("Mind Maps"), "Must mention Mind Maps");
     assert(termsContent.includes("Question Bank"), "Must mention Question Bank");
     assert(termsContent.includes("1-on-1") || termsContent.includes("One-on-One"), "Must mention 1-on-1 mentorship");

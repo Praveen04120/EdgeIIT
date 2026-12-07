@@ -3,6 +3,7 @@ import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import { getAllTestFolderMemberships } from "@/lib/testFolders";
 import { computeAuthoritativeTiming } from "@/lib/examTimer";
+import { loadAitsRegistry } from "@/lib/aits";
 
 export async function GET(request: NextRequest) {
   const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
@@ -57,11 +58,15 @@ export async function GET(request: NextRequest) {
     if (examType) query = query.eq("exam_type", examType);
     if (status) query = query.eq("status", status);
 
-    const { data: tests, error } = await query;
+    const { data: rawTests, error } = await query;
 
     if (error) {
       return NextResponse.json({ success: false, error: error.message }, { status: 500 });
     }
+
+    // Keep Regular Tests view strictly isolated from AITS series tests
+    const { aitsTestIdSet } = await loadAitsRegistry(supabase);
+    const tests = (rawTests || []).filter((t) => !aitsTestIdSet.has(t.id));
 
     const testIds = (tests || []).map((t) => t.id);
     const attemptsCountMap = new Map<string, number>();

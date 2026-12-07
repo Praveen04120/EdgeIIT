@@ -27,14 +27,14 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   title: "JEE Mock Test Series — Authentic NTA CBT Exam Interface & Analytics | EdgeIIT",
   description:
-    "Practice JEE Main with EdgeIIT's authentic NTA-pattern Computer-Based Test (CBT) series. 6 full mock tests, live timer, instant scorecards, 100+ hours 1:1 IITian mentorship, and 100% fee refund guarantee.",
+    "Practice JEE Main with EdgeIIT's authentic NTA-pattern Computer-Based Test (CBT) series. 9 Fixed Mock Tests + 20 AITS Weekly Mock Tests (29 total), live timer, instant scorecards, 100+ hours 1:1 IITian mentorship, and 100% fee refund guarantee.",
   alternates: {
     canonical: `${SITE_URL}/jee-test-series`,
   },
   openGraph: {
     title: "JEE Main CBT Mock Test Series | EdgeIIT",
     description:
-      "Simulate the actual NTA JEE Main examination with 6 full-syllabus CBT mock tests, authentic timing conditions, and 1:1 IITian mentorship. Score above 97 percentile and get a 100% fee refund.",
+      "Simulate the actual NTA JEE Main examination with 9 Fixed Mock Tests + 20 AITS Weekly Mock Tests (29 total), authentic timing conditions, and 1:1 IITian mentorship. Score above 97 percentile and get a 100% fee refund.",
     url: `${SITE_URL}/jee-test-series`,
     siteName: "EdgeIIT",
     locale: "en_IN",
@@ -156,7 +156,7 @@ export default async function JeeTestSeriesPage() {
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFFDF9] border border-[#315C96]/30 shadow-xs">
             <Sparkles className="w-3.5 h-3.5 text-[#315C96]" />
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#173F7A]">
-              OFFICIAL NTA CBT ENGINE • 6 FULL MOCK TESTS
+              OFFICIAL NTA CBT ENGINE • 9 FIXED + 20 AITS MOCK TESTS (29 TOTAL)
             </span>
           </div>
 
@@ -166,7 +166,7 @@ export default async function JeeTestSeriesPage() {
           </h1>
 
           <p className="text-base sm:text-lg md:text-xl text-[#202124] max-w-3xl mx-auto leading-relaxed">
-            Eliminate exam-day anxiety with 6 full-syllabus JEE Main mock tests designed to reproduce the official exam. Includes 100+ hours 1:1 IITian mentorship, chapter-wise mind maps, and a 100% money-back guarantee.
+            Eliminate exam-day anxiety with 9 Fixed + 20 AITS Weekly JEE Main mock tests (29 total) designed to reproduce the official exam. Includes 100+ hours 1:1 IITian mentorship, chapter-wise mind maps, and a 100% money-back guarantee.
           </p>
 
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
@@ -296,7 +296,7 @@ export default async function JeeTestSeriesPage() {
               Choose Your JEE Test Series Batch
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
-              All batches include 6 full CBT mock tests, 100+ hours monthly IITian mentorship, and chapter-wise mind maps.
+              All batches include 9 Fixed + 20 AITS Weekly CBT mock tests (29 total), 100+ hours monthly IITian mentorship, and chapter-wise mind maps.
             </p>
           </div>
 

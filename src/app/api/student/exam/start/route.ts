@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedStudent } from "@/lib/studentAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import { computeAuthoritativeTiming } from "@/lib/examTimer";
+import { getAitsPaperByTestId } from "@/lib/aits";
+import {
+  AitsTrackKey,
+  doesAitsFolderMatchStudent,
+  evaluateAitsStatus,
+  mapBatchToAitsTrack,
+} from "@/lib/aitsSchedule";
 
 export const dynamic = "force-dynamic";
 
@@ -28,70 +35,155 @@ export async function POST(request: NextRequest) {
     const studentDbId = student.id;
     const batchId = student.enrollment?.batch_id;
 
-    // 1. Verify entitlement: Is test assigned to student or student's batch?
-    let assignmentQuery = supabase
-      .from("test_assignments")
-      .select("id, assignment_type, folder_id, test_id, status")
-      .eq("status", "active");
+    // 0. Detect whether target test belongs to AITS (isolated scheduling & 1-attempt rules)
+    const aitsEntry = await getAitsPaperByTestId(testId, supabase);
 
-    if (batchId) {
-      assignmentQuery = assignmentQuery.or(
-        `and(target_type.eq.BATCH,batch_id.eq.${batchId}),and(target_type.eq.STUDENT,student_id.eq.${studentDbId})`
-      );
-    } else {
-      assignmentQuery = assignmentQuery.eq("target_type", "STUDENT").eq("student_id", studentDbId);
-    }
+    let test: any = null;
+    if (aitsEntry) {
+      // AITS Authorization: check student's enrolled track / custom folder batch assignment
+      const { data: enrollments } = await supabase
+        .from("student_enrollments")
+        .select("batch_id, batches(id, name, courses(title, exam_category))")
+        .eq("student_id", studentDbId)
+        .eq("enrollment_status", "active");
 
-    const { data: assignments, error: aError } = await assignmentQuery;
-    if (aError || !assignments || assignments.length === 0) {
-      return NextResponse.json(
-        { success: false, error: "You are not authorized to access this examination." },
-        { status: 403 }
-      );
-    }
+      const studentTracks = new Set<AitsTrackKey>();
+      const batchIds = new Set<string>();
+      if (batchId) batchIds.add(batchId);
 
-    // 2. Fetch test details (must be published)
-    const { data: test, error: tError } = await supabase
-      .from("tests")
-      .select(
+      const primaryTrack = mapBatchToAitsTrack({
+        batchName: student.enrollment?.batches?.name,
+        courseName: (student.enrollment?.batches as any)?.courses?.title,
+        targetExam: student.target_exam,
+      });
+      if (primaryTrack) studentTracks.add(primaryTrack);
+
+      for (const enr of (enrollments || []) as any[]) {
+        if (enr.batch_id) batchIds.add(enr.batch_id);
+        const t = mapBatchToAitsTrack({
+          batchName: enr.batches?.name,
+          courseName: enr.batches?.courses?.title,
+          targetExam: enr.batches?.courses?.exam_category,
+        });
+        if (t) studentTracks.add(t);
+      }
+
+      const assignedFolderIds = new Set<string>();
+      if (
+        aitsEntry.folder &&
+        aitsEntry.folder.assignedBatchIds.some((id) => batchIds.has(id))
+      ) {
+        assignedFolderIds.add(aitsEntry.folder.id);
+      }
+
+      if (
+        !aitsEntry.folder ||
+        !aitsEntry.folder.isActive ||
+        !doesAitsFolderMatchStudent(aitsEntry.folder, studentTracks, assignedFolderIds)
+      ) {
+        return NextResponse.json(
+          { success: false, error: "You are not authorized to access this AITS paper." },
+          { status: 403 }
+        );
+      }
+
+      const { data: aitsTest, error: aTestErr } = await supabase
+        .from("tests")
+        .select(
+          `
+          id,
+          folder_id,
+          title,
+          description,
+          instructions,
+          exam_type,
+          duration_minutes,
+          total_marks,
+          default_positive_marks,
+          default_negative_marks,
+          status,
+          is_published
         `
-        id,
-        folder_id,
-        title,
-        description,
-        instructions,
-        exam_type,
-        duration_minutes,
-        total_marks,
-        default_positive_marks,
-        default_negative_marks,
-        status,
-        is_published
-      `
-      )
-      .eq("id", testId)
-      .eq("is_published", true)
-      .eq("status", "published")
-      .single();
+        )
+        .eq("id", testId)
+        .eq("is_published", true)
+        .eq("status", "published")
+        .single();
 
-    if (tError || !test) {
-      return NextResponse.json(
-        { success: false, error: "Test not found or has not been published yet." },
-        { status: 404 }
+      if (aTestErr || !aitsTest) {
+        return NextResponse.json(
+          { success: false, error: "AITS test not found or schedule has not been published yet." },
+          { status: 404 }
+        );
+      }
+      test = aitsTest;
+    } else {
+      // 1. Regular CBT Entitlement: Is test assigned to student or student's batch?
+      let assignmentQuery = supabase
+        .from("test_assignments")
+        .select("id, assignment_type, folder_id, test_id, status")
+        .eq("status", "active");
+
+      if (batchId) {
+        assignmentQuery = assignmentQuery.or(
+          `and(target_type.eq.BATCH,batch_id.eq.${batchId}),and(target_type.eq.STUDENT,student_id.eq.${studentDbId})`
+        );
+      } else {
+        assignmentQuery = assignmentQuery.eq("target_type", "STUDENT").eq("student_id", studentDbId);
+      }
+
+      const { data: assignments, error: aError } = await assignmentQuery;
+      if (aError || !assignments || assignments.length === 0) {
+        return NextResponse.json(
+          { success: false, error: "You are not authorized to access this examination." },
+          { status: 403 }
+        );
+      }
+
+      // 2. Fetch test details (must be published)
+      const { data: regTest, error: tError } = await supabase
+        .from("tests")
+        .select(
+          `
+          id,
+          folder_id,
+          title,
+          description,
+          instructions,
+          exam_type,
+          duration_minutes,
+          total_marks,
+          default_positive_marks,
+          default_negative_marks,
+          status,
+          is_published
+        `
+        )
+        .eq("id", testId)
+        .eq("is_published", true)
+        .eq("status", "published")
+        .single();
+
+      if (tError || !regTest) {
+        return NextResponse.json(
+          { success: false, error: "Test not found or has not been published yet." },
+          { status: 404 }
+        );
+      }
+
+      // Verify folder assignment match if assigned via folder
+      const assignedDirectly = assignments.some((a) => a.assignment_type === "TEST" && a.test_id === testId);
+      const assignedViaFolder = assignments.some(
+        (a) => a.assignment_type === "FOLDER" && a.folder_id && a.folder_id === regTest.folder_id
       );
-    }
 
-    // Verify folder assignment match if assigned via folder
-    const assignedDirectly = assignments.some((a) => a.assignment_type === "TEST" && a.test_id === testId);
-    const assignedViaFolder = assignments.some(
-      (a) => a.assignment_type === "FOLDER" && a.folder_id && a.folder_id === test.folder_id
-    );
-
-    if (!assignedDirectly && !assignedViaFolder) {
-      return NextResponse.json(
-        { success: false, error: "You are not authorized to attempt this test." },
-        { status: 403 }
-      );
+      if (!assignedDirectly && !assignedViaFolder) {
+        return NextResponse.json(
+          { success: false, error: "You are not authorized to attempt this test." },
+          { status: 403 }
+        );
+      }
+      test = regTest;
     }
 
     // 3. Check for existing active attempt to resume
@@ -101,11 +193,82 @@ export async function POST(request: NextRequest) {
       .select("*")
       .eq("student_id", studentDbId)
       .eq("test_id", testId)
-      .order("created_at", { ascending: false })
-      .limit(1);
+      .order("created_at", { ascending: true });
 
-    if (existingAttempts && existingAttempts.length > 0) {
-      const att = existingAttempts[0];
+    if (aitsEntry) {
+      const latest =
+        existingAttempts && existingAttempts.length > 0
+          ? existingAttempts[existingAttempts.length - 1]
+          : null;
+
+      if (latest && latest.status === "in_progress") {
+        const timing = computeAuthoritativeTiming({
+          startedAt: latest.started_at,
+          durationMinutes: test.duration_minutes,
+        });
+        if (timing.isExpired) {
+          await supabase
+            .from("exam_attempts")
+            .update({
+              status: "expired",
+              deadline_at: timing.deadlineAt,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", latest.id);
+          return NextResponse.json(
+            {
+              success: false,
+              alreadyAttempted: true,
+              attemptId: latest.id,
+              error: "Your single AITS attempt has expired and cannot be re-attempted.",
+            },
+            { status: 403 }
+          );
+        }
+        // Active attempt ALWAYS resumes with full 180m from started_at even after 3:00 PM IST!
+        if (latest.deadline_at !== timing.deadlineAt) {
+          await supabase
+            .from("exam_attempts")
+            .update({
+              deadline_at: timing.deadlineAt,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", latest.id);
+          latest.deadline_at = timing.deadlineAt;
+        }
+        activeAttempt = latest;
+      } else if (latest) {
+        // Strict single-attempt rule for AITS: reject re-attempts!
+        return NextResponse.json(
+          {
+            success: false,
+            alreadyAttempted: true,
+            isCompleted: latest.status === "completed",
+            attemptId: latest.id,
+            error: "Each AITS test allows only one attempt. View your submitted scorecard instead.",
+          },
+          { status: 403 }
+        );
+      } else {
+        // Validate live IST attempt window [09:00 AM, 03:00 PM) on scheduled Sunday
+        const evalRes = evaluateAitsStatus({
+          scheduledDate: aitsEntry.paper.scheduledDate,
+          isSchedulePublished: aitsEntry.paper.isSchedulePublished,
+          attempt: null,
+        });
+        if (!evalRes.canStart) {
+          return NextResponse.json(
+            {
+              success: false,
+              availabilityStatus: evalRes.status,
+              error: evalRes.reason,
+            },
+            { status: 403 }
+          );
+        }
+      }
+    } else if (existingAttempts && existingAttempts.length > 0) {
+      const att = existingAttempts[existingAttempts.length - 1];
 
       if (att.status === "in_progress") {
         // Always calculate authoritative deadline from started_at + current test.duration_minutes
@@ -164,6 +327,7 @@ export async function POST(request: NextRequest) {
             defaultPositiveMarks: test.default_positive_marks,
             defaultNegativeMarks: test.default_negative_marks,
             examType: test.exam_type,
+            isAits: Boolean(aitsEntry),
           },
         })
         .select()
@@ -176,7 +340,24 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      activeAttempt = newAttempt;
+      // Race-condition protection for AITS concurrent double-click/multi-tab start:
+      if (aitsEntry) {
+        const { data: checkAll } = await supabase
+          .from("exam_attempts")
+          .select("*")
+          .eq("student_id", studentDbId)
+          .eq("test_id", testId)
+          .order("created_at", { ascending: true });
+        if (checkAll && checkAll.length > 1) {
+          activeAttempt = checkAll[0];
+          const extras = checkAll.slice(1).map((a: any) => a.id);
+          await supabase.from("exam_attempts").delete().in("id", extras);
+        } else {
+          activeAttempt = newAttempt;
+        }
+      } else {
+        activeAttempt = newAttempt;
+      }
     }
 
     // 5. Fetch all questions for this test (WITHOUT correct answers!)

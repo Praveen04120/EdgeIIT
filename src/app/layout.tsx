@@ -172,7 +172,7 @@ function buildStructuredData(pricingMap: Record<string, CoursePricingInfo>) {
         },
         {
           "@type": "Person",
-          name: "Shlok",
+          name: "Neha",
           jobTitle: "IITian Academic Mentor",
           alumniOf: {
             "@type": "EducationalOrganization",

@@ -21,6 +21,8 @@ import {
   KeyRound,
   LayoutDashboard,
   GraduationCap,
+  Award,
+  ExternalLink,
 } from "lucide-react";
 import { BatchDetail } from "@/lib/batchData";
 import CheckoutCouponModal from "@/components/CheckoutCouponModal";
@@ -29,16 +31,30 @@ import PaymentProcessingOverlay from "@/components/PaymentProcessingOverlay";
 import { useLiveCoursePricing, CoursePricingCardInfo } from "@/lib/livePricingSync";
 import { useRazorpayCheckout, preloadRazorpayScript } from "@/lib/useRazorpayCheckout";
 import ScrollObserver from "@/components/ScrollObserver";
+import type { BatchAitsScheduleRecord } from "@/lib/aitsSchedules";
 
 interface BatchDetailClientProps {
   batch: BatchDetail;
   initialPosters?: Record<string, { posterUrl: string; fit: "cover" | "contain"; position?: string; updatedAt?: string }>;
   initialPricing?: Record<string, CoursePricingCardInfo>;
+  initialAitsSchedules?: Record<string, BatchAitsScheduleRecord>;
 }
 
-export default function BatchDetailClient({ batch, initialPosters, initialPricing }: BatchDetailClientProps) {
+export default function BatchDetailClient({
+  batch,
+  initialPosters,
+  initialPricing,
+  initialAitsSchedules,
+}: BatchDetailClientProps) {
   const { getPricingForProgram } = useLiveCoursePricing(initialPricing);
   const pricing = getPricingForProgram(batch.courseKey);
+
+  const batchAitsSchedule =
+    initialAitsSchedules?.[batch.id] ||
+    initialAitsSchedules?.[batch.batchUuid] ||
+    initialAitsSchedules?.[batch.courseKey] ||
+    null;
+  const hasAitsSchedule = Boolean(batchAitsSchedule?.fileUrl);
 
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
 
@@ -68,7 +84,7 @@ export default function BatchDetailClient({ batch, initialPosters, initialPricin
   });
 
   const [activeTab, setActiveTab] = useState<
-    "overview" | "included" | "schedule" | "guarantee" | "howItWorks" | "about"
+    "overview" | "included" | "schedule" | "aits" | "guarantee" | "howItWorks" | "about"
   >("overview");
 
   const initialCustomPoster =
@@ -216,6 +232,9 @@ export default function BatchDetailClient({ batch, initialPosters, initialPricin
               { id: "overview", label: "Overview", target: "section-overview" },
               { id: "included", label: "What's Included", target: "section-included" },
               { id: "schedule", label: "Weekly Schedule", target: "section-schedule" },
+              ...(hasAitsSchedule
+                ? [{ id: "aits", label: "All India Test Series (AITS)", target: "section-aits" }]
+                : []),
               { id: "guarantee", label: "Money-Back Offer", target: "section-guarantee" },
               { id: "howItWorks", label: "How It Works", target: "section-how-it-works" },
               { id: "about", label: "About EdgeIIT", target: "section-about" },
@@ -318,10 +337,10 @@ export default function BatchDetailClient({ batch, initialPosters, initialPricin
                     <CheckCircle2 className="w-5 h-5 text-[#E5CBA9]" />
                   </div>
                   <h3 className="text-sm sm:text-base font-extrabold text-[#173F7A] mb-2 leading-snug">
-                    6 Full-Syllabus Mock Tests
+                    9 Fixed + 20 AITS Weekly Mock Tests (29 Total)
                   </h3>
                   <p className="text-xs sm:text-sm text-[#202124]/80 leading-relaxed">
-                    Exam-oriented practice based on the relevant {batch.stream} syllabus.
+                    Complete NTA-interface exam practice on the {batch.stream} syllabus with 9 fixed full tests and 20 Sunday AITS papers.
                   </p>
                 </div>
               </div>
@@ -373,7 +392,52 @@ export default function BatchDetailClient({ batch, initialPosters, initialPricin
             </div>
           </div>
 
-          {/* SECTION 4: 100% Money-Back Offer */}
+          {/* SECTION 4 (Conditional): All India Test Series (AITS) — Rendered ONLY when batch schedule is uploaded */}
+          {hasAitsSchedule && batchAitsSchedule && (
+            <div
+              id="section-aits"
+              className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-blue-50 to-indigo-50/70 border-2 border-[#173F7A]/30 shadow-card scroll-mt-36"
+            >
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+                <div className="space-y-2">
+                  <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#173F7A] block">
+                    NATIONAL BENCHMARK SERIES • 20 WEEKLY SUNDAYS
+                  </span>
+                  <h2 className="text-xl sm:text-2xl font-extrabold font-display text-[#173F7A] flex items-center gap-2">
+                    <Award className="w-6 h-6 text-[#173F7A] flex-shrink-0" />
+                    <span>4. All India Test Series (AITS)</span>
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#202124]/85 leading-relaxed max-w-xl">
+                    Along with 9 fixed mock tests, {batch.shortName} includes 20 weekly Sunday AITS national-level CBT mock tests starting Sunday, 13 December 2026 (9:00 AM – 3:00 PM IST attempt window, full 180-minute exam duration).
+                  </p>
+                  <p className="text-[11px] font-semibold text-[#173F7A]/80">
+                    Schedule File: {batchAitsSchedule.fileName}
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-shrink-0 w-full sm:w-auto">
+                  <a
+                    href={batchAitsSchedule.fileUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-3 rounded-2xl border-2 border-[#173F7A] text-[#173F7A] hover:bg-[#173F7A]/5 font-bold text-xs sm:text-sm transition-all flex items-center gap-2 justify-center"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                    <span>View Schedule</span>
+                  </a>
+                  <a
+                    href={`/api/batches/${encodeURIComponent(batch.id)}/aits-schedule?download=1`}
+                    className="px-5 py-3.5 rounded-2xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-xs sm:text-sm transition-all shadow-md flex items-center gap-2 justify-center"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Download AITS Schedule</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* SECTION 4 / 5: 100% Money-Back Offer */}
           <div
             id="section-guarantee"
             className="bg-gradient-to-br from-amber-50 to-orange-50 rounded-3xl p-6 sm:p-8 border-2 border-amber-300 shadow-card scroll-mt-36"
@@ -387,7 +451,7 @@ export default function BatchDetailClient({ batch, initialPosters, initialPricin
                   {batch.guarantee.badge}
                 </span>
                 <h2 className="text-lg sm:text-2xl font-extrabold font-display text-amber-950">
-                  4. Money-Back Offer: {batch.guarantee.headline}
+                  {hasAitsSchedule ? "5" : "4"}. Money-Back Offer: {batch.guarantee.headline}
                 </h2>
               </div>
             </div>
@@ -421,7 +485,7 @@ export default function BatchDetailClient({ batch, initialPosters, initialPricin
                 INSTANT ACTIVATION
               </span>
               <h2 className="text-xl sm:text-2xl font-extrabold font-display text-[#173F7A]">
-                5. How It Works
+                {hasAitsSchedule ? "6" : "5"}. How It Works
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-1">
                 Get started in three seamless steps:
@@ -491,7 +555,7 @@ export default function BatchDetailClient({ batch, initialPosters, initialPricin
             className="bg-[#FFFDF9] rounded-3xl p-6 sm:p-8 border border-[#315C96]/20 shadow-card scroll-mt-36"
           >
             <h2 className="text-xl sm:text-2xl font-extrabold font-display text-[#173F7A] mb-3">
-              6. About EdgeIIT
+              {hasAitsSchedule ? "7" : "6"}. About EdgeIIT
             </h2>
             <p className="text-xs sm:text-sm text-[#202124] leading-relaxed mb-4">
               EdgeIIT is an online education platform founded by IIT graduates to bring authentic IITian mentorship, exact NTA-pattern CBT mock testing, and high-yield visual mind maps to JEE and NEET aspirants across India. We focus on structured guidance, consistent study discipline, and real test-taking mastery.

@@ -24,6 +24,7 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import BatchPosterModal from "./BatchPosterModal";
+import BatchAitsScheduleModal from "./BatchAitsScheduleModal";
 import { broadcastPricingUpdate } from "@/lib/livePricingSync";
 
 interface Course {
@@ -96,6 +97,8 @@ export default function CoursesManagement() {
   const [editingBatch, setEditingBatch] = useState<Batch | null>(null);
   const [showPosterModal, setShowPosterModal] = useState(false);
   const [posterBatch, setPosterBatch] = useState<Batch | null>(null);
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [scheduleBatch, setScheduleBatch] = useState<Batch | null>(null);
 
   // Form state
   const [batchForm, setBatchForm] = useState({
@@ -575,6 +578,18 @@ export default function CoursesManagement() {
                           <ImageIcon className="w-3 h-3" />
                           <span>Poster</span>
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setScheduleBatch(batch);
+                            setShowScheduleModal(true);
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-[11px] font-bold transition-colors border border-emerald-200"
+                          title={`Upload or manage AITS schedule for ${batch.name}`}
+                        >
+                          <Calendar className="w-3 h-3" />
+                          <span>AITS Schedule</span>
+                        </button>
                       </div>
 
                       <div className="flex items-center gap-1">
@@ -977,6 +992,20 @@ export default function CoursesManagement() {
               ? `Poster for "${posterBatch?.name}" updated successfully!`
               : `Default poster for "${posterBatch?.name}" restored.`
           );
+          fetchData();
+        }}
+      />
+
+      {/* Batch AITS Schedule Upload & Management Modal */}
+      <BatchAitsScheduleModal
+        isOpen={showScheduleModal}
+        onClose={() => {
+          setShowScheduleModal(false);
+          setScheduleBatch(null);
+        }}
+        batch={scheduleBatch}
+        onSuccess={(msg) => {
+          setSuccessMessage(msg);
           fetchData();
         }}
       />

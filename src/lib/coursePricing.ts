@@ -163,8 +163,8 @@ export async function getAllCoursePricing(
             : DEFAULT_COURSE_PRICE;
         const discounted =
           typeof c.discounted_price === "number" &&
-          c.discounted_price >= 0 &&
-          c.discounted_price <= actual
+            c.discounted_price >= 0 &&
+            c.discounted_price <= actual
             ? c.discounted_price
             : actual;
         const hasDiscount = discounted < actual;
@@ -196,8 +196,8 @@ export async function getAllCoursePricing(
               : DEFAULT_COURSE_PRICE;
           const discounted =
             typeof d.discounted_price === "number" &&
-            d.discounted_price >= 0 &&
-            d.discounted_price <= actual
+              d.discounted_price >= 0 &&
+              d.discounted_price <= actual
               ? d.discounted_price
               : actual;
           const hasDiscount = discounted < actual;

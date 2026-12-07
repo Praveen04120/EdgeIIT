@@ -283,7 +283,7 @@ export default async function IitianMentorshipPage() {
               Available Batches with 1:1 IITian Mentorship Included
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
-              Select your examination and target class. Every batch includes 100+ hours with an IITian, 6 full CBT mock tests, chapter-wise mind maps, and a 100% money-back guarantee.
+              Select your examination and target class. Every batch includes 100+ hours with an IITian, 9 Fixed Mock Tests + 20 AITS Weekly Mock Tests (29 total), chapter-wise mind maps, and a 100% money-back guarantee.
             </p>
           </div>
 

@@ -168,8 +168,8 @@ export default function StudentDashboard({ student }: StudentDashboardProps) {
         </div>
       )}
 
-      {/* 3. Three Core Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+      {/* 3. Four Core Metric Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
         {/* CBT Tests */}
         <Link
           href="/student/tests"
@@ -191,6 +191,32 @@ export default function StudentDashboard({ student }: StudentDashboardProps) {
               <span>{completedTests.length} completed</span>
               <span className="text-[#173F7A] font-semibold group-hover:translate-x-0.5 transition-transform inline-flex items-center">
                 View &rarr;
+              </span>
+            </p>
+          </div>
+        </Link>
+
+        {/* All India Test Series (AITS) */}
+        <Link
+          href="/student/aits"
+          className="p-5 rounded-3xl bg-[#FFFDF9] border border-slate-200 hover:border-[#173F7A]/40 shadow-xs hover:shadow-md transition-all flex flex-col justify-between group"
+        >
+          <div className="flex items-start justify-between">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 group-hover:text-[#173F7A] transition-colors">
+              AITS Series
+            </span>
+            <div className="p-2.5 rounded-2xl bg-emerald-50 text-emerald-700 group-hover:scale-105 transition-transform">
+              <Award className="w-5 h-5" />
+            </div>
+          </div>
+          <div className="mt-4">
+            <div className="text-xl font-extrabold text-[#173F7A]">
+              20 Weekly Tests
+            </div>
+            <p className="text-xs text-slate-500 mt-1 flex items-center justify-between">
+              <span>Sundays 9 AM–3 PM</span>
+              <span className="text-[#173F7A] font-semibold group-hover:translate-x-0.5 transition-transform inline-flex items-center">
+                Open &rarr;
               </span>
             </p>
           </div>

@@ -242,7 +242,7 @@ export default async function MindMapsFormulaSheetsPage() {
               Batches Featuring Chapter-Wise Mind Maps
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
-              Mind maps are included inside the student portal for all enrolled batches along with 100+ hours monthly mentorship and 6 CBT mock tests.
+              Mind maps are included inside the student portal for all enrolled batches along with 100+ hours monthly mentorship and 9 Fixed + 20 AITS Weekly CBT Mock Tests (29 total).
             </p>
           </div>
 

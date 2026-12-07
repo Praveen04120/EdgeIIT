@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/aits-release",
+      "schedule": "30 3 * * 0"
+    }
+  ]
+}

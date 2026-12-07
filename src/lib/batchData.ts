@@ -85,7 +85,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       headline: 'Score above 97 percentile and get a 100% fee refund.',
       condition: 'Achieve above 97 percentile in JEE Main. If your score is not above 97 percentile despite following the program, 100% of your course fee is refunded under existing offer conditions.',
       terms: [
-        'Attempt all 6 scheduled CBT mock tests on the EdgeIIT testing engine.',
+        'Attempt all scheduled fixed and weekly AITS CBT mock tests on the EdgeIIT testing engine.',
         'Attend scheduled 1:1 IITian mentorship sessions.',
         'Submit official NTA score card upon results declaration for refund processing.',
       ],
@@ -102,7 +102,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       ],
     },
     mockTestsSummary: {
-      totalTests: 6,
+      totalTests: 29,
       platform: 'Official EdgeIIT Online Testing Service (Exact NTA CBT User Interface)',
       highlights: [
         'Strict NTA JEE Main pattern (+4 / -1 marking scheme, 75 questions, 300 marks)',
@@ -221,7 +221,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       headline: 'Score above 97 percentile and get a 100% fee refund.',
       condition: 'Score above 97 percentile in JEE Main. If your official score does not reach above 97 percentile, 100% of your course fee is refunded under existing offer conditions.',
       terms: [
-        'Attempt all 6 scheduled CBT mock tests on the EdgeIIT testing engine.',
+        'Attempt all scheduled fixed and weekly AITS CBT mock tests on the EdgeIIT testing engine.',
         'Attend scheduled 1:1 IITian mentorship and weakness-correction sessions.',
         'Submit official NTA score card upon declaration for refund processing.',
       ],
@@ -238,7 +238,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       ],
     },
     mockTestsSummary: {
-      totalTests: 6,
+      totalTests: 29,
       platform: 'Official EdgeIIT Online Testing Service (Exact NTA CBT User Interface)',
       highlights: [
         'Full syllabus Class 11 + 12 comprehensive testing',
@@ -321,7 +321,7 @@ export const ALL_BATCHES: BatchDetail[] = [
     aboutProgram: [
       'The JEE Class 12 Batch is designed for Class 12 students juggling board exams and JEE prep.',
       'Your IITian mentor helps you prioritize intelligently and test your readiness across the full syllabus.',
-      'The 6 CBT Mock Tests provide an authentic rehearsal of the official NTA environment, helping you build composure and avoid silly mistakes.',
+      'The 9 Fixed + 20 AITS Weekly CBT Mock Tests (29 total) provide an authentic rehearsal of the official NTA environment, helping you build composure and avoid silly mistakes.',
     ],
     learningOutcomes: [
       'Strong board performance alongside 97+ percentile in JEE Main',
@@ -357,7 +357,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       headline: 'Score above 97 percentile and get a 100% fee refund.',
       condition: 'Achieve above 97 percentile in JEE Main. If you do not cross 97 percentile, 100% of your course fee is refunded under existing offer conditions.',
       terms: [
-        'Attempt all 6 scheduled CBT mock tests on the EdgeIIT testing engine.',
+        'Attempt all scheduled fixed and weekly AITS CBT mock tests on the EdgeIIT testing engine.',
         'Participate in scheduled 1:1 weekly mentor reviews.',
         'Submit official JEE Main score card for refund processing.',
       ],
@@ -374,7 +374,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       ],
     },
     mockTestsSummary: {
-      totalTests: 6,
+      totalTests: 29,
       platform: 'Official EdgeIIT Online Testing Service (Exact NTA CBT User Interface)',
       highlights: [
         'Designed specifically for repeaters seeking score jumps',
@@ -457,7 +457,7 @@ export const ALL_BATCHES: BatchDetail[] = [
     aboutProgram: [
       'The JEE Dropper Batch is made for droppers who need to eliminate backlogs and sharpen accuracy.',
       'Your IITian mentor helps you build a realistic, structured plan to make this attempt count.',
-      'The 6 CBT Mock Tests provide an authentic rehearsal of the official NTA environment, helping you build accuracy and time management.',
+      'The 9 Fixed + 20 AITS Weekly CBT Mock Tests (29 total) provide an authentic rehearsal of the official NTA environment, helping you build accuracy and time management.',
     ],
     learningOutcomes: [
       'Measurable score jump from previous attempt',
@@ -493,7 +493,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       headline: 'Secure a rank under 50,000 and get a 100% fee refund.',
       condition: 'Secure an All-India Rank (AIR) under 50,000 in NEET. If you do not achieve a rank under 50,000 despite following the program, 100% of your course fee is refunded under existing offer conditions.',
       terms: [
-        'Attempt all 6 scheduled NEET CBT mock tests on EdgeIIT.',
+        'Attempt all scheduled fixed and weekly AITS NEET CBT mock tests on EdgeIIT.',
         'Attend scheduled 1:1 mentorship and study check-in sessions.',
         'Submit official NEET NTA scorecard upon release for refund processing.',
       ],
@@ -510,7 +510,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       ],
     },
     mockTestsSummary: {
-      totalTests: 6,
+      totalTests: 29,
       platform: 'Official EdgeIIT Online Testing Service (Exact NTA NEET CBT Format)',
       highlights: [
         'Strict NTA 200 Questions / 180 to attempt / 720 Marks format',
@@ -593,7 +593,7 @@ export const ALL_BATCHES: BatchDetail[] = [
     aboutProgram: [
       'The NEET Class 11 Batch is ideal for Class 11 medical aspirants building a strong NEET foundation.',
       'IITian mentors guide you on retention strategies and structured study habits from the very start.',
-      'The 6 CBT Mock Tests adhere strictly to the 200-question NTA format with Section A and Section B choices.',
+      'The 9 Fixed + 20 AITS Weekly CBT Mock Tests (29 total) adhere strictly to the official NTA format across Physics, Chemistry, Botany, and Zoology.',
     ],
     learningOutcomes: [
       'High-confidence recall in Class 11 Biology',
@@ -629,7 +629,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       headline: 'Secure a rank under 50,000 and get a 100% fee refund.',
       condition: 'Achieve All-India Rank (AIR) under 50,000 in NEET. If your AIR is not under 50,000 despite following the program, 100% of your course fee is refunded under existing offer conditions.',
       terms: [
-        'Attempt all 6 scheduled CBT mock tests on the EdgeIIT testing engine.',
+        'Attempt all scheduled fixed and weekly AITS CBT mock tests on the EdgeIIT testing engine.',
         'Participate in scheduled 1:1 mentorship check-ins and error reviews.',
         'Submit official NEET NTA score card upon declaration for refund processing.',
       ],
@@ -646,7 +646,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       ],
     },
     mockTestsSummary: {
-      totalTests: 6,
+      totalTests: 29,
       platform: 'Official EdgeIIT Online Testing Service (Exact NTA NEET CBT Format)',
       highlights: [
         'Full syllabus Class 11 + Class 12 medical coverage',
@@ -729,7 +729,7 @@ export const ALL_BATCHES: BatchDetail[] = [
     aboutProgram: [
       'The NEET Class 12 Batch is designed for Class 12 students who need to ace both board exams and NEET.',
       'Your IITian mentor ensures you cover high-yield topics and build the accuracy the exam demands.',
-      'The 6 CBT Mock Tests give you the real NTA examination interface, eliminating surprise on exam day.',
+      'The 9 Fixed + 20 AITS Weekly CBT Mock Tests (29 total) give you the real NTA examination interface, eliminating surprise on exam day.',
     ],
     learningOutcomes: [
       'Strong board percentage alongside high NEET score',
@@ -765,7 +765,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       headline: 'Secure a rank under 50,000 and get a 100% fee refund.',
       condition: 'Achieve an All-India Rank (AIR) under 50,000 in NEET. If your AIR is not under 50,000 despite adhering to the program guidelines, 100% of your course fee is refunded under existing offer conditions.',
       terms: [
-        'Attempt all 6 scheduled CBT mock tests on the EdgeIIT testing engine.',
+        'Attempt all scheduled fixed and weekly AITS CBT mock tests on the EdgeIIT testing engine.',
         'Attend scheduled 1:1 weekly mentor error-correction sessions.',
         'Submit official NEET NTA score card upon declaration for refund processing.',
       ],
@@ -782,7 +782,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       ],
     },
     mockTestsSummary: {
-      totalTests: 6,
+      totalTests: 29,
       platform: 'Official EdgeIIT Online Testing Service (Exact NTA NEET CBT Format)',
       highlights: [
         'Strict 200 Questions / 720 Marks NTA configuration',
@@ -865,7 +865,7 @@ export const ALL_BATCHES: BatchDetail[] = [
     aboutProgram: [
       'The NEET Dropper Batch is for repeat medical aspirants who need to eliminate weak areas and practice NCERT-strict full-length tests.',
       'EdgeIIT gives repeaters a dedicated IITian mentor who inspects weekly progress and helps convert mistakes into consistent points.',
-      'Our 6 Full CBT Mock Tests train you to finish Biology in 40 minutes, Chemistry in 50 minutes, and leave ample time for Physics.',
+      'Our 9 Fixed + 20 AITS Weekly CBT Mock Tests (29 total) train you to finish Biology in 40 minutes, Chemistry in 50 minutes, and leave ample time for Physics.',
     ],
     learningOutcomes: [
       'Consistent score improvement toward target 650+ marks',

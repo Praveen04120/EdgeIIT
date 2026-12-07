@@ -10,6 +10,7 @@ import {
   BrainCircuit,
   BarChart3,
   CalendarCheck,
+  Trophy,
   LogOut,
   User,
   GraduationCap,
@@ -37,6 +38,7 @@ export default function StudentNavbar({ student }: StudentNavbarProps) {
   const navLinks = [
     { label: "Dashboard", href: "/student", icon: LayoutDashboard },
     { label: "CBT Tests", href: "/student/tests", icon: FileQuestion },
+    { label: "AITS", href: "/student/aits", icon: Trophy },
     { label: "Mind Maps", href: "/student/mind-maps", icon: BrainCircuit },
     { label: "Performance", href: "/student/analytics", icon: BarChart3 },
     { label: "IITian Counselling", href: "/student/counselling", icon: CalendarCheck },

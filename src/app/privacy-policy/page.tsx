@@ -215,7 +215,7 @@ export default function PrivacyPolicyPage() {
                     Educational Delivery
                   </span>
                   <p className="text-xs text-slate-700">
-                    Enabling access to 6 full CBT mock tests, chapter-wise mind maps, question bank solutions, and mentor check-ins.
+                    Enabling access to 9 Fixed Mock Tests + 20 AITS Weekly Mock Tests (29 total), chapter-wise mind maps, question bank solutions, and mentor check-ins.
                   </p>
                 </div>
 

@@ -114,7 +114,7 @@ export default function PublicBatchCard({
                 <Check className="w-3 h-3 stroke-[3]" />
               </div>
               <span className="text-xs text-[#202124] font-medium">
-                <strong>6 Full CBT Mock Tests</strong> (Official NTA interface)
+                <strong>9 Fixed + 20 AITS Mock Tests</strong> (29 Total NTA Tests)
               </span>
             </div>
             <div className="flex items-start gap-2">

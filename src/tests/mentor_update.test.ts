@@ -8,12 +8,18 @@ function runTests() {
   console.log("   EdgeIIT Mentor Profile 3 Update Verification   ");
   console.log("==================================================");
 
-  // 1. Verify Arun's image asset in public/images/mentors/
-  const arunImagePath = path.join(process.cwd(), "public", "images", "mentors", "arun.png");
-  assert(fs.existsSync(arunImagePath), "public/images/mentors/arun.png must exist.");
+  // 1. Verify Neha & Arun portrait assets in public/images/mentors/
+  const nehaImagePath = path.join(process.cwd(), "public", "images", "mentors", "neha.jpg");
+  assert(fs.existsSync(nehaImagePath), "public/images/mentors/neha.jpg must exist.");
+  const nehaStats = fs.statSync(nehaImagePath);
+  assert(nehaStats.size > 50000, `neha.jpg must be a valid image. Got: ${nehaStats.size}`);
+  console.log(`[PASS] Neha portrait asset verified at public/images/mentors/neha.jpg (${nehaStats.size} bytes)`);
+
+  const arunImagePath = path.join(process.cwd(), "public", "images", "mentors", "arun-portrait.jpg");
+  assert(fs.existsSync(arunImagePath), "public/images/mentors/arun-portrait.jpg must exist.");
   const stats = fs.statSync(arunImagePath);
-  assert(stats.size === 123736, `arun.png must match original uploaded size (123736 bytes). Got: ${stats.size}`);
-  console.log(`[PASS] Arun image asset verified at public/images/mentors/arun.png (${stats.size} bytes)`);
+  assert(stats.size > 50000, `arun-portrait.jpg must be a valid image. Got: ${stats.size}`);
+  console.log(`[PASS] Arun image asset verified at public/images/mentors/arun-portrait.jpg (${stats.size} bytes)`);
 
   // 2. Verify mentor records in mentors.ts
   assert.strictEqual(IITIANS_MENTORS.length, 3, "There must be exactly 3 mentors.");
@@ -25,42 +31,42 @@ function runTests() {
   assert.strictEqual(m1.affiliation, "IITian Mentor", "Mentor 1 affiliation must be IITian Mentor");
   console.log("[PASS] Mentor 1 (Shankar) remains completely unchanged");
 
-  // Mentor 2 (Shlok)
+  // Mentor 2 (Neha)
   const m2 = IITIANS_MENTORS[1];
-  assert.strictEqual(m2.name, "Shlok", "Mentor 2 name must remain Shlok");
-  assert.strictEqual(m2.image, "/images/mentors/mentor-2.jpg", "Mentor 2 image must remain unchanged");
+  assert.strictEqual(m2.name, "Neha", "Mentor 2 name must be Neha");
+  assert.strictEqual(m2.image, "/images/mentors/neha.jpg", "Mentor 2 image must be /images/mentors/neha.jpg");
   assert.strictEqual(m2.affiliation, "IITian Mentor", "Mentor 2 affiliation must be IITian Mentor");
-  console.log("[PASS] Mentor 2 (Shlok) remains completely unchanged");
+  assert.strictEqual(m2.objectFit, "contain", "Mentor 2 objectFit must be contain to remain uncropped");
+  console.log("[PASS] Mentor 2 updated cleanly to Neha with /images/mentors/neha.jpg");
 
   // Mentor 3 (Arun)
   const m3 = IITIANS_MENTORS[2];
   assert.strictEqual(m3.name, "Arun", "Mentor 3 name must be Arun");
-  assert.strictEqual(m3.image, "/images/mentors/arun.png", "Mentor 3 image must be /images/mentors/arun.png");
+  assert.strictEqual(m3.image, "/images/mentors/arun-portrait.jpg", "Mentor 3 image must be /images/mentors/arun-portrait.jpg");
   assert.strictEqual(m3.affiliation, "IITian Mentor", "Mentor 3 affiliation must be IITian Mentor");
-  assert.strictEqual(m3.objectFit, "cover", "Mentor 3 objectFit must be cover to fill the complete frame");
-  assert.strictEqual(m3.objectPosition, "center 0%", "Mentor 3 objectPosition must align top to preserve full head/hair");
+  assert.strictEqual(m3.objectFit, "contain", "Mentor 3 objectFit must be contain so face/forehead/shoulders are uncropped");
   assert(m3.quote && m3.quote.length > 20, "Mentor 3 quote must be preserved");
   assert.strictEqual(m3.specialization, "Revision Roadmaps & Test Composure", "Mentor 3 specialization preserved");
-  console.log("[PASS] Mentor 3 updated to Arun with image /images/mentors/arun.png, objectFit cover and objectPosition center 0%");
+  console.log("[PASS] Mentor 3 (Arun) updated with /images/mentors/arun-portrait.jpg and uncropped object-contain");
 
   // 3. Verify MentorsPerspective component logic
   const componentPath = path.join(process.cwd(), "src", "components", "MentorsPerspective.tsx");
   const componentCode = fs.readFileSync(componentPath, "utf8");
 
-  assert(componentCode.includes("isThirdMentor"), "MentorsPerspective must handle the third mentor specifically");
-  assert(componentCode.includes("object-cover object-top"), "MentorsPerspective must use object-cover object-top to fill the frame without distortion");
-  assert(componentCode.includes("sm:w-20 sm:h-24 rounded-xl"), "MentorsPerspective must maintain compact portrait frame dimensions with rounded corners");
-  assert(!componentCode.includes("object-contain"), "MentorsPerspective must NOT use object-contain (which leaves empty side gaps)");
+  assert(componentCode.includes("useContainFrame"), "MentorsPerspective must handle uncropped portrait framing cleanly");
+  assert(componentCode.includes("object-contain"), "MentorsPerspective must use object-contain for Neha & Arun uncropped portraits");
+  assert(componentCode.includes("rounded-xl"), "MentorsPerspective must use rounded vertical rectangular portrait frames");
   assert(!componentCode.includes("Himanshu"), "MentorsPerspective must NOT contain Himanshu");
-  console.log("[PASS] MentorsPerspective correctly renders Mentor 3 filling the portrait frame with object-fit: cover");
+  assert(!componentCode.includes("Shlok"), "MentorsPerspective must NOT contain Shlok");
+  console.log("[PASS] MentorsPerspective correctly renders Neha & Arun uncropped with object-contain");
 
-  // 4. Verify no remaining "Himanshu" in data or layout
+  // 4. Verify no remaining "Shlok" or "Himanshu" in data or layout
   const dataMentorsCode = fs.readFileSync(path.join(process.cwd(), "src", "data", "mentors.ts"), "utf8");
-  assert(!dataMentorsCode.includes("Himanshu"), "data/mentors.ts must NOT contain Himanshu");
+  assert(!dataMentorsCode.includes("Himanshu") && !dataMentorsCode.includes("Shlok"), "data/mentors.ts must NOT contain Himanshu or Shlok");
   const layoutCode = fs.readFileSync(path.join(process.cwd(), "src", "app", "layout.tsx"), "utf8");
-  assert(!layoutCode.includes("Himanshu"), "layout.tsx must NOT contain Himanshu");
-  assert(layoutCode.includes("\"Arun\""), "layout.tsx JSON-LD schema must include Arun");
-  console.log("[PASS] Himanshu successfully replaced with Arun across data, schema, and UI");
+  assert(!layoutCode.includes("Himanshu") && !layoutCode.includes("Shlok"), "layout.tsx must NOT contain Himanshu or Shlok");
+  assert(layoutCode.includes("\"Neha\"") && layoutCode.includes("\"Arun\""), "layout.tsx JSON-LD schema must include Neha & Arun");
+  console.log("[PASS] Neha & Arun portraits and schema verified across data, layout, and UI");
 
   console.log("==================================================");
   console.log("All 5 Mentor Profile 3 Verification Tests Passed! ");

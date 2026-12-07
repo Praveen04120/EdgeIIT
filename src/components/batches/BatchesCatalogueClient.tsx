@@ -67,7 +67,7 @@ export default function BatchesCatalogueClient({ initialPosters, initialPricing 
         </h1>
         <p className="text-sm sm:text-base text-[#202124]/80 leading-relaxed">
           Select your target milestone below. Every batch includes 100+ hours with an IITian every month,
-          6 full CBT mock tests matching official NTA specs, high-yield chapter mind maps, and a 100% money-back guarantee.
+          9 Fixed Mock Tests + 20 AITS Weekly Mock Tests (29 total NTA-pattern CBT tests), high-yield chapter mind maps, and a 100% money-back guarantee.
         </p>
       </div>
 
@@ -260,7 +260,7 @@ export default function BatchesCatalogueClient({ initialPosters, initialPricing 
                           <Check className="w-3 h-3 stroke-[3]" />
                         </div>
                         <span className="text-xs text-[#202124] font-medium">
-                          <strong>6 Full CBT Mock Tests</strong> (Official NTA interface)
+                          <strong>9 Fixed + 20 AITS Mock Tests</strong> (29 Total NTA Tests)
                         </span>
                       </div>
                       <div className="flex items-start gap-2">

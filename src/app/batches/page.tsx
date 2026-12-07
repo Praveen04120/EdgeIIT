@@ -11,7 +11,7 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   title: "EdgeIIT Batches | JEE (Main + Advanced) & NEET (UG) Programs",
   description:
-    "Explore EdgeIIT structured batch programs for Class 11, Class 12, and Droppers. 100+ hours 1:1 IITian mentorship, 6 CBT mock tests, and a 100% money-back guarantee.",
+    "Explore EdgeIIT structured batch programs for Class 11, Class 12, and Droppers. 100+ hours 1:1 IITian mentorship, 9 Fixed Mock Tests + 20 AITS Weekly Mock Tests (29 total), and a 100% money-back guarantee.",
   alternates: {
     canonical: "/batches",
   },

@@ -25,7 +25,7 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   title: "NEET Mock Test Series — NCERT-Aligned Medical Entrance CBT Practice | EdgeIIT",
   description:
-    "Simulate NEET UG with EdgeIIT's Computer-Based Test (CBT) mock test series. 6 full mock tests, live timer, instant scorecards, 100+ hours 1:1 mentorship, and 100% fee refund guarantee (AIR under 50,000).",
+    "Simulate NEET UG with EdgeIIT's Computer-Based Test (CBT) mock test series. 9 Fixed + 20 AITS Weekly mock tests (29 total), live timer, instant scorecards, 100+ hours 1:1 mentorship, and 100% fee refund guarantee (AIR under 50,000).",
   alternates: {
     canonical: `${SITE_URL}/neet-test-series`,
   },
@@ -90,7 +90,7 @@ export default async function NeetTestSeriesPage() {
             name: "What does the EdgeIIT NEET CBT Test Series include?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "The NEET test series features 6 full-syllabus mock tests covering Physics, Chemistry, Botany, and Zoology with exact NTA negative marking.",
+              text: "The NEET test series features 9 Fixed + 20 AITS Weekly mock tests (29 total) covering Physics, Chemistry, Botany, and Zoology with exact NTA negative marking.",
             },
           },
           {
@@ -154,7 +154,7 @@ export default async function NeetTestSeriesPage() {
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFFDF9] border border-[#315C96]/30 shadow-xs">
             <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#173F7A]">
-              NCERT-STRICT CBT TEST SERIES • 6 FULL MOCK TESTS
+              NCERT-STRICT CBT TEST SERIES • 9 FIXED + 20 AITS MOCK TESTS (29 TOTAL)
             </span>
           </div>
 
@@ -283,7 +283,7 @@ export default async function NeetTestSeriesPage() {
               Choose Your NEET Test Series Batch
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
-              All batches include 6 full NCERT CBT mock tests, 100+ hours monthly mentorship, and chapter-wise mind maps.
+              All batches include 9 Fixed + 20 AITS Weekly NCERT CBT mock tests (29 total), 100+ hours monthly mentorship, and chapter-wise mind maps.
             </p>
           </div>
 

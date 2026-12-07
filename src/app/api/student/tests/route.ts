@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedStudent } from "@/lib/studentAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import { getTestIdsForFolders } from "@/lib/testFolders";
+import { loadAitsRegistry } from "@/lib/aits";
 
 export async function GET(request: NextRequest) {
   const student = await getAuthenticatedStudent(request);
@@ -112,14 +113,22 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: true, tests: [] });
     }
 
+    // Exclude AITS tests from regular CBT Tests list (AITS lives in /student/aits)
+    const { aitsTestIdSet } = await loadAitsRegistry(supabase);
+
     // Deduplicate tests strictly by ID
     const testsMap = new Map<string, any>();
     rawTests.forEach((t) => {
+      if (aitsTestIdSet.has(t.id)) return;
       if (!testsMap.has(t.id)) {
         testsMap.set(t.id, t);
       }
     });
     const tests = Array.from(testsMap.values());
+
+    if (tests.length === 0) {
+      return NextResponse.json({ success: true, tests: [] });
+    }
 
     // 3. Fetch existing student attempts for these tests
     const testIds = tests.map((t) => t.id);

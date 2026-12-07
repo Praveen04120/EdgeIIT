@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import QuestionPaperEditor from "./QuestionPaperEditor";
+import AitsManagement from "./AitsManagement";
 import {
   FileQuestion,
   FolderPlus,
@@ -123,7 +124,9 @@ interface TestsManagementProps {
 
 export default function TestsManagement({ role = "super_admin" }: TestsManagementProps) {
   const searchParams = useSearchParams();
+  const initialSectionMode = searchParams?.get("tab") === "aits" ? "aits" : "regular";
   const initialTab = searchParams?.get("tab") === "bank" ? "bank" : "tests";
+  const [sectionMode, setSectionMode] = useState<"regular" | "aits">(initialSectionMode);
   const [activeTab, setActiveTab] = useState<"tests" | "bank" | "folders" | "assignments">(initialTab);
   const [editingTestId, setEditingTestId] = useState<string | null>(null);
   const [activeFolderFilter, setActiveFolderFilter] = useState<TestFolder | null>(null);
@@ -1215,32 +1218,69 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => {
-              setQuestionForm((prev) => ({ ...prev, targetTestId: "" }));
-              setShowQuestionModal(true);
-            }}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-border/80 bg-card hover:bg-muted/50 text-foreground transition-all shadow-sm"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Add Question
-          </button>
-          <button
-            onClick={() => setShowFolderModal(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-border/80 bg-card hover:bg-muted/50 text-foreground transition-all shadow-sm"
-          >
-            <FolderPlus className="w-3.5 h-3.5" />
-            New Folder
-          </button>
-          <button
-            onClick={() => setShowTestModal(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-all shadow-md shadow-primary/20"
-          >
-            <Plus className="w-4 h-4" />
-            Create Test
-          </button>
+          <div className="inline-flex rounded-xl border border-border/80 bg-muted/40 p-1">
+            <button
+              type="button"
+              onClick={() => setSectionMode("regular")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                sectionMode === "regular"
+                  ? "bg-white text-[#173F7A] shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Mock Tests &amp; Bank
+            </button>
+            <button
+              type="button"
+              onClick={() => setSectionMode("aits")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                sectionMode === "aits"
+                  ? "bg-[#173F7A] text-white shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              AITS Series
+            </button>
+          </div>
+          {sectionMode === "regular" && (
+            <>
+              <button
+                onClick={() => {
+                  setQuestionForm((prev) => ({ ...prev, targetTestId: "" }));
+                  setShowQuestionModal(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-border/80 bg-card hover:bg-muted/50 text-foreground transition-all shadow-sm"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add Question
+              </button>
+              <button
+                onClick={() => setShowFolderModal(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-border/80 bg-card hover:bg-muted/50 text-foreground transition-all shadow-sm"
+              >
+                <FolderPlus className="w-3.5 h-3.5" />
+                New Folder
+              </button>
+              <button
+                onClick={() => setShowTestModal(true)}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-all shadow-md shadow-primary/20"
+              >
+                <Plus className="w-4 h-4" />
+                Create Test
+              </button>
+            </>
+          )}
         </div>
       </div>
+
+      {sectionMode === "aits" ? (
+        <AitsManagement
+          onEditTestQuestions={(testId) => {
+            setEditingTestId(testId);
+          }}
+        />
+      ) : (
+        <>
 
       {/* Tabs */}
       <div className="flex items-center gap-2 border-b border-border/40 overflow-x-auto">
@@ -3582,6 +3622,8 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
             </div>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

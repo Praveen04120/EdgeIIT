@@ -181,7 +181,7 @@ export default function TermsAndConditionsPage() {
                 The services delivered through EdgeIIT include:
               </p>
               <ul className="list-disc pl-5 space-y-1.5 text-[#202124]/85">
-                <li>6 Full-Length CBT Mock Tests replicating official examination interfaces, timer, and scoring patterns.</li>
+                <li>9 Fixed Full-Length CBT Mock Tests + 20 AITS Weekly Mock Tests (29 Total Tests) replicating official examination interfaces, timer, and scoring patterns.</li>
                 <li>Curated Question Bank containing questions with detailed rationales and solutions.</li>
                 <li>Chapter-wise visual Mind Maps designed for rapid conceptual retention and revision.</li>
                 <li>Personalized 1-on-1 IITian academic mentorship and counseling from verified IITians (advertised as 100+ hours every month across the cohort where applicable).</li>
