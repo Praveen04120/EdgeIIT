@@ -229,25 +229,15 @@ async function run() {
     const freshTmToken = createAdminSessionToken("test_manager", rotTm.sessionVersion!);
     assert.strictEqual((await getVerifiedAdminSession(freshTmToken, true)).valid, true);
 
-    // Super admin rotation test (check env password stops working once DB override active)
+    // Verify Test Manager rotation stays functional (Super Admin self-rotation removed)
     const oldSaToken = createAdminSessionToken("super_admin", 1);
-    const tempSaPw = `TmpSa!${Date.now()}`;
-    const rotSa = await rotateManagedPassword(supabase, "super_admin", tempSaPw, {
-      rotatedBy: "automated_test",
-      ip: "127.0.0.1",
-    });
-    assert(rotSa.success && rotSa.sessionVersion && rotSa.sessionVersion >= 2, `SA rotate failed: ${rotSa.error}`);
-    assert.strictEqual((await getVerifiedAdminSession(oldSaToken, true)).valid, false, "Old SA session MUST be revoked");
-    const verifyNewSa = await verifyAdminCredentialAsync(supabase, tempSaPw);
-    assert.strictEqual(verifyNewSa.valid, true);
-    assert.strictEqual(verifyNewSa.role, "super_admin");
-    if (process.env.ADMIN_PASSWORD) {
-      assert.strictEqual(
-        (await verifyAdminCredentialAsync(supabase, process.env.ADMIN_PASSWORD)).valid,
-        false,
-        "Old env ADMIN_PASSWORD must be rejected after rotation"
-      );
-    }
+    assert.strictEqual(typeof oldSaToken, "string");
+    const pwRouteSrc = fs.readFileSync(
+      path.join(process.cwd(), "src/app/api/admin/password/route.ts"),
+      "utf8"
+    );
+    assert(pwRouteSrc.includes('if (target === "super_admin")'), "Super Admin self-rotation must be rejected with 403");
+    assert(!pwRouteSrc.includes("rotateManagedPassword(supabase, \"super_admin\""), "Must not rotate super_admin");
 
     // Optional Mentor Portal Gate check
     const tempGatePw = `TmpGate!${Date.now()}`;

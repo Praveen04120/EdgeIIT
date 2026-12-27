@@ -12,20 +12,10 @@ export interface StoredAuthConfig {
 }
 
 const AUDIT_ENTITY_TYPE = "system_auth_config";
-const CACHE_TTL_MS = 10_000; // 10s read cache; invalidated immediately on write
 
-const configCache = new Map<string, { value: StoredAuthConfig | null; expiresAt: number }>();
-
-function cacheKey(key: ManagedAuthKey): string {
-  return key;
-}
-
-export function invalidateAuthConfigCache(key?: ManagedAuthKey): void {
-  if (key) {
-    configCache.delete(cacheKey(key));
-  } else {
-    configCache.clear();
-  }
+export function invalidateAuthConfigCache(_key?: ManagedAuthKey): void {
+  // Always read authoritative session_version and credential hashes directly from Supabase
+  // to prevent cross-instance stale cache lockouts across Vercel serverless instances.
 }
 
 export function hashSecretPassword(plaintext: string): string {
@@ -62,13 +52,8 @@ export function validateNewPasswordPolicy(password: string): { ok: boolean; erro
 export async function getStoredAuthConfig(
   supabase: SupabaseClient,
   key: ManagedAuthKey,
-  forceRefresh = false
+  _forceRefresh = true
 ): Promise<StoredAuthConfig | null> {
-  const cached = configCache.get(cacheKey(key));
-  if (!forceRefresh && cached && Date.now() < cached.expiresAt) {
-    return cached.value;
-  }
-
   try {
     const { data, error } = await supabase
       .from("admin_audit_logs")
@@ -80,12 +65,11 @@ export async function getStoredAuthConfig(
       .maybeSingle();
 
     if (error || !data || !data.details) {
-      configCache.set(cacheKey(key), { value: null, expiresAt: Date.now() + CACHE_TTL_MS });
       return null;
     }
 
     const d = data.details as Record<string, unknown>;
-    const parsed: StoredAuthConfig = {
+    return {
       key,
       password_hash: typeof d.password_hash === "string" && d.password_hash ? d.password_hash : null,
       session_version:
@@ -95,9 +79,6 @@ export async function getStoredAuthConfig(
       gate_enabled: typeof d.gate_enabled === "boolean" ? d.gate_enabled : false,
       updated_at: typeof d.updated_at === "string" ? d.updated_at : data.created_at,
     };
-
-    configCache.set(cacheKey(key), { value: parsed, expiresAt: Date.now() + CACHE_TTL_MS });
-    return parsed;
   } catch {
     return null;
   }
@@ -169,12 +150,13 @@ export async function verifyAdminCredentialAsync(
 }
 
 /**
- * Rotates a managed role password (super_admin or test_manager) using scrypt hashing
- * and increments session_version so all existing sessions for that role are invalidated.
+ * Rotates the Test Management Portal password using scrypt hashing and increments
+ * session_version so all existing Test Manager sessions are invalidated.
+ * Super Admin self-rotation is permanently disallowed here.
  */
 export async function rotateManagedPassword(
   supabase: SupabaseClient,
-  key: "super_admin" | "test_manager",
+  key: "test_manager",
   newPassword: string,
   meta?: { rotatedBy?: string; ip?: string }
 ): Promise<{ success: boolean; sessionVersion?: number; updatedAt?: string; error?: string }> {
@@ -196,7 +178,7 @@ export async function rotateManagedPassword(
   };
 
   const { error } = await supabase.from("admin_audit_logs").insert({
-    action: key === "super_admin" ? "ROTATE_SUPER_ADMIN_PASSWORD" : "ROTATE_TEST_MANAGER_PASSWORD",
+    action: "ROTATE_TEST_MANAGER_PASSWORD",
     entity_type: AUDIT_ENTITY_TYPE,
     entity_id: key,
     ip_address: meta?.ip || null,

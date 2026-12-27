@@ -2,11 +2,6 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 import { NextRequest, NextResponse } from "next/server";
-import {
-  ADMIN_COOKIE_NAME,
-  SESSION_MAX_AGE_SECONDS,
-  createAdminSessionToken,
-} from "@/lib/adminAuth";
 import { getVerifiedAdminSession } from "@/lib/adminAuthGuard";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import {
@@ -14,13 +9,12 @@ import {
   getStoredAuthConfig,
   rotateManagedPassword,
   updateMentorGateConfig,
-  verifyAdminCredentialAsync,
 } from "@/lib/securityCredentials";
 
 /**
  * GET /api/admin/password
- * Returns non-sensitive metadata (rotated timestamp, version, gate enabled) for Super Admin only.
- * Never returns hashes or secrets.
+ * Returns non-sensitive metadata for Test Manager and Mentor Portal Gate only.
+ * Super Admin self-password management is permanently disabled.
  */
 export async function GET(request: NextRequest) {
   const session = await getVerifiedAdminSession(request, true);
@@ -39,34 +33,32 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: false, error: "Database not configured" }, { status: 500 });
   }
 
-  const [superCfg, tmCfg, gateStatus] = await Promise.all([
-    getStoredAuthConfig(supabase, "super_admin", true),
+  const [tmCfg, gateStatus] = await Promise.all([
     getStoredAuthConfig(supabase, "test_manager", true),
     getMentorGateStatus(supabase, true),
   ]);
 
-  return NextResponse.json({
-    success: true,
-    superAdmin: {
-      usingCustomHash: Boolean(superCfg?.password_hash),
-      sessionVersion: superCfg?.session_version ?? 1,
-      updatedAt: superCfg?.updated_at ?? null,
+  return NextResponse.json(
+    {
+      success: true,
+      testManager: {
+        usingCustomHash: Boolean(tmCfg?.password_hash),
+        sessionVersion: tmCfg?.session_version ?? 1,
+        updatedAt: tmCfg?.updated_at ?? null,
+      },
+      mentorPortalGate: gateStatus,
     },
-    testManager: {
-      usingCustomHash: Boolean(tmCfg?.password_hash),
-      sessionVersion: tmCfg?.session_version ?? 1,
-      updatedAt: tmCfg?.updated_at ?? null,
-    },
-    mentorPortalGate: gateStatus,
-  });
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }
 
 /**
  * POST /api/admin/password
- * Rotates password for:
+ * Manages credentials exclusively for separate portals:
  * - target: "test_manager" (Super Admin only; invalidates all Test Manager sessions)
- * - target: "super_admin" (Super Admin only; requires currentPassword verification; invalidates all other Admin sessions)
  * - target: "mentor_portal_gate" (Super Admin only; toggles/updates optional extra portal passcode & invalidates Mentor sessions)
+ *
+ * Super Admin self-password rotation is permanently disabled and rejected with 403.
  */
 export async function POST(request: NextRequest) {
   const session = await getVerifiedAdminSession(request, true);
@@ -93,6 +85,16 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}));
     const target = String(body.target || "").trim();
+
+    if (target === "super_admin") {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Admin Portal password cannot be changed from inside the Admin Portal.",
+        },
+        { status: 403 }
+      );
+    }
 
     if (target === "test_manager") {
       const newPassword = String(body.newPassword || "");
@@ -127,68 +129,6 @@ export async function POST(request: NextRequest) {
         updatedAt: rotated.updatedAt,
         message: "Test Management Portal password updated successfully. All active Test Manager sessions have been invalidated.",
       });
-    }
-
-    if (target === "super_admin") {
-      const currentPassword = String(body.currentPassword || "");
-      const newPassword = String(body.newPassword || "");
-      const confirmPassword = String(body.confirmPassword || "");
-
-      if (!currentPassword) {
-        return NextResponse.json(
-          { success: false, error: "Please enter your current Super Admin password." },
-          { status: 400 }
-        );
-      }
-      const verifyCurrent = await verifyAdminCredentialAsync(supabase, currentPassword);
-      if (!verifyCurrent.valid || verifyCurrent.role !== "super_admin") {
-        return NextResponse.json(
-          { success: false, error: "Current Super Admin password is incorrect." },
-          { status: 401 }
-        );
-      }
-      if (!newPassword.trim() || newPassword.trim().length < 8) {
-        return NextResponse.json(
-          { success: false, error: "New Super Admin password must be at least 8 characters long." },
-          { status: 400 }
-        );
-      }
-      if (confirmPassword !== newPassword) {
-        return NextResponse.json(
-          { success: false, error: "New password and confirmation do not match." },
-          { status: 400 }
-        );
-      }
-
-      const rotated = await rotateManagedPassword(supabase, "super_admin", newPassword.trim(), {
-        rotatedBy: "super_admin",
-        ip,
-      });
-
-      if (!rotated.success || !rotated.sessionVersion) {
-        return NextResponse.json({ success: false, error: rotated.error }, { status: 400 });
-      }
-
-      // Issue a fresh session cookie for THIS rotating browser so admin stays signed in
-      // while all other active Super Admin sessions across devices are immediately revoked.
-      const freshToken = createAdminSessionToken("super_admin", rotated.sessionVersion);
-      const response = NextResponse.json({
-        success: true,
-        target: "super_admin",
-        sessionVersion: rotated.sessionVersion,
-        updatedAt: rotated.updatedAt,
-        message: "Super Admin password updated successfully. All other active admin sessions have been invalidated.",
-      });
-      response.cookies.set({
-        name: ADMIN_COOKIE_NAME,
-        value: freshToken,
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
-        maxAge: SESSION_MAX_AGE_SECONDS,
-      });
-      return response;
     }
 
     if (target === "mentor_portal_gate") {
