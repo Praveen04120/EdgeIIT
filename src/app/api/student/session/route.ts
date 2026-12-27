@@ -66,6 +66,7 @@ export async function GET(request: NextRequest) {
         targetYear: student.target_year,
         isActive: student.is_active,
         isImpersonated: Boolean(student.isImpersonated),
+        ...(student.supportMode ? { supportMode: student.supportMode } : {}),
         course: courseName || "Unassigned",
         courseCode:
           (student.enrollment?.batches as any)?.courses?.code ||

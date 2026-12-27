@@ -628,14 +628,21 @@ export default function MentorPortalClient({
                               </button>
                             </td>
                             <td className="py-3.5 px-4 whitespace-nowrap">
-                              <button
-                                type="button"
-                                onClick={() => openStudentPreview(s)}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#173F7A]/10 hover:bg-[#173F7A] text-[#173F7A] hover:text-white font-bold text-[11px] transition-colors"
-                              >
-                                <ExternalLink className="w-3 h-3" />
-                                <span>Open View</span>
-                              </button>
+                              {s.isActive ? (
+                                <a
+                                  href={`/api/mentor/students/${encodeURIComponent(s.id)}/open-portal`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#173F7A]/10 hover:bg-[#173F7A] text-[#173F7A] hover:text-white font-bold text-[11px] transition-colors"
+                                >
+                                  <ExternalLink className="w-3 h-3" />
+                                  <span>Open Student Portal</span>
+                                </a>
+                              ) : (
+                                <span className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-400 font-semibold text-[11px]">
+                                  Suspended
+                                </span>
+                              )}
                             </td>
                           </tr>
                         ))}
@@ -675,14 +682,21 @@ export default function MentorPortalClient({
                             <FileText className="w-3 h-3" />
                             <span>View Reason</span>
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => openStudentPreview(s)}
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg bg-[#173F7A]/10 hover:bg-[#173F7A] text-[#173F7A] hover:text-white font-bold text-[11px] transition-colors"
-                          >
-                            <ExternalLink className="w-3 h-3" />
-                            <span>Open View</span>
-                          </button>
+                          {s.isActive ? (
+                            <a
+                              href={`/api/mentor/students/${encodeURIComponent(s.id)}/open-portal`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg bg-[#173F7A]/10 hover:bg-[#173F7A] text-[#173F7A] hover:text-white font-bold text-[11px] transition-colors"
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                              <span>Open Student Portal</span>
+                            </a>
+                          ) : (
+                            <span className="flex-1 inline-flex items-center justify-center px-2.5 py-2 rounded-lg bg-slate-100 text-slate-400 font-semibold text-[11px]">
+                              Suspended
+                            </span>
+                          )}
                         </div>
                       </div>
                     ))}

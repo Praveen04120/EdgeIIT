@@ -94,8 +94,9 @@ export async function getAllMentors(supabase: SupabaseClient): Promise<Mentor[]>
 
     const { data, error } = await supabase
       .from("admin_audit_logs")
-      .select("entity_id, details, created_at")
+      .select("entity_id, action, details, created_at")
       .eq("entity_type", "mentors")
+      .in("action", ["CREATE_MENTOR", "UPDATE_MENTOR"])
       .order("created_at", { ascending: false });
 
     const map = new Map<string, Mentor>();

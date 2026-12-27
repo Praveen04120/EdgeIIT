@@ -220,17 +220,20 @@ export function createStudentSessionToken(student: {
   student_id: string;
   full_name: string;
   isImpersonated?: boolean;
+  supportMode?: "admin" | "mentor";
   sessionVersion?: number;
 }): string {
   const secret = getStudentSigningSecret();
   const now = Date.now();
   const isImpersonated = Boolean(student.isImpersonated);
+  const supportMode = isImpersonated ? student.supportMode || "admin" : undefined;
   const payload = {
     role: "student",
     studentDbId: student.id,
     studentId: student.student_id,
     fullName: student.full_name,
     isImpersonated,
+    ...(supportMode ? { supportMode } : {}),
     ver: typeof student.sessionVersion === "number" && student.sessionVersion >= 1 ? Math.floor(student.sessionVersion) : 1,
     iat: now,
     exp: isImpersonated
@@ -256,6 +259,7 @@ export function verifyStudentSessionToken(token?: string | null): {
   studentId?: string;
   fullName?: string;
   isImpersonated?: boolean;
+  supportMode?: "admin" | "mentor";
   ver?: number;
 } {
   if (!token || typeof token !== "string") {
@@ -294,12 +298,19 @@ export function verifyStudentSessionToken(token?: string | null): {
     if (Date.now() > payload.exp) {
       return { isValid: false }; // Expired
     }
+    const isImpersonated = Boolean(payload.isImpersonated);
+    const supportMode: "admin" | "mentor" | undefined = isImpersonated
+      ? payload.supportMode === "mentor"
+        ? "mentor"
+        : "admin"
+      : undefined;
     return {
       isValid: true,
       studentDbId: payload.studentDbId,
       studentId: payload.studentId,
       fullName: payload.fullName,
-      isImpersonated: Boolean(payload.isImpersonated),
+      isImpersonated,
+      ...(supportMode ? { supportMode } : {}),
       ver: typeof payload.ver === "number" && Number.isFinite(payload.ver) ? Math.floor(payload.ver) : 1,
     };
   } catch {
@@ -468,6 +479,7 @@ export interface AuthenticatedStudentData {
   email: string;
   phone: string;
   isImpersonated?: boolean;
+  supportMode?: "admin" | "mentor";
   target_exam: string;
   target_year: string;
   is_active: boolean;
@@ -508,7 +520,7 @@ export async function getAuthenticatedStudent(
     token = requestOrToken.cookies.get(STUDENT_COOKIE_NAME)?.value;
   }
 
-  const { isValid, studentDbId, isImpersonated, ver } = verifyStudentSessionToken(token);
+  const { isValid, studentDbId, isImpersonated, supportMode, ver } = verifyStudentSessionToken(token);
   if (!isValid || !studentDbId) return null;
 
   const supabase = getSupabaseServerClient();
@@ -590,6 +602,7 @@ export async function getAuthenticatedStudent(
       email: student.email,
       phone: student.phone,
       isImpersonated: Boolean(isImpersonated),
+      ...(supportMode ? { supportMode } : {}),
       target_exam: student.target_exam,
       target_year: student.target_year,
       is_active: student.is_active,

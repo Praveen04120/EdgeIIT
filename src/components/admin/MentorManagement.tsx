@@ -200,37 +200,6 @@ export default function MentorManagement() {
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [openingPortalId, setOpeningPortalId] = useState<string | null>(null);
-
-  const handleOpenMentorPortal = async (mentor: AdminMentorRow) => {
-    setError(null);
-    setOpeningPortalId(mentor.id);
-    // Open tab synchronously inside click handler to avoid popup blockers
-    const newTab = window.open("", "_blank");
-    try {
-      const res = await fetch("/api/admin/mentors/open-portal", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mentorId: mentor.id }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success || !data.redirectUrl) {
-        if (newTab) newTab.close();
-        setError(data.error || `Unable to open portal for ${mentor.name}.`);
-        return;
-      }
-      if (newTab) {
-        newTab.location.href = data.redirectUrl;
-      } else {
-        window.location.href = data.redirectUrl;
-      }
-    } catch {
-      if (newTab) newTab.close();
-      setError("Network error opening mentor portal.");
-    } finally {
-      setOpeningPortalId(null);
-    }
-  };
 
   const fetchMentors = useCallback(async () => {
     setLoading(true);
@@ -1082,27 +1051,33 @@ export default function MentorManagement() {
 
                       <td className="py-3 px-4 text-right">
                         <div className="inline-flex items-center gap-1 justify-end">
-                          {/* Direct Open Mentor Portal */}
-                          <button
-                            type="button"
-                            disabled={!mentor.is_active || !mentor.mentor_code || openingPortalId === mentor.id}
-                            onClick={() => handleOpenMentorPortal(mentor)}
-                            className="px-2 py-1.5 rounded-lg bg-[#173F7A]/10 hover:bg-[#173F7A] text-[#173F7A] hover:text-white border border-[#173F7A]/20 text-[11px] font-bold transition-colors flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
-                            title={
-                              !mentor.is_active
-                                ? "Activate mentor to open portal"
-                                : !mentor.mentor_code
-                                ? "Reset password to issue Mentor ID first"
-                                : `Open ${mentor.name}'s Mentor Portal`
-                            }
-                          >
-                            {openingPortalId === mentor.id ? (
-                              <RefreshCw className="w-3 h-3 animate-spin" />
-                            ) : (
+                          {/* Direct Open Mentor Portal (same-origin GET redirect — zero blank tabs or URL secrets) */}
+                          {mentor.is_active && mentor.mentor_code ? (
+                            <a
+                              href={`/api/admin/mentors/open-portal?mentorId=${encodeURIComponent(mentor.id)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-2 py-1.5 rounded-lg bg-[#173F7A]/10 hover:bg-[#173F7A] text-[#173F7A] hover:text-white border border-[#173F7A]/20 text-[11px] font-bold transition-colors inline-flex items-center gap-1"
+                              title={`Open ${mentor.name}'s Mentor Portal`}
+                            >
                               <ExternalLink className="w-3 h-3" />
-                            )}
-                            <span className="hidden xl:inline">Open Portal</span>
-                          </button>
+                              <span className="hidden xl:inline">Open Portal</span>
+                            </a>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled
+                              className="px-2 py-1.5 rounded-lg bg-[#173F7A]/10 text-[#173F7A] border border-[#173F7A]/20 text-[11px] font-bold inline-flex items-center gap-1 opacity-40 cursor-not-allowed"
+                              title={
+                                !mentor.is_active
+                                  ? "Activate mentor to open portal"
+                                  : "Reset password to issue Mentor ID first"
+                              }
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                              <span className="hidden xl:inline">Open Portal</span>
+                            </button>
+                          )}
 
                           {/* Manage Assigned Students & Bookings */}
                           <button
