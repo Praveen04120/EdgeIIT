@@ -123,13 +123,11 @@ export async function getStudentPaymentSummaries(
     let razorpayTotal = 0;
 
     for (const row of enrollRows) {
+      // Strictly match immutable student UUID so recycled EDGE-YYYY-XXXX codes
+      // from deleted historical test accounts can never attach to live students.
+      if (row.entity_id !== student.id) continue;
+
       const d = (row.details as Record<string, any>) || {};
-      const matchesStudent =
-        row.entity_id === student.id ||
-        (typeof d.student_id === "string" && d.student_id === student.student_id);
-
-      if (!matchesStudent) continue;
-
       const pid = String(d.payment_id || "").trim();
       if (!pid || seenPaymentIds.has(pid)) continue;
       if (!verifiedByPaymentId.has(pid)) continue;
@@ -149,9 +147,11 @@ export async function getStudentPaymentSummaries(
         ? Math.round(manualRaw * 100) / 100
         : null;
 
-    const amountDisplay = roundedRazorpay !== null ? roundedRazorpay : manualAmount;
+    // Administrative editable Amount Paid takes display precedence when explicitly saved,
+    // while keeping verified Razorpay transaction records strictly preserved separately.
+    const amountDisplay = manualAmount !== null ? manualAmount : roundedRazorpay;
     const source: "razorpay" | "manual" | "none" =
-      roundedRazorpay !== null ? "razorpay" : manualAmount !== null ? "manual" : "none";
+      manualAmount !== null ? "manual" : roundedRazorpay !== null ? "razorpay" : "none";
 
     result.set(student.id, {
       razorpay_amount_paid: roundedRazorpay,

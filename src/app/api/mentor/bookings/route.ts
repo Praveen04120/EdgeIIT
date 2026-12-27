@@ -37,24 +37,43 @@ export async function GET(request: NextRequest) {
       if (mid === mentor.id) assignedStudentIds.add(sid);
     }
 
+    const assignedIdList = Array.from(assignedStudentIds);
+    const studentById = new Map<string, { phone: string; student_id: string }>();
+    if (assignedIdList.length > 0) {
+      const { data: studentRows } = await supabase
+        .from("students")
+        .select("id, student_id, phone")
+        .in("id", assignedIdList);
+      for (const s of studentRows || []) {
+        studentById.set(s.id, {
+          phone: s.phone || "",
+          student_id: s.student_id || "",
+        });
+      }
+    }
+
     const mentorBookings = allBookings
       .filter((b) => assignedStudentIds.has(b.student_id))
-      .map((b) => ({
-        id: b.id,
-        student_id: b.student_id,
-        student_code: b.student_code || "",
-        student_name: b.student_name,
-        student_phone: b.student_phone,
-        student_email: b.student_email,
-        batch_name: b.batch_name,
-        booking_date: b.booking_date,
-        slot_time: b.slot_time,
-        motto: b.motto,
-        status: b.status,
-        admin_notes: b.admin_notes || "",
-        created_at: b.created_at,
-        updated_at: b.updated_at,
-      }));
+      .map((b) => {
+        // Resolve contact details strictly by immutable student UUID (never by name)
+        const studentRec = studentById.get(b.student_id);
+        return {
+          id: b.id,
+          student_id: b.student_id,
+          student_code: studentRec?.student_id || b.student_code || "",
+          student_name: b.student_name,
+          student_phone: studentRec?.phone || b.student_phone || "",
+          student_email: b.student_email,
+          batch_name: b.batch_name,
+          booking_date: b.booking_date,
+          slot_time: b.slot_time,
+          motto: b.motto,
+          status: b.status,
+          admin_notes: b.admin_notes || "",
+          created_at: b.created_at,
+          updated_at: b.updated_at,
+        };
+      });
 
     return NextResponse.json(
       { success: true, bookings: mentorBookings },

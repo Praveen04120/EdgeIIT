@@ -113,6 +113,10 @@ export default function StudentsManagement() {
     assigned_mentor_id: "anyone",
     payment_status: "verified",
     is_active: true,
+    amount_paid: "",
+    initial_amount_paid: "",
+    razorpay_amount_paid: null as number | null,
+    reason_for_buying: "",
   });
 
   // Success credential alert modal
@@ -446,6 +450,13 @@ export default function StudentsManagement() {
       ? `${currentBatchObj.name} (${currentBatchObj.academic_year || ""})`
       : "No Batch Assigned";
 
+    const displayedAmount =
+      student.manual_amount_paid !== null && student.manual_amount_paid !== undefined
+        ? String(student.manual_amount_paid)
+        : student.razorpay_amount_paid !== null && student.razorpay_amount_paid !== undefined
+        ? String(student.razorpay_amount_paid)
+        : "";
+
     setEditFormData({
       id: student.id,
       student_id: student.student_id,
@@ -460,6 +471,13 @@ export default function StudentsManagement() {
       assigned_mentor_id: student.assigned_mentor_id || "anyone",
       payment_status: activeEnrollment?.payment_status || "verified",
       is_active: student.is_active ?? true,
+      amount_paid: displayedAmount,
+      initial_amount_paid: displayedAmount,
+      razorpay_amount_paid:
+        student.razorpay_amount_paid !== null && student.razorpay_amount_paid !== undefined
+          ? Number(student.razorpay_amount_paid)
+          : null,
+      reason_for_buying: student.reason_for_buying || "",
     });
     setSelectedStudent(student);
     setEditError(null);
@@ -501,26 +519,42 @@ export default function StudentsManagement() {
       }
     }
 
+    const amountTrimmed = editFormData.amount_paid.trim();
+    const amountChanged = amountTrimmed !== editFormData.initial_amount_paid.trim();
+    if (amountChanged && amountTrimmed !== "") {
+      const parsedAmount = Number(amountTrimmed);
+      if (!Number.isFinite(parsedAmount) || parsedAmount < 0) {
+        setEditError("Amount Paid must be a valid non-negative INR number (or leave blank to clear).");
+        return;
+      }
+    }
+
     setSubmitting(true);
     setEditError(null);
 
     try {
+      const payload: Record<string, unknown> = {
+        id: editFormData.id,
+        full_name: trimmedName,
+        email: trimmedEmail,
+        phone: rawPhone,
+        parent_phone: rawParentPhone || null,
+        target_exam: editFormData.target_exam,
+        target_year: Number(editFormData.target_year),
+        batch_id: editFormData.batch_id,
+        assigned_mentor_id: editFormData.assigned_mentor_id,
+        payment_status: editFormData.payment_status,
+        is_active: editFormData.is_active,
+        reason_for_buying: editFormData.reason_for_buying,
+      };
+      if (amountChanged) {
+        payload.manual_amount_paid = amountTrimmed === "" ? null : Number(amountTrimmed);
+      }
+
       const res = await fetch("/api/admin/students", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: editFormData.id,
-          full_name: trimmedName,
-          email: trimmedEmail,
-          phone: rawPhone,
-          parent_phone: rawParentPhone || null,
-          target_exam: editFormData.target_exam,
-          target_year: Number(editFormData.target_year),
-          batch_id: editFormData.batch_id,
-          assigned_mentor_id: editFormData.assigned_mentor_id,
-          payment_status: editFormData.payment_status,
-          is_active: editFormData.is_active,
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
@@ -1071,45 +1105,41 @@ export default function StudentsManagement() {
                         </div>
                       </td>
 
-                      {/* 7. Amount Paid (Verified Razorpay vs Manual Entry) */}
+                      {/* 7. Amount Paid (Admin-editable; preserves verified Razorpay records separately) */}
                       <td className="py-3 px-3 whitespace-nowrap">
-                        {student.amount_paid_source === "razorpay" && student.razorpay_amount_paid !== null && student.razorpay_amount_paid !== undefined ? (
-                          <div className="flex flex-col">
-                            <span className="font-bold text-slate-900 font-mono text-xs">
-                              ₹{Number(student.razorpay_amount_paid).toLocaleString("en-IN")}
-                            </span>
-                            <span className="text-[9px] font-bold text-emerald-700">
-                              Razorpay{(student.razorpay_payment_count || 0) > 1 ? ` (${student.razorpay_payment_count} txns)` : ""}
-                            </span>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-mono font-semibold text-xs text-slate-800">
-                              {student.manual_amount_paid !== null && student.manual_amount_paid !== undefined
-                                ? `₹${Number(student.manual_amount_paid).toLocaleString("en-IN")}`
-                                : "—"}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setManualAmountModal({
-                                  open: true,
-                                  student,
-                                  value:
-                                    student.manual_amount_paid !== null && student.manual_amount_paid !== undefined
-                                      ? String(student.manual_amount_paid)
-                                      : "",
-                                  saving: false,
-                                  error: null,
-                                })
-                              }
-                              className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-blue-50 text-[10px] font-bold text-[#173F7A] border border-slate-200 transition-colors"
-                              title="Add or edit manual INR payment amount"
-                            >
-                              {student.manual_amount_paid !== null && student.manual_amount_paid !== undefined ? "Edit" : "Add"}
-                            </button>
-                          </div>
-                        )}
+                        {(() => {
+                          const effectiveAmount =
+                            student.manual_amount_paid !== null && student.manual_amount_paid !== undefined
+                              ? student.manual_amount_paid
+                              : student.razorpay_amount_paid !== null && student.razorpay_amount_paid !== undefined
+                              ? student.razorpay_amount_paid
+                              : null;
+                          return (
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-mono font-semibold text-xs text-slate-800">
+                                {effectiveAmount !== null
+                                  ? `₹${Number(effectiveAmount).toLocaleString("en-IN")}`
+                                  : "—"}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setManualAmountModal({
+                                    open: true,
+                                    student,
+                                    value: effectiveAmount !== null ? String(effectiveAmount) : "",
+                                    saving: false,
+                                    error: null,
+                                  })
+                                }
+                                className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-blue-50 text-[10px] font-bold text-[#173F7A] border border-slate-200 transition-colors"
+                                title="Add or edit Amount Paid (INR)"
+                              >
+                                {effectiveAmount !== null ? "Edit" : "Add"}
+                              </button>
+                            </div>
+                          );
+                        })()}
                       </td>
 
                       {/* 8. Payment Status */}
@@ -1623,6 +1653,48 @@ export default function StudentsManagement() {
                     <option value="refunded">Refund (Auto-Suspends Access)</option>
                   </select>
                 </div>
+              </div>
+
+              {/* Editable Amount Paid */}
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
+                <label htmlFor="edit-amount-paid" className="block font-bold text-slate-700">
+                  Amount Paid
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-mono text-xs">
+                    ₹
+                  </span>
+                  <input
+                    id="edit-amount-paid"
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={editFormData.amount_paid}
+                    onChange={(e) => setEditFormData({ ...editFormData, amount_paid: e.target.value })}
+                    placeholder="Leave blank if not entered"
+                    className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-xl text-xs font-mono bg-white focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] outline-none"
+                  />
+                </div>
+                {editFormData.razorpay_amount_paid !== null && (
+                  <p className="text-[10px] text-slate-600">
+                    Verified Razorpay transaction: <span className="font-mono font-semibold">₹{Number(editFormData.razorpay_amount_paid).toLocaleString("en-IN")}</span> (original transaction record preserved separately).
+                  </p>
+                )}
+              </div>
+
+              {/* Reason for Buying (Single Source of Truth synced with Mentor Portal) */}
+              <div>
+                <label htmlFor="edit-reason-for-buying" className="block font-bold text-slate-700 mb-1">
+                  Reason for Buying (Internal — read-only to assigned mentor)
+                </label>
+                <textarea
+                  id="edit-reason-for-buying"
+                  rows={3}
+                  value={editFormData.reason_for_buying}
+                  onChange={(e) => setEditFormData({ ...editFormData, reason_for_buying: e.target.value })}
+                  placeholder="Enter reason for buying..."
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] outline-none"
+                />
               </div>
 
               <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
@@ -2178,7 +2250,7 @@ export default function StudentsManagement() {
           <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <h3 className="text-base font-extrabold text-[#173F7A]">Manual Amount Paid (INR)</h3>
+                <h3 className="text-base font-extrabold text-[#173F7A]">Amount Paid (INR)</h3>
                 <p className="text-xs text-slate-500">
                   {manualAmountModal.student.full_name} ({manualAmountModal.student.student_id})
                 </p>
@@ -2209,8 +2281,14 @@ export default function StudentsManagement() {
                   placeholder="Leave empty to clear"
                   className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm font-mono focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] outline-none"
                 />
-                <p className="text-[11px] text-slate-500 mt-1.5">
-                  Stored separately as administrative manual payment data. Never overwrites verified Razorpay transactions.
+                {manualAmountModal.student.razorpay_amount_paid !== null &&
+                  manualAmountModal.student.razorpay_amount_paid !== undefined && (
+                    <p className="text-[11px] text-slate-600 mt-1.5">
+                      Verified Razorpay transaction: <span className="font-mono font-semibold">₹{Number(manualAmountModal.student.razorpay_amount_paid).toLocaleString("en-IN")}</span> (preserved separately).
+                    </p>
+                  )}
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Stored separately as the administrative Amount Paid without modifying payment status or original Razorpay transaction records.
                 </p>
               </div>
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">

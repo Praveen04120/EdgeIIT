@@ -476,7 +476,7 @@ export async function PUT(request: NextRequest) {
       });
     }
 
-    // Action A3: Update Manual Payment Amount (Super Admin only; never alters Razorpay verified transactions)
+    // Action A3: Update Administrative Amount Paid (Super Admin only; preserves original Razorpay transaction records separately)
     if (action === "update_manual_amount") {
       const { data: studentRec, error: stErr } = await supabase
         .from("students")
@@ -488,18 +488,6 @@ export async function PUT(request: NextRequest) {
         return NextResponse.json({ success: false, error: "Student not found." }, { status: 404 });
       }
 
-      const summaries = await getStudentPaymentSummaries(supabase, [studentRec]);
-      const summary = summaries.get(studentRec.id);
-      if (summary && summary.razorpay_payment_count > 0) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: "Cannot overwrite Amount Paid for a Razorpay-verified student. Verified Razorpay transactions remain read-only.",
-          },
-          { status: 409 }
-        );
-      }
-
       const rawVal = body.manual_amount_paid;
       const parsedAmount =
         rawVal === "" || rawVal === null || rawVal === undefined ? null : Number(rawVal);
@@ -509,12 +497,16 @@ export async function PUT(request: NextRequest) {
         return NextResponse.json({ success: false, error: res.error }, { status: 400 });
       }
 
+      const summaries = await getStudentPaymentSummaries(supabase, [studentRec]);
+      const summary = summaries.get(studentRec.id);
+
       return NextResponse.json({
         success: true,
         manual_amount_paid: res.manualAmount ?? null,
-        amount_paid_display: res.manualAmount ?? null,
-        amount_paid_source: res.manualAmount !== null && res.manualAmount !== undefined ? "manual" : "none",
-        message: "Manual payment amount updated successfully.",
+        razorpay_amount_paid: summary?.razorpay_amount_paid ?? null,
+        amount_paid_display: summary?.amount_paid_display ?? null,
+        amount_paid_source: summary?.amount_paid_source ?? "none",
+        message: "Amount Paid updated successfully.",
       });
     }
 
@@ -731,26 +723,17 @@ export async function PUT(request: NextRequest) {
       }
     }
 
-    // Optional manual amount update inside Edit Student modal (refuses overwriting Razorpay verified records)
+    // Editable administrative Amount Paid inside Edit Student modal.
+    // Stored separately in student_manual_payment_amount so verified Razorpay records remain untouched.
+    // Never modifies payment_status or creates fake Razorpay transactions.
     if (body.manual_amount_paid !== undefined) {
-      const { data: studentRec } = await supabase
-        .from("students")
-        .select("id, student_id")
-        .eq("id", id)
-        .maybeSingle();
-      if (studentRec) {
-        const summaries = await getStudentPaymentSummaries(supabase, [studentRec]);
-        const summary = summaries.get(studentRec.id);
-        if (!summary || summary.razorpay_payment_count === 0) {
-          const parsed =
-            body.manual_amount_paid === "" || body.manual_amount_paid === null
-              ? null
-              : Number(body.manual_amount_paid);
-          const amtRes = await setStudentManualAmount(supabase, id, parsed);
-          if (!amtRes.success) {
-            return NextResponse.json({ success: false, error: amtRes.error }, { status: 400 });
-          }
-        }
+      const parsed =
+        body.manual_amount_paid === "" || body.manual_amount_paid === null
+          ? null
+          : Number(body.manual_amount_paid);
+      const amtRes = await setStudentManualAmount(supabase, id, parsed);
+      if (!amtRes.success) {
+        return NextResponse.json({ success: false, error: amtRes.error }, { status: 400 });
       }
     }
 

@@ -29,6 +29,7 @@ import {
   Shield,
   Calendar,
   GraduationCap,
+  ExternalLink,
 } from "lucide-react";
 import { Mentor } from "@/lib/mentors";
 
@@ -199,6 +200,37 @@ export default function MentorManagement() {
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [openingPortalId, setOpeningPortalId] = useState<string | null>(null);
+
+  const handleOpenMentorPortal = async (mentor: AdminMentorRow) => {
+    setError(null);
+    setOpeningPortalId(mentor.id);
+    // Open tab synchronously inside click handler to avoid popup blockers
+    const newTab = window.open("", "_blank");
+    try {
+      const res = await fetch("/api/admin/mentors/open-portal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mentorId: mentor.id }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success || !data.redirectUrl) {
+        if (newTab) newTab.close();
+        setError(data.error || `Unable to open portal for ${mentor.name}.`);
+        return;
+      }
+      if (newTab) {
+        newTab.location.href = data.redirectUrl;
+      } else {
+        window.location.href = data.redirectUrl;
+      }
+    } catch {
+      if (newTab) newTab.close();
+      setError("Network error opening mentor portal.");
+    } finally {
+      setOpeningPortalId(null);
+    }
+  };
 
   const fetchMentors = useCallback(async () => {
     setLoading(true);
@@ -758,7 +790,7 @@ export default function MentorManagement() {
       <div className="bg-card rounded-3xl p-6 sm:p-8 border border-border shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 text-[#173F7A] dark:text-[#E5CBA9] text-xs font-bold border border-blue-500/20">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#173F7A]/10 text-[#173F7A] text-xs font-bold border border-[#173F7A]/20">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Internal Administration</span>
             </div>
@@ -963,7 +995,7 @@ export default function MentorManagement() {
                     <tr key={mentor.id} className="hover:bg-muted/30 transition-colors">
                       <td className="py-3 px-4 font-bold text-foreground">
                         <div className="flex items-center gap-2">
-                          <div className="w-8 h-8 rounded-full bg-[#173F7A]/10 text-[#173F7A] dark:text-[#E5CBA9] font-bold flex items-center justify-center text-xs shrink-0">
+                          <div className="w-8 h-8 rounded-full bg-[#173F7A]/10 text-[#173F7A] border border-[#173F7A]/20 font-bold flex items-center justify-center text-xs shrink-0">
                             {mentor.name.slice(0, 1)}
                           </div>
                           <div className="min-w-0">
@@ -981,11 +1013,11 @@ export default function MentorManagement() {
                       <td className="py-3 px-4">
                         <div className="space-y-1">
                           {mentor.mentor_code ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#173F7A]/10 text-[#173F7A] dark:text-[#E5CBA9] font-mono text-[10px] font-bold">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#173F7A]/10 text-[#173F7A] border border-[#173F7A]/25 font-mono text-[10px] font-bold tracking-wide">
                               {mentor.mentor_code}
                             </span>
                           ) : (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 text-[10px] font-semibold">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-800 border border-amber-500/25 text-[10px] font-semibold">
                               Reset password to issue ID
                             </span>
                           )}
@@ -1000,13 +1032,11 @@ export default function MentorManagement() {
                           type="button"
                           onClick={() => loadMentorDetails(mentor)}
                           className="text-left group"
-                          title="Manage assigned students and view bookings"
+                          title="Manage assigned students"
                         >
                           <div className="text-[11px] font-bold text-[#173F7A] group-hover:underline">
-                            {mentor.assigned_students_count ?? 0} students
-                          </div>
-                          <div className="text-[10px] text-muted-foreground">
-                            {mentor.bookings_count ?? 0} bookings
+                            {mentor.assigned_students_count ?? 0}{" "}
+                            {(mentor.assigned_students_count ?? 0) === 1 ? "student" : "students"}
                           </div>
                         </button>
                       </td>
@@ -1052,6 +1082,28 @@ export default function MentorManagement() {
 
                       <td className="py-3 px-4 text-right">
                         <div className="inline-flex items-center gap-1 justify-end">
+                          {/* Direct Open Mentor Portal */}
+                          <button
+                            type="button"
+                            disabled={!mentor.is_active || !mentor.mentor_code || openingPortalId === mentor.id}
+                            onClick={() => handleOpenMentorPortal(mentor)}
+                            className="px-2 py-1.5 rounded-lg bg-[#173F7A]/10 hover:bg-[#173F7A] text-[#173F7A] hover:text-white border border-[#173F7A]/20 text-[11px] font-bold transition-colors flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                            title={
+                              !mentor.is_active
+                                ? "Activate mentor to open portal"
+                                : !mentor.mentor_code
+                                ? "Reset password to issue Mentor ID first"
+                                : `Open ${mentor.name}'s Mentor Portal`
+                            }
+                          >
+                            {openingPortalId === mentor.id ? (
+                              <RefreshCw className="w-3 h-3 animate-spin" />
+                            ) : (
+                              <ExternalLink className="w-3 h-3" />
+                            )}
+                            <span className="hidden xl:inline">Open Portal</span>
+                          </button>
+
                           {/* Manage Assigned Students & Bookings */}
                           <button
                             onClick={() => loadMentorDetails(mentor)}
