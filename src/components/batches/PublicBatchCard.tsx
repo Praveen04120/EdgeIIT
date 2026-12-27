@@ -106,7 +106,7 @@ export default function PublicBatchCard({
                 <Check className="w-3 h-3 stroke-[3]" />
               </div>
               <span className="text-xs text-[#202124] font-medium">
-                <strong>100+ Hours</strong> 1:1 IITian Mentorship every month
+                <strong>Personal 1:1 IITian Mentorship</strong>
               </span>
             </div>
             <div className="flex items-start gap-2">
@@ -114,7 +114,7 @@ export default function PublicBatchCard({
                 <Check className="w-3 h-3 stroke-[3]" />
               </div>
               <span className="text-xs text-[#202124] font-medium">
-                <strong>9 Fixed + 20 AITS Mock Tests</strong> (29 Total NTA Tests)
+                <strong>10 Full-Syllabus Mock Tests</strong> with Rank &amp; Percentile Predictor
               </span>
             </div>
             <div className="flex items-start gap-2">
@@ -122,7 +122,7 @@ export default function PublicBatchCard({
                 <Check className="w-3 h-3 stroke-[3]" />
               </div>
               <span className="text-xs text-[#202124] font-medium">
-                <strong>Chapter-Wise Mind Maps</strong> for rapid revision
+                <strong>Chapter-wise Mind Maps</strong>
               </span>
             </div>
           </div>

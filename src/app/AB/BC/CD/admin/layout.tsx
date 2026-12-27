@@ -1,8 +1,10 @@
 import React from "react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { ADMIN_COOKIE_NAME, getAdminSession } from "@/lib/adminAuth";
+import { ADMIN_COOKIE_NAME } from "@/lib/adminAuth";
+import { getVerifiedAdminSession } from "@/lib/adminAuthGuard";
 import AdminSidebar from "@/components/admin/AdminSidebar";
+import AdminLoginGate from "@/components/admin/AdminLoginGate";
 
 export const metadata: Metadata = {
   title: "Admin Console",
@@ -20,12 +22,16 @@ export default async function AdminLayout({
 }) {
   const cookieStore = await cookies();
   const token = cookieStore.get(ADMIN_COOKIE_NAME)?.value;
-  const session = getAdminSession(token);
+  const session = await getVerifiedAdminSession(token);
 
-  // When unauthenticated, render children directly (which is the login password gate on /AB/BC/CD/admin)
-  // This prevents any admin chrome or sensitive navigation from rendering to unauthenticated visitors
+  // When unauthenticated or session invalidated by password rotation, render login gate
+  // without exposing any admin chrome or protected navigation
   if (!session.valid || !session.role) {
-    return <div className="min-h-screen bg-[#0A192F]">{children}</div>;
+    return (
+      <div className="min-h-screen bg-[#0A192F]">
+        <AdminLoginGate />
+      </div>
+    );
   }
 
   // When authenticated, render the full admin dashboard shell with role-aware sidebar

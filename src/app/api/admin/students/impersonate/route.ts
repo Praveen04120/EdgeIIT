@@ -2,7 +2,8 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_COOKIE_NAME, verifyAdminSessionToken, isSuperAdmin } from "@/lib/adminAuth";
+import { getVerifiedAdminSession } from "@/lib/adminAuthGuard";
+import { getStudentSessionVersion } from "@/lib/studentAdminMeta";
 import {
   STUDENT_COOKIE_NAME,
   createImpersonationToken,
@@ -16,11 +17,11 @@ import { getSupabaseServerClient } from "@/lib/supabaseServer";
  * Initiates single-use signed impersonation token for authorized admin
  */
 export async function POST(request: NextRequest) {
-  const adminCookie = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  if (!verifyAdminSessionToken(adminCookie)) {
+  const adminSession = await getVerifiedAdminSession(request);
+  if (!adminSession.valid) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
-  if (!isSuperAdmin(adminCookie)) {
+  if (adminSession.role !== "super_admin") {
     return NextResponse.json(
       { success: false, error: "Access denied: Test Manager role does not have permission for Student Impersonation." },
       { status: 403 }
@@ -128,12 +129,17 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  // Create scoped support session token
+  // Create scoped support session token bound to student's current session_version
+  const supabase = getSupabaseServerClient();
+  const currentSessionVersion = supabase
+    ? await getStudentSessionVersion(supabase, studentDbId)
+    : 1;
   const sessionToken = createStudentSessionToken({
     id: studentDbId,
     student_id: studentId,
     full_name: fullName || "Student",
     isImpersonated: true,
+    sessionVersion: currentSessionVersion,
   });
 
   const response = NextResponse.redirect(new URL("/student", request.url));

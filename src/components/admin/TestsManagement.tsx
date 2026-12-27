@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import QuestionPaperEditor from "./QuestionPaperEditor";
 import AitsManagement from "./AitsManagement";
+import TestManagerPasswordModal from "./TestManagerPasswordModal";
 import {
   FileQuestion,
   FolderPlus,
@@ -33,6 +34,7 @@ import {
   X,
   ArrowLeftRight,
   Shuffle,
+  Shield,
 } from "lucide-react";
 
 interface TestFolder {
@@ -129,6 +131,7 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
   const [sectionMode, setSectionMode] = useState<"regular" | "aits">(initialSectionMode);
   const [activeTab, setActiveTab] = useState<"tests" | "bank" | "folders" | "assignments">(initialTab);
   const [editingTestId, setEditingTestId] = useState<string | null>(null);
+  const [showTmPasswordModal, setShowTmPasswordModal] = useState(false);
   const [activeFolderFilter, setActiveFolderFilter] = useState<TestFolder | null>(null);
   const [tests, setTests] = useState<TestItem[]>([]);
   const [folders, setFolders] = useState<TestFolder[]>([]);
@@ -1242,6 +1245,17 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
               AITS Series
             </button>
           </div>
+          {role === "super_admin" && (
+            <button
+              type="button"
+              onClick={() => setShowTmPasswordModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 transition-all shadow-sm"
+              title="Rotate Test Management Portal Password"
+            >
+              <Shield className="w-3.5 h-3.5" />
+              <span>Portal Password</span>
+            </button>
+          )}
           {sectionMode === "regular" && (
             <>
               <button
@@ -3625,6 +3639,12 @@ export default function TestsManagement({ role = "super_admin" }: TestsManagemen
         </div>
       )}
         </>
+      )}
+      {role === "super_admin" && (
+        <TestManagerPasswordModal
+          open={showTmPasswordModal}
+          onClose={() => setShowTmPasswordModal(false)}
+        />
       )}
     </div>
   );

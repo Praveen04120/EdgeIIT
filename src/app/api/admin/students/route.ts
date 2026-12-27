@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_COOKIE_NAME, verifyAdminSessionToken, isSuperAdmin } from "@/lib/adminAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import {
   generateSecureTempPassword,
@@ -18,15 +17,27 @@ import {
   getAllStudentMentorAssignments,
   resolveEffectiveMentor,
   assignMentorToStudent,
+  sanitizeMentor,
 } from "@/lib/mentors";
+import { getVerifiedAdminSession } from "@/lib/adminAuthGuard";
+import {
+  bumpStudentSessionVersion,
+  getStudentPaymentSummaries,
+  getStudentReasonsMap,
+  isPaymentStatusSuspending,
+  normalizePaymentStatus,
+  setStudentManualAmount,
+  setStudentReasonForBuying,
+  setStudentSuspensionReason,
+} from "@/lib/studentAdminMeta";
 
 // GET: List and filter students
 export async function GET(request: NextRequest) {
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  if (!verifyAdminSessionToken(token)) {
+  const adminSession = await getVerifiedAdminSession(request);
+  if (!adminSession.valid) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
-  if (!isSuperAdmin(token)) {
+  if (adminSession.role !== "super_admin") {
     return NextResponse.json(
       { success: false, error: "Access denied: Test Manager role does not have permission for Student Management." },
       { status: 403 }
@@ -116,19 +127,41 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Part 6: Enrich with Mentor Assignment and Effective Mentor Resolution
-    const mentors = await getAllMentors(supabase);
-    const mentorAssignments = await getAllStudentMentorAssignments(supabase);
+    // Part 6 + Phases 5 & 7: Enrich with Mentor Assignment, Verified Razorpay / Manual Amounts Paid & Reason for Buying
+    const [mentors, mentorAssignments, paymentSummaries, reasonsMap] = await Promise.all([
+      getAllMentors(supabase),
+      getAllStudentMentorAssignments(supabase),
+      getStudentPaymentSummaries(supabase, result),
+      getStudentReasonsMap(supabase),
+    ]);
 
     const enrichedStudents = result.map((s: any) => {
       const assignedMentorId = mentorAssignments.get(s.id) || "anyone";
       const resolution = resolveEffectiveMentor(assignedMentorId, mentors);
+      const paySummary = paymentSummaries.get(s.id) || {
+        razorpay_amount_paid: null,
+        razorpay_payment_count: 0,
+        razorpay_payment_ids: [],
+        manual_amount_paid: null,
+        manual_amount_updated_at: null,
+        amount_paid_display: null,
+        amount_paid_source: "none" as const,
+      };
+      const reasonEntry = reasonsMap.get(s.id);
       return {
         ...s,
         assigned_mentor_id: assignedMentorId,
         assigned_mentor_name: resolution.assignedMentor?.name || "Anyone",
         effective_mentor_name: resolution.displayEffectiveName,
         is_mentor_substituted: resolution.isSubstituted,
+        razorpay_amount_paid: paySummary.razorpay_amount_paid,
+        razorpay_payment_count: paySummary.razorpay_payment_count,
+        manual_amount_paid: paySummary.manual_amount_paid,
+        manual_amount_updated_at: paySummary.manual_amount_updated_at,
+        amount_paid_display: paySummary.amount_paid_display,
+        amount_paid_source: paySummary.amount_paid_source,
+        reason_for_buying: reasonEntry?.reason || "",
+        reason_updated_at: reasonEntry?.updated_at || null,
       };
     });
 
@@ -149,7 +182,7 @@ export async function GET(request: NextRequest) {
       {
         success: true,
         students: finalStudents,
-        mentors: mentors.filter((m) => m.is_active),
+        mentors: mentors.filter((m) => m.is_active).map((m) => sanitizeMentor(m)),
       },
       {
         headers: {
@@ -167,11 +200,11 @@ export async function GET(request: NextRequest) {
 
 // POST: Create new student with auto ID and secure temporary password
 export async function POST(request: NextRequest) {
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  if (!verifyAdminSessionToken(token)) {
+  const adminSession = await getVerifiedAdminSession(request);
+  if (!adminSession.valid) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
-  if (!isSuperAdmin(token)) {
+  if (adminSession.role !== "super_admin") {
     return NextResponse.json(
       { success: false, error: "Access denied: Test Manager role does not have permission for Student Management." },
       { status: 403 }
@@ -192,7 +225,20 @@ export async function POST(request: NextRequest) {
     const targetExam = String(body.targetExam || "JEE").toUpperCase();
     const targetYear = parseInt(body.targetYear, 10) || new Date().getFullYear();
     const batchId = body.batchId || null;
-    const paymentStatus = body.paymentStatus || "verified";
+    const paymentStatus = normalizePaymentStatus(body.paymentStatus || "verified");
+    const shouldSuspendInitial = isPaymentStatusSuspending(paymentStatus);
+    const manualAmountRaw =
+      body.manualAmountPaid !== undefined && body.manualAmountPaid !== "" && body.manualAmountPaid !== null
+        ? Number(body.manualAmountPaid)
+        : null;
+    const reasonForBuying = body.reasonForBuying ? String(body.reasonForBuying).trim() : "";
+
+    if (manualAmountRaw !== null && (!Number.isFinite(manualAmountRaw) || manualAmountRaw < 0)) {
+      return NextResponse.json(
+        { success: false, error: "Amount paid must be a valid non-negative INR number." },
+        { status: 400 }
+      );
+    }
 
     if (!fullName || fullName.length < 2) {
       return NextResponse.json({ success: false, error: "Full name is required (min 2 chars)" }, { status: 400 });
@@ -272,7 +318,7 @@ export async function POST(request: NextRequest) {
         parent_phone: parentPhone || null,
         target_exam: targetExam,
         target_year: targetYear,
-        is_active: true,
+        is_active: !shouldSuspendInitial,
         password_hash: passwordHash,
       }),
       "*"
@@ -303,13 +349,28 @@ export async function POST(request: NextRequest) {
       const { error: enrollError } = await supabase.from("student_enrollments").insert({
         student_id: newStudent.id,
         batch_id: batchId,
-        status: "active",
+        status: shouldSuspendInitial ? "suspended" : "active",
         payment_status: paymentStatus,
       });
 
       if (enrollError) {
         console.error("[Enrollment Insert Error]:", enrollError);
       }
+    }
+
+    if (shouldSuspendInitial) {
+      await setStudentSuspensionReason(
+        supabase,
+        newStudent.id,
+        paymentStatus === "pending" ? "pending_payment" : "refund"
+      );
+    }
+
+    if (manualAmountRaw !== null) {
+      await setStudentManualAmount(supabase, newStudent.id, manualAmountRaw);
+    }
+    if (reasonForBuying) {
+      await setStudentReasonForBuying(supabase, newStudent.id, reasonForBuying);
     }
 
     // 5. Audit log
@@ -340,11 +401,11 @@ export async function POST(request: NextRequest) {
 
 // PUT: Update student, toggle status, transfer batch, or reset password
 export async function PUT(request: NextRequest) {
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  if (!verifyAdminSessionToken(token)) {
+  const adminSession = await getVerifiedAdminSession(request);
+  if (!adminSession.valid) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
-  if (!isSuperAdmin(token)) {
+  if (adminSession.role !== "super_admin") {
     return NextResponse.json(
       { success: false, error: "Access denied: Test Manager role does not have permission for Student Management." },
       { status: 403 }
@@ -401,6 +462,62 @@ export async function PUT(request: NextRequest) {
       });
     }
 
+    // Action A2: Update Reason for Buying (Super Admin only)
+    if (action === "update_reason") {
+      const res = await setStudentReasonForBuying(supabase, id, String(body.reason_for_buying ?? body.reason ?? ""));
+      if (!res.success) {
+        return NextResponse.json({ success: false, error: res.error }, { status: 400 });
+      }
+      return NextResponse.json({
+        success: true,
+        reason_for_buying: res.reason,
+        reason_updated_at: res.updatedAt,
+        message: "Reason for buying saved successfully.",
+      });
+    }
+
+    // Action A3: Update Manual Payment Amount (Super Admin only; never alters Razorpay verified transactions)
+    if (action === "update_manual_amount") {
+      const { data: studentRec, error: stErr } = await supabase
+        .from("students")
+        .select("id, student_id")
+        .eq("id", id)
+        .maybeSingle();
+
+      if (stErr || !studentRec) {
+        return NextResponse.json({ success: false, error: "Student not found." }, { status: 404 });
+      }
+
+      const summaries = await getStudentPaymentSummaries(supabase, [studentRec]);
+      const summary = summaries.get(studentRec.id);
+      if (summary && summary.razorpay_payment_count > 0) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Cannot overwrite Amount Paid for a Razorpay-verified student. Verified Razorpay transactions remain read-only.",
+          },
+          { status: 409 }
+        );
+      }
+
+      const rawVal = body.manual_amount_paid;
+      const parsedAmount =
+        rawVal === "" || rawVal === null || rawVal === undefined ? null : Number(rawVal);
+
+      const res = await setStudentManualAmount(supabase, id, parsedAmount);
+      if (!res.success) {
+        return NextResponse.json({ success: false, error: res.error }, { status: 400 });
+      }
+
+      return NextResponse.json({
+        success: true,
+        manual_amount_paid: res.manualAmount ?? null,
+        amount_paid_display: res.manualAmount ?? null,
+        amount_paid_source: res.manualAmount !== null && res.manualAmount !== undefined ? "manual" : "none",
+        message: "Manual payment amount updated successfully.",
+      });
+    }
+
     // Action B: Toggle status (activate / suspend)
     if (action === "toggle_status") {
       const newActive = Boolean(body.is_active);
@@ -413,11 +530,20 @@ export async function PUT(request: NextRequest) {
         return NextResponse.json({ success: false, error: error.message }, { status: 500 });
       }
 
-      // Also update enrollments status
+      // Also update enrollments status & revoke active sessions when suspending
       await supabase
         .from("student_enrollments")
         .update({ status: newActive ? "active" : "suspended" })
         .eq("student_id", id);
+
+      if (!newActive) {
+        await Promise.all([
+          bumpStudentSessionVersion(supabase, id, "admin_suspended"),
+          setStudentSuspensionReason(supabase, id, "admin_suspended"),
+        ]);
+      } else {
+        await setStudentSuspensionReason(supabase, id, null);
+      }
 
       await supabase.from("admin_audit_logs").insert({
         action: newActive ? "ACTIVATE_STUDENT" : "SUSPEND_STUDENT",
@@ -538,9 +664,23 @@ export async function PUT(request: NextRequest) {
       }
     }
 
-    // Account access status
+    // Account access status & Phase 6 Payment Status enforcement
     let requestedActiveStatus: boolean | undefined = undefined;
-    if (body.is_active !== undefined) {
+    const normalizedRequestedPayment =
+      body.payment_status !== undefined ? normalizePaymentStatus(String(body.payment_status)) : undefined;
+
+    if (normalizedRequestedPayment !== undefined) {
+      if (isPaymentStatusSuspending(normalizedRequestedPayment)) {
+        // Pending or Refund ALWAYS suspends student access & revokes active sessions
+        requestedActiveStatus = false;
+      } else if (body.is_active === false) {
+        requestedActiveStatus = false;
+      } else {
+        // Verified or Partial Payment keeps/restores active student access
+        requestedActiveStatus = true;
+      }
+      updatePayload.is_active = requestedActiveStatus;
+    } else if (body.is_active !== undefined) {
       requestedActiveStatus = Boolean(body.is_active);
       updatePayload.is_active = requestedActiveStatus;
     }
@@ -568,12 +708,58 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ success: false, error: studentUpdateError.message }, { status: 500 });
     }
 
-    // Keep active enrollments status in sync only after student record update succeeds
+    // Keep active enrollments status in sync + revoke sessions when suspended
     if (requestedActiveStatus !== undefined) {
       await supabase
         .from("student_enrollments")
         .update({ status: requestedActiveStatus ? "active" : "suspended" })
         .eq("student_id", id);
+
+      if (!requestedActiveStatus) {
+        const suspReason =
+          normalizedRequestedPayment === "pending"
+            ? "pending_payment"
+            : normalizedRequestedPayment === "refunded"
+            ? "refund"
+            : "admin_suspended";
+        await Promise.all([
+          bumpStudentSessionVersion(supabase, id, suspReason),
+          setStudentSuspensionReason(supabase, id, suspReason),
+        ]);
+      } else {
+        await setStudentSuspensionReason(supabase, id, null);
+      }
+    }
+
+    // Optional manual amount update inside Edit Student modal (refuses overwriting Razorpay verified records)
+    if (body.manual_amount_paid !== undefined) {
+      const { data: studentRec } = await supabase
+        .from("students")
+        .select("id, student_id")
+        .eq("id", id)
+        .maybeSingle();
+      if (studentRec) {
+        const summaries = await getStudentPaymentSummaries(supabase, [studentRec]);
+        const summary = summaries.get(studentRec.id);
+        if (!summary || summary.razorpay_payment_count === 0) {
+          const parsed =
+            body.manual_amount_paid === "" || body.manual_amount_paid === null
+              ? null
+              : Number(body.manual_amount_paid);
+          const amtRes = await setStudentManualAmount(supabase, id, parsed);
+          if (!amtRes.success) {
+            return NextResponse.json({ success: false, error: amtRes.error }, { status: 400 });
+          }
+        }
+      }
+    }
+
+    // Optional reason_for_buying update inside Edit Student modal
+    if (body.reason_for_buying !== undefined) {
+      const rRes = await setStudentReasonForBuying(supabase, id, String(body.reason_for_buying));
+      if (!rRes.success) {
+        return NextResponse.json({ success: false, error: rRes.error }, { status: 400 });
+      }
     }
 
     // Handle batch assignment / transfer and payment status in student_enrollments
@@ -601,11 +787,11 @@ export async function PUT(request: NextRequest) {
         if (activeEnrollment) {
           const enrollUpdate: Record<string, unknown> = {
             batch_id: body.batch_id,
-            status: body.is_active === false ? "suspended" : "active",
+            status: requestedActiveStatus === false ? "suspended" : "active",
             updated_at: new Date().toISOString(),
           };
-          if (body.payment_status) {
-            enrollUpdate.payment_status = body.payment_status === "rejected" ? "refunded" : body.payment_status;
+          if (normalizedRequestedPayment !== undefined) {
+            enrollUpdate.payment_status = normalizedRequestedPayment;
           }
 
           await supabase
@@ -627,11 +813,11 @@ export async function PUT(request: NextRequest) {
           }
         } else {
           // No prior enrollment exists: insert new
-          const normPayment = body.payment_status === "rejected" ? "refunded" : (body.payment_status || "verified");
+          const normPayment = normalizedRequestedPayment || "verified";
           await supabase.from("student_enrollments").insert({
             student_id: id,
             batch_id: body.batch_id,
-            status: body.is_active === false ? "suspended" : "active",
+            status: requestedActiveStatus === false ? "suspended" : "active",
             payment_status: normPayment,
           });
         }
@@ -643,12 +829,12 @@ export async function PUT(request: NextRequest) {
             .update({ status: "cancelled", updated_at: new Date().toISOString() })
             .eq("student_id", id);
         }
-      } else if (body.payment_status && activeEnrollment) {
-        const normPayment = body.payment_status === "rejected" ? "refunded" : body.payment_status;
+      } else if (normalizedRequestedPayment !== undefined && activeEnrollment) {
         await supabase
           .from("student_enrollments")
           .update({
-            payment_status: normPayment,
+            payment_status: normalizedRequestedPayment,
+            status: requestedActiveStatus === false ? "suspended" : "active",
             updated_at: new Date().toISOString(),
           })
           .eq("id", activeEnrollment.id);
@@ -694,11 +880,17 @@ export async function PUT(request: NextRequest) {
       console.error("[Fetch updated student error]:", fetchUpdatedError);
     }
 
-    // Resolve mentor details for response
-    const mentors = await getAllMentors(supabase);
-    const mentorAssignments = await getAllStudentMentorAssignments(supabase);
+    // Resolve mentor details, payment summary, and reason for response
+    const [mentors, mentorAssignments, updatedPaySummaries, updatedReason] = await Promise.all([
+      getAllMentors(supabase),
+      getAllStudentMentorAssignments(supabase),
+      updatedStudent ? getStudentPaymentSummaries(supabase, [updatedStudent]) : Promise.resolve(new Map()),
+      updatedStudent ? getStudentReasonsMap(supabase) : Promise.resolve(new Map()),
+    ]);
     const currentMentorId = mentorAssignments.get(id) || "anyone";
     const mentorResolution = resolveEffectiveMentor(currentMentorId, mentors);
+    const paySummary = updatedStudent ? updatedPaySummaries.get(updatedStudent.id) : undefined;
+    const reasonEntry = updatedStudent ? updatedReason.get(updatedStudent.id) : undefined;
 
     const enrichedStudent = updatedStudent
       ? {
@@ -707,6 +899,14 @@ export async function PUT(request: NextRequest) {
           assigned_mentor_name: mentorResolution.assignedMentor?.name || "Anyone",
           effective_mentor_name: mentorResolution.displayEffectiveName,
           is_mentor_substituted: mentorResolution.isSubstituted,
+          razorpay_amount_paid: paySummary?.razorpay_amount_paid ?? null,
+          razorpay_payment_count: paySummary?.razorpay_payment_count ?? 0,
+          manual_amount_paid: paySummary?.manual_amount_paid ?? null,
+          manual_amount_updated_at: paySummary?.manual_amount_updated_at ?? null,
+          amount_paid_display: paySummary?.amount_paid_display ?? null,
+          amount_paid_source: paySummary?.amount_paid_source ?? "none",
+          reason_for_buying: reasonEntry?.reason || "",
+          reason_updated_at: reasonEntry?.updated_at || null,
         }
       : updatedStudent;
 
@@ -735,11 +935,11 @@ export async function PUT(request: NextRequest) {
 
 // DELETE: Safe two-step student deletion with dependency handling
 export async function DELETE(request: NextRequest) {
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  if (!verifyAdminSessionToken(token)) {
+  const adminSession = await getVerifiedAdminSession(request);
+  if (!adminSession.valid) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
-  if (!isSuperAdmin(token)) {
+  if (adminSession.role !== "super_admin") {
     return NextResponse.json(
       { success: false, error: "Access denied: Test Manager role does not have permission for Student Management." },
       { status: 403 }

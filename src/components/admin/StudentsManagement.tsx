@@ -59,6 +59,14 @@ interface Student {
   assigned_mentor_name?: string;
   effective_mentor_name?: string;
   is_mentor_substituted?: boolean;
+  razorpay_amount_paid?: number | null;
+  razorpay_payment_count?: number;
+  manual_amount_paid?: number | null;
+  manual_amount_updated_at?: string | null;
+  amount_paid_display?: number | null;
+  amount_paid_source?: "razorpay" | "manual" | "none";
+  reason_for_buying?: string;
+  reason_updated_at?: string | null;
   student_enrollments?: Array<{
     id: string;
     batch_id: string;
@@ -171,7 +179,96 @@ export default function StudentsManagement() {
     targetYear: new Date().getFullYear(),
     batchId: "",
     paymentStatus: "verified",
+    manualAmountPaid: "",
+    reasonForBuying: "",
   });
+
+  // Reason for Buying modal state
+  const [reasonModal, setReasonModal] = useState<{
+    open: boolean;
+    student: Student | null;
+    text: string;
+    saving: boolean;
+    error: string | null;
+  }>({ open: false, student: null, text: "", saving: false, error: null });
+
+  // Manual Amount Paid modal state
+  const [manualAmountModal, setManualAmountModal] = useState<{
+    open: boolean;
+    student: Student | null;
+    value: string;
+    saving: boolean;
+    error: string | null;
+  }>({ open: false, student: null, value: "", saving: false, error: null });
+
+  const handleSaveReason = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reasonModal.student) return;
+    setReasonModal((prev) => ({ ...prev, saving: true, error: null }));
+    try {
+      const res = await fetch("/api/admin/students", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: reasonModal.student.id,
+          action: "update_reason",
+          reason_for_buying: reasonModal.text,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setReasonModal((prev) => ({ ...prev, saving: false, error: data.error || "Failed to save reason." }));
+        return;
+      }
+      setSuccessBanner(`Reason for buying updated for ${reasonModal.student.full_name}.`);
+      setReasonModal({ open: false, student: null, text: "", saving: false, error: null });
+      await fetchStudents();
+    } catch {
+      setReasonModal((prev) => ({ ...prev, saving: false, error: "Network error saving reason." }));
+    }
+  };
+
+  const handleSaveManualAmount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!manualAmountModal.student) return;
+    const trimmed = manualAmountModal.value.trim();
+    if (trimmed !== "") {
+      const parsed = Number(trimmed);
+      if (!Number.isFinite(parsed) || parsed < 0) {
+        setManualAmountModal((prev) => ({
+          ...prev,
+          error: "Enter a valid non-negative INR amount (or leave blank to clear).",
+        }));
+        return;
+      }
+    }
+    setManualAmountModal((prev) => ({ ...prev, saving: true, error: null }));
+    try {
+      const res = await fetch("/api/admin/students", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: manualAmountModal.student.id,
+          action: "update_manual_amount",
+          manual_amount_paid: trimmed === "" ? null : Number(trimmed),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setManualAmountModal((prev) => ({
+          ...prev,
+          saving: false,
+          error: data.error || "Failed to update amount paid.",
+        }));
+        return;
+      }
+      setSuccessBanner(`Amount paid updated for ${manualAmountModal.student.full_name}.`);
+      setManualAmountModal({ open: false, student: null, value: "", saving: false, error: null });
+      await fetchStudents();
+    } catch {
+      setManualAmountModal((prev) => ({ ...prev, saving: false, error: "Network error saving amount." }));
+    }
+  };
 
   const fetchStudents = async () => {
     try {
@@ -317,6 +414,8 @@ export default function StudentsManagement() {
         targetYear: new Date().getFullYear(),
         batchId: "",
         paymentStatus: "verified",
+        manualAmountPaid: "",
+        reasonForBuying: "",
       });
 
       fetchStudents();
@@ -855,8 +954,10 @@ export default function StudentsManagement() {
                   <th className="py-3.5 px-3 whitespace-nowrap">Course</th>
                   <th className="py-3.5 px-3 whitespace-nowrap">Batch</th>
                   <th className="py-3.5 px-3 whitespace-nowrap">Assigned Mentor</th>
+                  <th className="py-3.5 px-3 whitespace-nowrap">Amount Paid</th>
                   <th className="py-3.5 px-3 whitespace-nowrap">Payment Status</th>
                   <th className="py-3.5 px-3 whitespace-nowrap">Account Status</th>
+                  <th className="py-3.5 px-3 whitespace-nowrap">Reason for Buying</th>
                   <th className="py-3.5 px-3 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
@@ -970,7 +1071,48 @@ export default function StudentsManagement() {
                         </div>
                       </td>
 
-                      {/* 7. Payment Status */}
+                      {/* 7. Amount Paid (Verified Razorpay vs Manual Entry) */}
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        {student.amount_paid_source === "razorpay" && student.razorpay_amount_paid !== null && student.razorpay_amount_paid !== undefined ? (
+                          <div className="flex flex-col">
+                            <span className="font-bold text-slate-900 font-mono text-xs">
+                              ₹{Number(student.razorpay_amount_paid).toLocaleString("en-IN")}
+                            </span>
+                            <span className="text-[9px] font-bold text-emerald-700">
+                              Razorpay{(student.razorpay_payment_count || 0) > 1 ? ` (${student.razorpay_payment_count} txns)` : ""}
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono font-semibold text-xs text-slate-800">
+                              {student.manual_amount_paid !== null && student.manual_amount_paid !== undefined
+                                ? `₹${Number(student.manual_amount_paid).toLocaleString("en-IN")}`
+                                : "—"}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setManualAmountModal({
+                                  open: true,
+                                  student,
+                                  value:
+                                    student.manual_amount_paid !== null && student.manual_amount_paid !== undefined
+                                      ? String(student.manual_amount_paid)
+                                      : "",
+                                  saving: false,
+                                  error: null,
+                                })
+                              }
+                              className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-blue-50 text-[10px] font-bold text-[#173F7A] border border-slate-200 transition-colors"
+                              title="Add or edit manual INR payment amount"
+                            >
+                              {student.manual_amount_paid !== null && student.manual_amount_paid !== undefined ? "Edit" : "Add"}
+                            </button>
+                          </div>
+                        )}
+                      </td>
+
+                      {/* 8. Payment Status */}
                       <td className="py-3 px-3 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -990,11 +1132,19 @@ export default function StudentsManagement() {
                           ) : (
                             <AlertTriangle className="w-3 h-3 text-amber-600" />
                           )}
-                          <span className="capitalize">{paymentStatus}</span>
+                          <span>
+                            {paymentStatus === "partial"
+                              ? "Partial Payment"
+                              : paymentStatus === "refunded" || paymentStatus === "rejected"
+                              ? "Refund"
+                              : paymentStatus === "verified"
+                              ? "Verified"
+                              : "Pending"}
+                          </span>
                         </span>
                       </td>
 
-                      {/* 8. Account Status */}
+                      {/* 9. Account Status */}
                       <td className="py-3 px-3 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -1005,6 +1155,29 @@ export default function StudentsManagement() {
                         >
                           {student.is_active ? "Active" : "Suspended"}
                         </span>
+                      </td>
+
+                      {/* 10. Reason for Buying */}
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setReasonModal({
+                              open: true,
+                              student,
+                              text: student.reason_for_buying || "",
+                              saving: false,
+                              error: null,
+                            })
+                          }
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors ${
+                            student.reason_for_buying
+                              ? "bg-[#173F7A]/10 text-[#173F7A] border-[#173F7A]/20 hover:bg-[#173F7A] hover:text-white"
+                              : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                          }`}
+                        >
+                          View Reason
+                        </button>
                       </td>
 
                       {/* Actions */}
@@ -1193,13 +1366,38 @@ export default function StudentsManagement() {
                   onChange={(e) => setFormData({ ...formData, paymentStatus: e.target.value })}
                   className="w-full px-3 py-2 border rounded-xl text-xs focus:outline-none focus:border-[#173F7A]"
                 >
-                  <option value="verified">Verified (Paid & Authorized)</option>
-                  <option value="pending">Pending Verification</option>
-                  <option value="rejected">Rejected / Unpaid</option>
+                  <option value="verified">Verified (Active Access)</option>
+                  <option value="partial">Partial Payment (Active — Shows Partial Payment Pending)</option>
+                  <option value="pending">Pending (Account Suspended)</option>
+                  <option value="refunded">Refund (Account Suspended)</option>
                 </select>
                 <p className="text-[11px] text-slate-500 mt-1">
-                  Admins must explicitly confirm payment before granting active course resources.
+                  Pending and Refund automatically suspend Student Portal access server-side.
                 </p>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Amount Paid (INR, Optional)</label>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={formData.manualAmountPaid}
+                  onChange={(e) => setFormData({ ...formData, manualAmountPaid: e.target.value })}
+                  placeholder="Leave empty if not entered yet"
+                  className="w-full px-3 py-2 border rounded-xl text-xs focus:outline-none focus:border-[#173F7A]"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Reason for Buying (Optional, Internal)</label>
+                <textarea
+                  rows={2}
+                  value={formData.reasonForBuying}
+                  onChange={(e) => setFormData({ ...formData, reasonForBuying: e.target.value })}
+                  placeholder="Internal mentorship context..."
+                  className="w-full px-3 py-2 border rounded-xl text-xs focus:outline-none focus:border-[#173F7A]"
+                />
               </div>
 
               <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
@@ -1406,16 +1604,23 @@ export default function StudentsManagement() {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Manual Payment Status</label>
+                  <label className="block font-bold text-slate-700 mb-1">Payment Status</label>
                   <select
                     value={editFormData.payment_status}
-                    onChange={(e) => setEditFormData({ ...editFormData, payment_status: e.target.value })}
+                    onChange={(e) => {
+                      const nextPay = e.target.value;
+                      setEditFormData({
+                        ...editFormData,
+                        payment_status: nextPay,
+                        is_active: nextPay === "pending" || nextPay === "refunded" ? false : true,
+                      });
+                    }}
                     className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] outline-none"
                   >
-                    <option value="verified">Verified (Authorized)</option>
-                    <option value="pending">Pending Verification</option>
-                    <option value="refunded">Refunded / Cancelled</option>
-                    <option value="partial">Partial Payment</option>
+                    <option value="verified">Verified (Active Access)</option>
+                    <option value="partial">Partial Payment (Active Access)</option>
+                    <option value="pending">Pending (Auto-Suspends Access)</option>
+                    <option value="refunded">Refund (Auto-Suspends Access)</option>
                   </select>
                 </div>
               </div>
@@ -1904,6 +2109,127 @@ export default function StudentsManagement() {
                 </div>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* REASON FOR BUYING MODAL (Admin Add / View / Edit) */}
+      {reasonModal.open && reasonModal.student && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-base font-extrabold text-[#173F7A]">Reason for Buying</h3>
+                <p className="text-xs text-slate-500">
+                  {reasonModal.student.full_name} ({reasonModal.student.student_id}) — Internal &amp; read-only to assigned mentor
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReasonModal({ open: false, student: null, text: "", saving: false, error: null })}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveReason} className="space-y-3 text-xs">
+              {reasonModal.error && (
+                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
+                  {reasonModal.error}
+                </div>
+              )}
+              <textarea
+                rows={6}
+                value={reasonModal.text}
+                onChange={(e) => setReasonModal((prev) => ({ ...prev, text: e.target.value }))}
+                placeholder="Enter the student's goals, challenges, or reason for enrolling..."
+                className="w-full p-3 border border-slate-200 rounded-2xl text-xs text-slate-800 focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] outline-none"
+              />
+              {reasonModal.student.reason_updated_at && (
+                <p className="text-[11px] text-slate-400">
+                  Last updated: {new Date(reasonModal.student.reason_updated_at).toLocaleString("en-IN")}
+                </p>
+              )}
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setReasonModal({ open: false, student: null, text: "", saving: false, error: null })}
+                  className="px-4 py-2 border border-slate-200 rounded-xl text-slate-600 hover:bg-slate-50 font-semibold"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={reasonModal.saving}
+                  className="px-5 py-2 bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold rounded-xl disabled:opacity-60"
+                >
+                  {reasonModal.saving ? "Saving..." : "Save Reason"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MANUAL AMOUNT PAID MODAL (For manually created / non-Razorpay students) */}
+      {manualAmountModal.open && manualAmountModal.student && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-base font-extrabold text-[#173F7A]">Manual Amount Paid (INR)</h3>
+                <p className="text-xs text-slate-500">
+                  {manualAmountModal.student.full_name} ({manualAmountModal.student.student_id})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setManualAmountModal({ open: false, student: null, value: "", saving: false, error: null })}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveManualAmount} className="space-y-3 text-xs">
+              {manualAmountModal.error && (
+                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
+                  {manualAmountModal.error}
+                </div>
+              )}
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Amount Paid in ₹ (INR)</label>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={manualAmountModal.value}
+                  onChange={(e) => setManualAmountModal((prev) => ({ ...prev, value: e.target.value }))}
+                  placeholder="Leave empty to clear"
+                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm font-mono focus:ring-2 focus:ring-[#173F7A]/20 focus:border-[#173F7A] outline-none"
+                />
+                <p className="text-[11px] text-slate-500 mt-1.5">
+                  Stored separately as administrative manual payment data. Never overwrites verified Razorpay transactions.
+                </p>
+              </div>
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setManualAmountModal({ open: false, student: null, value: "", saving: false, error: null })}
+                  className="px-4 py-2 border border-slate-200 rounded-xl text-slate-600 hover:bg-slate-50 font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={manualAmountModal.saving}
+                  className="px-5 py-2 bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold rounded-xl disabled:opacity-60"
+                >
+                  {manualAmountModal.saving ? "Saving..." : "Save Amount"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

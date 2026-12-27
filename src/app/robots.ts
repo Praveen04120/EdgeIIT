@@ -63,6 +63,23 @@ export default function robots(): MetadataRoute.Robots {
           "/api/",
         ],
       },
+      // Note: OAI-SearchBot governs OpenAI search discovery on public pages above.
+      // GPTBot (model training crawler) is kept separately blocked from private routes below;
+      // adjust allow/disallow explicitly if you want public marketing pages excluded from training.
+      {
+        userAgent: "GPTBot",
+        allow: "/",
+        disallow: [
+          "/student",
+          "/student/",
+          "/AB",
+          "/AB/",
+          "/coupon",
+          "/coupon/",
+          "/api",
+          "/api/",
+        ],
+      },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,
     host: host,

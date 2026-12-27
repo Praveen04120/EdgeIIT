@@ -9,14 +9,14 @@ import {
   deleteCoupon,
   hashReferralPassword,
 } from "@/lib/coupons";
-import { ADMIN_COOKIE_NAME, verifyAdminSessionToken, isSuperAdmin } from "@/lib/adminAuth";
+import { getVerifiedAdminSession } from "@/lib/adminAuthGuard";
 
-function requireSuperAdmin(request: NextRequest): { authenticated: boolean; authorized: boolean } {
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  if (!verifyAdminSessionToken(token)) {
+async function requireSuperAdmin(request: NextRequest): Promise<{ authenticated: boolean; authorized: boolean }> {
+  const session = await getVerifiedAdminSession(request);
+  if (!session.valid) {
     return { authenticated: false, authorized: false };
   }
-  if (!isSuperAdmin(token)) {
+  if (session.role !== "super_admin") {
     return { authenticated: true, authorized: false };
   }
   return { authenticated: true, authorized: true };
@@ -27,7 +27,7 @@ function requireSuperAdmin(request: NextRequest): { authenticated: boolean; auth
  * Returns all coupons with stats, batches, and filters
  */
 export async function GET(request: NextRequest) {
-  const auth = requireSuperAdmin(request);
+  const auth = await requireSuperAdmin(request);
   if (!auth.authenticated) {
     return NextResponse.json({ success: false, error: "Unauthorized access." }, { status: 401 });
   }
@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
  * Creates a new coupon
  */
 export async function POST(request: NextRequest) {
-  const auth = requireSuperAdmin(request);
+  const auth = await requireSuperAdmin(request);
   if (!auth.authenticated) {
     return NextResponse.json({ success: false, error: "Unauthorized access." }, { status: 401 });
   }
@@ -137,7 +137,7 @@ export async function POST(request: NextRequest) {
  * Updates an existing coupon
  */
 export async function PUT(request: NextRequest) {
-  const auth = requireSuperAdmin(request);
+  const auth = await requireSuperAdmin(request);
   if (!auth.authenticated) {
     return NextResponse.json({ success: false, error: "Unauthorized access." }, { status: 401 });
   }
@@ -202,7 +202,7 @@ export async function PUT(request: NextRequest) {
  * Permanently deletes an unredeemed coupon or safely archives/deactivates a redeemed coupon
  */
 export async function DELETE(request: NextRequest) {
-  const auth = requireSuperAdmin(request);
+  const auth = await requireSuperAdmin(request);
   if (!auth.authenticated) {
     return NextResponse.json({ success: false, error: "Unauthorized access." }, { status: 401 });
   }

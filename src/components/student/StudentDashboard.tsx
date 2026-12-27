@@ -35,6 +35,8 @@ interface StudentDashboardProps {
     batchId?: string;
     paymentStatus: string;
     calendlyLink?: string | null;
+    hasPublishedAits?: boolean;
+    aitsCount?: number;
   };
 }
 
@@ -129,10 +131,16 @@ export default function StudentDashboard({ student }: StudentDashboardProps) {
               className={`px-3 py-1 rounded-full font-bold text-[10px] uppercase tracking-wider ${
                 student.paymentStatus === "verified"
                   ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/30"
+                  : student.paymentStatus === "partial"
+                  ? "bg-sky-500/25 text-sky-100 border border-sky-300/40"
                   : "bg-amber-500/20 text-amber-300 border border-amber-400/30"
               }`}
             >
-              {student.paymentStatus === "verified" ? "Verified Enrollment" : "Pending Verification"}
+              {student.paymentStatus === "verified"
+                ? "Verified Enrollment"
+                : student.paymentStatus === "partial"
+                ? "Partial Payment Pending"
+                : "Pending Verification"}
             </div>
           </div>
         </div>
@@ -168,8 +176,12 @@ export default function StudentDashboard({ student }: StudentDashboardProps) {
         </div>
       )}
 
-      {/* 3. Four Core Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+      {/* 3. Core Metric Cards (AITS shown dynamically only when published/assigned to student's batch) */}
+      <div
+        className={`grid grid-cols-1 sm:grid-cols-2 ${
+          student.hasPublishedAits ? "lg:grid-cols-4" : "lg:grid-cols-3"
+        } gap-4 sm:gap-5`}
+      >
         {/* CBT Tests */}
         <Link
           href="/student/tests"
@@ -196,31 +208,37 @@ export default function StudentDashboard({ student }: StudentDashboardProps) {
           </div>
         </Link>
 
-        {/* All India Test Series (AITS) */}
-        <Link
-          href="/student/aits"
-          className="p-5 rounded-3xl bg-[#FFFDF9] border border-slate-200 hover:border-[#173F7A]/40 shadow-xs hover:shadow-md transition-all flex flex-col justify-between group"
-        >
-          <div className="flex items-start justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 group-hover:text-[#173F7A] transition-colors">
-              AITS Series
-            </span>
-            <div className="p-2.5 rounded-2xl bg-emerald-50 text-emerald-700 group-hover:scale-105 transition-transform">
-              <Award className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="mt-4">
-            <div className="text-xl font-extrabold text-[#173F7A]">
-              All India Test Series
-            </div>
-            <p className="text-xs text-slate-500 mt-1 flex items-center justify-between">
-              <span>Mock tests &amp; solutions</span>
-              <span className="text-[#173F7A] font-semibold group-hover:translate-x-0.5 transition-transform inline-flex items-center">
-                Open &rarr;
+        {/* All India Test Series (AITS) — Dynamic Visibility (only when published & assigned) */}
+        {student.hasPublishedAits && (
+          <Link
+            href="/student/aits"
+            className="p-5 rounded-3xl bg-[#FFFDF9] border border-slate-200 hover:border-[#173F7A]/40 shadow-xs hover:shadow-md transition-all flex flex-col justify-between group"
+          >
+            <div className="flex items-start justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 group-hover:text-[#173F7A] transition-colors">
+                AITS Series
               </span>
-            </p>
-          </div>
-        </Link>
+              <div className="p-2.5 rounded-2xl bg-emerald-50 text-emerald-700 group-hover:scale-105 transition-transform">
+                <Award className="w-5 h-5" />
+              </div>
+            </div>
+            <div className="mt-4">
+              <div className="text-xl font-extrabold text-[#173F7A]">
+                All India Test Series
+              </div>
+              <p className="text-xs text-slate-500 mt-1 flex items-center justify-between">
+                <span>
+                  {student.aitsCount
+                    ? `${student.aitsCount} published paper${student.aitsCount === 1 ? "" : "s"}`
+                    : "Mock tests & solutions"}
+                </span>
+                <span className="text-[#173F7A] font-semibold group-hover:translate-x-0.5 transition-transform inline-flex items-center">
+                  Open &rarr;
+                </span>
+              </p>
+            </div>
+          </Link>
+        )}
 
         {/* Mind Maps */}
         <Link

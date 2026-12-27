@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { NextRequest } from "next/server";
 import { getSupabaseServerClient } from "./supabaseServer";
 import { isUniqueStudentIdViolation } from "./phone";
+import { getStudentSessionVersion, isPaymentStatusSuspending, normalizePaymentStatus } from "./studentAdminMeta";
 
 export const STUDENT_COOKIE_NAME = "edgeiit_student_session";
 export const STUDENT_SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -219,6 +220,7 @@ export function createStudentSessionToken(student: {
   student_id: string;
   full_name: string;
   isImpersonated?: boolean;
+  sessionVersion?: number;
 }): string {
   const secret = getStudentSigningSecret();
   const now = Date.now();
@@ -229,6 +231,7 @@ export function createStudentSessionToken(student: {
     studentId: student.student_id,
     fullName: student.full_name,
     isImpersonated,
+    ver: typeof student.sessionVersion === "number" && student.sessionVersion >= 1 ? Math.floor(student.sessionVersion) : 1,
     iat: now,
     exp: isImpersonated
       ? now + 60 * 60 * 1000 // 1 hour for support session
@@ -253,6 +256,7 @@ export function verifyStudentSessionToken(token?: string | null): {
   studentId?: string;
   fullName?: string;
   isImpersonated?: boolean;
+  ver?: number;
 } {
   if (!token || typeof token !== "string") {
     return { isValid: false };
@@ -296,6 +300,7 @@ export function verifyStudentSessionToken(token?: string | null): {
       studentId: payload.studentId,
       fullName: payload.fullName,
       isImpersonated: Boolean(payload.isImpersonated),
+      ver: typeof payload.ver === "number" && Number.isFinite(payload.ver) ? Math.floor(payload.ver) : 1,
     };
   } catch {
     return { isValid: false };
@@ -503,51 +508,59 @@ export async function getAuthenticatedStudent(
     token = requestOrToken.cookies.get(STUDENT_COOKIE_NAME)?.value;
   }
 
-  const { isValid, studentDbId, isImpersonated } = verifyStudentSessionToken(token);
+  const { isValid, studentDbId, isImpersonated, ver } = verifyStudentSessionToken(token);
   if (!isValid || !studentDbId) return null;
 
   const supabase = getSupabaseServerClient();
   if (!supabase) return null;
 
   try {
-    const { data: student, error } = await supabase
-      .from("students")
-      .select(
-        `
-        id,
-        student_id,
-        full_name,
-        email,
-        phone,
-        target_exam,
-        target_year,
-        is_active,
-        student_enrollments (
+    const [{ data: student, error }, currentSessionVersion] = await Promise.all([
+      supabase
+        .from("students")
+        .select(
+          `
           id,
-          batch_id,
-          status,
-          payment_status,
-          created_at,
-          batches (
+          student_id,
+          full_name,
+          email,
+          phone,
+          target_exam,
+          target_year,
+          is_active,
+          student_enrollments (
             id,
-            name,
-            academic_year,
-            calendly_link,
-            is_active,
-            courses (
+            batch_id,
+            status,
+            payment_status,
+            created_at,
+            batches (
               id,
-              code,
               name,
-              exam_category
+              academic_year,
+              calendly_link,
+              is_active,
+              courses (
+                id,
+                code,
+                name,
+                exam_category
+              )
             )
           )
+        `
         )
-      `
-      )
-      .eq("id", studentDbId)
-      .single();
+        .eq("id", studentDbId)
+        .single(),
+      getStudentSessionVersion(supabase, studentDbId),
+    ]);
 
     if (error || !student || !student.is_active) {
+      return null;
+    }
+
+    // Revoke stale sessions created prior to suspension / payment-status lockout
+    if ((ver ?? 1) !== currentSessionVersion) {
       return null;
     }
 
@@ -561,6 +574,14 @@ export async function getAuthenticatedStudent(
 
     const activeEnrollment =
       sortedEnrollments.find((e) => e.status === "active") || sortedEnrollments[0];
+
+    // Enforce server-side payment status access rules (Pending & Refund suspend access)
+    if (activeEnrollment) {
+      const normPay = normalizePaymentStatus(activeEnrollment.payment_status);
+      if (isPaymentStatusSuspending(normPay)) {
+        return null;
+      }
+    }
 
     return {
       id: student.id,

@@ -5,9 +5,10 @@ import {
   checkRateLimit,
   recordFailedAttempt,
   resetRateLimit,
-  verifyAdminPasswordAndRole,
   createAdminSessionToken,
 } from "@/lib/adminAuth";
+import { getSupabaseServerClient } from "@/lib/supabaseServer";
+import { verifyAdminCredentialAsync } from "@/lib/securityCredentials";
 
 export async function POST(request: NextRequest) {
   // Extract client IP address for brute-force protection
@@ -37,8 +38,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 2. Server-side Timing-Safe Password Verification
-    const authResult = verifyAdminPasswordAndRole(password);
+    // 2. Server-side Timing-Safe Password Verification (checks rotated scrypt hash first, falls back to env)
+    const supabase = getSupabaseServerClient();
+    const authResult = await verifyAdminCredentialAsync(supabase, password);
 
     if (!authResult.valid || !authResult.role) {
       const failInfo = recordFailedAttempt(ip);
@@ -66,9 +68,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 3. Password is valid -> reset rate limit and issue secure role-scoped session cookie
+    // 3. Password is valid -> reset rate limit and issue secure versioned role-scoped session cookie
     resetRateLimit(ip);
-    const sessionToken = createAdminSessionToken(authResult.role);
+    const sessionToken = createAdminSessionToken(authResult.role, authResult.sessionVersion ?? 1);
 
     const response = NextResponse.json({
       success: true,

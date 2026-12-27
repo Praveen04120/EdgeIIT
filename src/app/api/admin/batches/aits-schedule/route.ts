@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_COOKIE_NAME, verifyAdminSessionToken, isSuperAdmin } from "@/lib/adminAuth";
+import { getVerifiedAdminSession } from "@/lib/adminAuthGuard";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import { normalizeBatchKey } from "@/lib/batchPosters";
 import {
@@ -21,8 +21,8 @@ const ALLOWED_MIME_TYPES = new Set([
 const MAX_FILE_SIZE_BYTES = 15 * 1024 * 1024; // 15 MB
 
 export async function GET(request: NextRequest) {
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  if (!verifyAdminSessionToken(token)) {
+  const adminSession = await getVerifiedAdminSession(request);
+  if (!adminSession.valid) {
     return NextResponse.json({ success: false, error: "Unauthorized admin access" }, { status: 401 });
   }
 
@@ -36,12 +36,12 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  if (!verifyAdminSessionToken(token)) {
+  const adminSession = await getVerifiedAdminSession(request);
+  if (!adminSession.valid) {
     return NextResponse.json({ success: false, error: "Unauthorized admin access" }, { status: 401 });
   }
 
-  if (!isSuperAdmin(token)) {
+  if (adminSession.role !== "super_admin") {
     return NextResponse.json(
       { success: false, error: "Super Admin access required to upload batch AITS schedules." },
       { status: 403 }
@@ -166,12 +166,12 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  if (!verifyAdminSessionToken(token)) {
+  const adminSession = await getVerifiedAdminSession(request);
+  if (!adminSession.valid) {
     return NextResponse.json({ success: false, error: "Unauthorized admin access" }, { status: 401 });
   }
 
-  if (!isSuperAdmin(token)) {
+  if (adminSession.role !== "super_admin") {
     return NextResponse.json(
       { success: false, error: "Super Admin access required." },
       { status: 403 }

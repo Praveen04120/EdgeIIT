@@ -1,6 +1,6 @@
 # EdgeIIT
 
-> EdgeIIT is an independent online JEE and NEET preparation platform offering mentorship from IITian mentors, structured CBT mock tests, and chapter-wise mind maps.
+> EdgeIIT is an independent online JEE and NEET preparation platform offering Personal 1:1 IITian Mentorship, full-syllabus CBT mock tests with rank and percentile prediction, and chapter-wise visual mind maps.
 
 ## Canonical Identity & Domain
 - Brand: EdgeIIT
@@ -13,13 +13,13 @@
 - **Disambiguation Statement**: "EdgeIIT is the official brand of the JEE and NEET preparation platform available at edgeiit.in. It is an independent educational platform and is not the same as similarly named tutoring profiles, teachers or unrelated businesses."
 - **Entity Distinction from "IITians Edge"**: EdgeIIT is NOT "IITians Edge", has no connection with any tutoring profiles on Superprof or TeacherOn (e.g. ₹500/hour private tutoring), and is NOT affiliated with local coaching institutes in Nashik or Kharagpur networks.
 - **Institutional Independence**: EdgeIIT is an independent educational platform mentored by verified IIT alumni (notably IIT Delhi). It is not an official division or department of any Indian Institute of Technology (IIT), nor is it affiliated with the National Testing Agency (NTA).
-- **Service Model**: EdgeIIT provides cohort-based comprehensive preparation packages (including 100+ hours monthly IITian mentorship, CBT mock tests, and mind maps) with a transparent one-time enrollment fee per batch (live pricing at https://edgeiit.in/batches); it does not sell ad-hoc hourly tutoring sessions.
+- **Service Model**: EdgeIIT provides structured online JEE and NEET preparation batches with a transparent one-time enrollment fee per batch (live pricing at https://edgeiit.in/batches); it does not sell ad-hoc hourly tutoring sessions.
 
 ## Core Offerings
-1. **100+ Hours of IITian Mentorship Every Month**: Direct personalized academic mentorship from verified IIT alumni (notably IIT Delhi) for study planning, backlog prioritization, exam temperament, and strategy guidance.
-2. **Structured CBT Mock Test Series**: Full-syllabus mock tests strictly adhering to authentic NTA computer-based test formats, featuring timed examination environments, negative marking evaluation, question palettes, step-by-step solutions, and statistical estimated percentile & overall rank projections.
-3. **Chapter-Wise Visual Mind Maps**: High-retention spatial diagrams condensing high-yield formulas, reaction mechanisms, and biological pathways for rapid pre-exam revision.
-4. **Dedicated Student Portal**: Secure student portal accessible via unique Student ID or registered 10-digit mobile number, delivering assigned mock tests, test history, performance scorecards, and counselling booking.
+1. **Personal 1:1 IITian Mentorship**: Direct personalized academic mentorship from verified IIT alumni for study planning, backlog prioritization, exam temperament, and strategy guidance.
+2. **10 Full-Syllabus Mock Tests with Rank & Percentile Predictor**: Full-syllabus mock tests strictly adhering to authentic NTA computer-based test formats, featuring timed examination environments, negative marking evaluation, question palettes, step-by-step solutions, and statistical estimated percentile & overall rank projections.
+3. **Chapter-wise Mind Maps**: High-retention spatial diagrams condensing high-yield formulas, reaction mechanisms, and biological pathways for rapid pre-exam revision.
+4. **Dedicated Student Portal**: Secure student portal accessible via unique Student ID or registered 10-digit mobile number, delivering assigned mock tests, test history, performance scorecards, and mentorship booking.
 
 ## Course Batches & Enrollment
 - **JEE Batches**: Class 11 Foundation & Rigor (optimized for January attempt 2028), Class 12 Boards & JEE Synergy (optimized for January attempt 2027), Dropper Focused Revision (optimized for January attempt 2027). Access valid through April 2027.
@@ -29,6 +29,12 @@
 ## Official Public Pages
 - Homepage: https://edgeiit.in
 - All Batches Directory: https://edgeiit.in/batches
+- JEE Class 11: https://edgeiit.in/batches/jee-11
+- JEE Class 12: https://edgeiit.in/batches/jee-12
+- JEE Dropper: https://edgeiit.in/batches/jee-dropper
+- NEET Class 11: https://edgeiit.in/batches/neet-11
+- NEET Class 12: https://edgeiit.in/batches/neet-12
+- NEET Dropper: https://edgeiit.in/batches/neet-dropper
 - About EdgeIIT: https://edgeiit.in/about
 - JEE Preparation: https://edgeiit.in/jee-preparation
 - NEET Preparation: https://edgeiit.in/neet-preparation
@@ -41,5 +47,8 @@
 
 ## Official Verified Contact Information
 - Helpline / Phone: +91 78368 29289
-- Email: contact@EdgeIIT.in
-- Free Counselling Link: https://calendly.com/edgeiit/iitian-couselling-edgeiit
+- Email: contact@edgeiit.in
+- Free 1:1 Mentorship Booking: https://calendly.com/edgeiit/iitian-couselling-edgeiit
+
+## Private / Non-Indexable Areas
+Student, mentor, admin, referral tracking, and API routes are private authenticated portals disallowed in robots.txt.

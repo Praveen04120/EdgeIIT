@@ -1,6 +1,40 @@
 import { NextRequest, NextResponse } from "next/server";
 
 const ADMIN_COOKIE_NAME = "edgeiit_admin_session";
+const MENTOR_COOKIE_NAME = "edgeiit_mentor_session";
+
+async function hasValidMentorTokenEdge(token?: string | null): Promise<boolean> {
+  if (!token || typeof token !== "string") return false;
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+  const [payloadBase64, signature] = parts;
+  const secret =
+    process.env.MENTOR_SESSION_SECRET ||
+    process.env.ADMIN_SESSION_SECRET ||
+    process.env.ADMIN_PASSWORD ||
+    "edgeiit_mentor_session_secret_2026_secure";
+
+  try {
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+      "raw",
+      enc.encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"]
+    );
+    const signedBuffer = await crypto.subtle.sign("HMAC", key, enc.encode(payloadBase64));
+    const expectedBase64 = Buffer.from(signedBuffer).toString("base64url");
+    if (!timingSafeEqualStr(expectedBase64, signature)) return false;
+
+    const payload = JSON.parse(Buffer.from(payloadBase64, "base64url").toString("utf-8"));
+    if (!payload || payload.role !== "mentor" || typeof payload.exp !== "number") return false;
+    if (Date.now() > payload.exp) return false;
+    return Boolean(payload.mentorId && payload.mentorCode);
+  } catch {
+    return false;
+  }
+}
 
 function timingSafeEqualStr(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
@@ -98,7 +132,27 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const adminBase = "/AB/BC/CD/admin";
 
-  // 1. Admin API route protection (except login)
+  // 1. Mentor API route protection
+  if (pathname.startsWith("/api/mentor")) {
+    if (
+      pathname === "/api/mentor/login" ||
+      pathname === "/api/mentor/logout" ||
+      pathname === "/api/mentor/session"
+    ) {
+      return NextResponse.next();
+    }
+    const mToken = request.cookies.get(MENTOR_COOKIE_NAME)?.value;
+    const ok = await hasValidMentorTokenEdge(mToken);
+    if (!ok) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized: Mentor session required" },
+        { status: 401 }
+      );
+    }
+    return NextResponse.next();
+  }
+
+  // 2. Admin API route protection (except login)
   if (pathname.startsWith("/api/admin")) {
     if (pathname === "/api/admin/login") {
       return NextResponse.next();
@@ -167,5 +221,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/AB/BC/CD/admin/:path*", "/api/admin/:path*"],
+  matcher: ["/AB/BC/CD/admin/:path*", "/api/admin/:path*", "/AB/BC/CD/mentor/:path*", "/api/mentor/:path*"],
 };

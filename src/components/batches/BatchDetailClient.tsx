@@ -322,7 +322,7 @@ export default function BatchDetailClient({
                     <GraduationCap className="w-5 h-5 text-[#E5CBA9]" />
                   </div>
                   <h3 className="text-sm sm:text-base font-extrabold text-[#173F7A] mb-2 leading-snug">
-                    100+ Hours with an IITian Every Month
+                    Personal 1:1 IITian Mentorship
                   </h3>
                   <p className="text-xs sm:text-sm text-[#202124]/80 leading-relaxed">
                     Structured mentorship and academic guidance from IITians.
@@ -337,10 +337,10 @@ export default function BatchDetailClient({
                     <CheckCircle2 className="w-5 h-5 text-[#E5CBA9]" />
                   </div>
                   <h3 className="text-sm sm:text-base font-extrabold text-[#173F7A] mb-2 leading-snug">
-                    9 Fixed + 20 AITS Weekly Mock Tests (29 Total)
+                    10 Full-Syllabus Mock Tests with Rank &amp; Percentile Predictor
                   </h3>
                   <p className="text-xs sm:text-sm text-[#202124]/80 leading-relaxed">
-                    Complete NTA-interface exam practice on the {batch.stream} syllabus with 9 fixed full tests and 20 Sunday AITS papers.
+                    Complete NTA-interface exam practice on the {batch.stream} syllabus with rank and percentile prediction.
                   </p>
                 </div>
               </div>
@@ -352,7 +352,7 @@ export default function BatchDetailClient({
                     <BookOpen className="w-5 h-5 text-[#E5CBA9]" />
                   </div>
                   <h3 className="text-sm sm:text-base font-extrabold text-[#173F7A] mb-2 leading-snug">
-                    Mind Maps for Every Chapter
+                    Chapter-wise Mind Maps
                   </h3>
                   <p className="text-xs sm:text-sm text-[#202124]/80 leading-relaxed">
                     Chapter-wise visual resources to support revision and concept clarity.

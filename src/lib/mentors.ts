@@ -3,9 +3,14 @@ import crypto from "crypto";
 
 export interface Mentor {
   id: string;
+  mentor_code?: string;
   name: string;
+  college?: string;
   email?: string;
   phone?: string;
+  password_hash?: string;
+  session_version?: number;
+  has_credentials?: boolean;
   is_active: boolean;
   is_available: boolean;
   substitute_mentor_id?: string | null;
@@ -15,6 +20,14 @@ export interface Mentor {
   notes?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export function sanitizeMentor(mentor: Mentor): Omit<Mentor, "password_hash"> {
+  const { password_hash, ...rest } = mentor;
+  return {
+    ...rest,
+    has_credentials: Boolean(password_hash && mentor.mentor_code),
+  };
 }
 
 export interface StudentMentorAssignment {
@@ -93,9 +106,16 @@ export async function getAllMentors(supabase: SupabaseClient): Promise<Mentor[]>
         if (mentorId && !deletedSet.has(mentorId) && !map.has(mentorId)) {
           map.set(mentorId, {
             id: mentorId,
+            mentor_code: d.mentor_code || undefined,
             name: d.name || "Mentor",
+            college: d.college || "",
             email: d.email || "",
             phone: d.phone || "",
+            password_hash: d.password_hash || undefined,
+            session_version:
+              typeof d.session_version === "number" && Number.isFinite(d.session_version)
+                ? Math.floor(d.session_version)
+                : 1,
             is_active: d.is_active !== undefined ? Boolean(d.is_active) : true,
             is_available: d.is_available !== undefined ? Boolean(d.is_available) : true,
             substitute_mentor_id: d.substitute_mentor_id || null,
@@ -132,9 +152,12 @@ export async function createMentor(
   supabase: SupabaseClient,
   data: {
     name: string;
+    college?: string;
     email?: string;
     phone?: string;
     notes?: string;
+    mentor_code?: string;
+    password_hash?: string;
   }
 ): Promise<{ success: boolean; mentor?: Mentor; error?: string }> {
   const name = (data.name || "").trim();
@@ -147,9 +170,13 @@ export async function createMentor(
 
   const newMentor: Mentor = {
     id,
+    mentor_code: data.mentor_code?.trim().toUpperCase() || undefined,
     name,
-    email: data.email?.trim() || "",
+    college: data.college?.trim() || "",
+    email: data.email?.trim().toLowerCase() || "",
     phone: data.phone?.trim() || "",
+    password_hash: data.password_hash || undefined,
+    session_version: 1,
     is_active: true,
     is_available: true,
     substitute_mentor_id: null,

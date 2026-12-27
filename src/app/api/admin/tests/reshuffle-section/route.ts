@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
+import { getVerifiedAdminSession } from "@/lib/adminAuthGuard";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 
 export const dynamic = "force-dynamic";
@@ -49,8 +49,8 @@ function getExamSubjectConfig(examType: string): {
  * GET: Fetches dynamic subject section details, available question numbers, and counts for a test.
  */
 export async function GET(request: NextRequest) {
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  if (!verifyAdminSessionToken(token)) {
+  const adminSession = await getVerifiedAdminSession(request);
+  if (!adminSession.valid) {
     return NextResponse.json({ success: false, error: "Unauthorized access." }, { status: 401 });
   }
 
@@ -160,8 +160,8 @@ export async function GET(request: NextRequest) {
  * POST: Handles both Section Reshuffling and Question Reshuffling.
  */
 export async function POST(request: NextRequest) {
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  if (!verifyAdminSessionToken(token)) {
+  const adminSession = await getVerifiedAdminSession(request);
+  if (!adminSession.valid) {
     return NextResponse.json({ success: false, error: "Unauthorized access." }, { status: 401 });
   }
 

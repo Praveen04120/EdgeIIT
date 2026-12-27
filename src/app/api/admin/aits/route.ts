@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_COOKIE_NAME, AdminRole, getAdminSession } from "@/lib/adminAuth";
+import { AdminRole } from "@/lib/adminAuth";
+import { getVerifiedAdminSession } from "@/lib/adminAuthGuard";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import {
   AitsFolderRecord,
@@ -18,11 +19,11 @@ import { getAllAitsSchedules } from "@/lib/aitsSchedules";
 
 export const dynamic = "force-dynamic";
 
-function authorizeAitsRequest(request: NextRequest):
+async function authorizeAitsRequest(request: NextRequest): Promise<
   | { authorized: true; role: AdminRole }
-  | { authorized: false; response: NextResponse } {
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  const session = getAdminSession(token);
+  | { authorized: false; response: NextResponse }
+> {
+  const session = await getVerifiedAdminSession(request);
   if (!session.valid || !session.role) {
     return {
       authorized: false,
@@ -49,7 +50,7 @@ function sanitizeFolderForRole(folder: AitsFolderRecord, role: AdminRole): AitsF
 }
 
 export async function GET(request: NextRequest) {
-  const auth = authorizeAitsRequest(request);
+  const auth = await authorizeAitsRequest(request);
   if (!auth.authorized) {
     return auth.response;
   }
@@ -92,7 +93,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = authorizeAitsRequest(request);
+  const auth = await authorizeAitsRequest(request);
   if (!auth.authorized) {
     return auth.response;
   }
@@ -233,7 +234,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  const auth = authorizeAitsRequest(request);
+  const auth = await authorizeAitsRequest(request);
   if (!auth.authorized) {
     return auth.response;
   }
@@ -273,7 +274,7 @@ export async function PUT(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const auth = authorizeAitsRequest(request);
+  const auth = await authorizeAitsRequest(request);
   if (!auth.authorized) {
     return auth.response;
   }

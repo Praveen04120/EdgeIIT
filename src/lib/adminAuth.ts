@@ -79,6 +79,7 @@ export type AdminRole = "super_admin" | "test_manager";
 
 export interface AdminSessionPayload {
   role: AdminRole;
+  ver?: number;
   iat: number;
   exp: number;
   nonce: string;
@@ -149,13 +150,14 @@ export function verifyAdminPassword(candidatePassword: string): boolean {
 }
 
 /**
- * Generate a cryptographically signed HMAC token for the admin session with specific role
+ * Generate a cryptographically signed HMAC token for the admin session with specific role & session version
  */
-export function createAdminSessionToken(role: AdminRole = "super_admin"): string {
+export function createAdminSessionToken(role: AdminRole = "super_admin", sessionVersion = 1): string {
   const secret = getSigningSecret();
   const now = Date.now();
   const payload: AdminSessionPayload = {
     role,
+    ver: sessionVersion,
     iat: now,
     exp: now + SESSION_MAX_AGE_SECONDS * 1000,
     nonce: crypto.randomBytes(16).toString("hex"),
@@ -175,6 +177,7 @@ export function createAdminSessionToken(role: AdminRole = "super_admin"): string
 export function getAdminSession(token?: string | null): {
   valid: boolean;
   role?: AdminRole;
+  ver?: number;
 } {
   if (!token || typeof token !== "string") {
     return { valid: false };
@@ -225,7 +228,11 @@ export function getAdminSession(token?: string | null): {
       return { valid: false };
     }
 
-    return { valid: true, role };
+    return {
+      valid: true,
+      role,
+      ver: typeof payload.ver === "number" && Number.isFinite(payload.ver) ? Math.floor(payload.ver) : 1,
+    };
   } catch {
     return { valid: false };
   }

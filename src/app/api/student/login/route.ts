@@ -10,6 +10,11 @@ import {
 } from "@/lib/studentAuth";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import { buildPhoneOrFilter, normalizeStudentMobile } from "@/lib/phone";
+import {
+  getStudentSessionVersion,
+  getStudentSuspensionReason,
+  normalizePaymentStatus,
+} from "@/lib/studentAdminMeta";
 
 export async function POST(request: NextRequest) {
   // 1. Rate Limiting Check
@@ -189,15 +194,29 @@ export async function POST(request: NextRequest) {
       student = foundStudent;
     }
 
-    // 3. Verify Account Status
-    if (!student.is_active) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Your student account has been suspended. Please contact EdgeIIT administration.",
-        },
-        { status: 403 }
-      );
+    const rawEnrollments = ((student.student_enrollments as any[]) || []).slice();
+    const sortedEnrollments = rawEnrollments.sort((a, b) => {
+      const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
+      const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
+      return timeB - timeA;
+    });
+
+    const activeEnrollment =
+      sortedEnrollments.find((e) => e.status === "active") || sortedEnrollments[0];
+    const normalizedPayStatus = activeEnrollment
+      ? normalizePaymentStatus(activeEnrollment.payment_status)
+      : "verified";
+
+    // 3. Verify Account Status & Payment Status Access Rules
+    if (!student.is_active || normalizedPayStatus === "pending" || normalizedPayStatus === "refunded") {
+      const suspReason = await getStudentSuspensionReason(supabase, student.id);
+      let msg = "Your student account has been suspended. Please contact EdgeIIT administration.";
+      if (normalizedPayStatus === "pending" || suspReason === "pending_payment") {
+        msg = "Your account is suspended due to pending payment. Please contact EdgeIIT administration.";
+      } else if (normalizedPayStatus === "refunded" || suspReason === "refund") {
+        msg = "Your account is suspended due to a refund status. Please contact EdgeIIT administration.";
+      }
+      return NextResponse.json({ success: false, error: msg }, { status: 403 });
     }
 
     // 4. Verify Password Hash using scrypt
@@ -224,24 +243,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 5. Success: Reset rate limiter and generate session token
+    // 5. Success: Reset rate limiter and generate versioned session token
     resetStudentRateLimit(clientIp);
+    const currentSessionVersion = await getStudentSessionVersion(supabase, student.id);
 
     const sessionToken = createStudentSessionToken({
       id: student.id,
       student_id: student.student_id,
       full_name: student.full_name,
+      sessionVersion: currentSessionVersion,
     });
-
-    const rawEnrollments = ((student.student_enrollments as any[]) || []).slice();
-    const sortedEnrollments = rawEnrollments.sort((a, b) => {
-      const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
-      const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
-      return timeB - timeA;
-    });
-
-    const activeEnrollment =
-      sortedEnrollments.find((e) => e.status === "active") || sortedEnrollments[0];
 
     const response = NextResponse.json({
       success: true,
@@ -254,7 +265,7 @@ export async function POST(request: NextRequest) {
         targetExam: student.target_exam,
         course: activeEnrollment?.batches?.courses?.name || "Unassigned",
         batch: activeEnrollment?.batches?.name || "Unassigned",
-        paymentStatus: activeEnrollment?.payment_status || "pending",
+        paymentStatus: activeEnrollment?.payment_status || "verified",
       },
     });
 

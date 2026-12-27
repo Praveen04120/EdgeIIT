@@ -26,14 +26,14 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   title: "NEET Preparation — Master NEET UG with Dedicated Academic Mentorship | EdgeIIT",
   description:
-    "Prepare for NEET UG with EdgeIIT. 100+ hours 1:1 IITian mentorship every month, 9 Fixed + 20 AITS Weekly NCERT CBT mock tests (29 total), chapter-wise visual mind maps, and a 100% fee refund guarantee (AIR under 50,000).",
+    "Prepare for NEET UG with EdgeIIT. Personal 1:1 IITian Mentorship, 10 Full-Syllabus Mock Tests with Rank & Percentile Predictor, Chapter-wise Mind Maps, and a 100% fee refund guarantee (AIR under 50,000).",
   alternates: {
     canonical: `${SITE_URL}/neet-preparation`,
   },
   openGraph: {
     title: "NEET Preparation & Mock Test Series | EdgeIIT",
     description:
-      "Structured NEET UG preparation featuring 100+ hours monthly mentorship, 9 Fixed + 20 AITS Weekly NCERT CBT mock tests (29 total), and visual mind maps. Secure a rank under 50,000 and get a 100% fee refund.",
+      "Structured NEET UG preparation featuring Personal 1:1 IITian Mentorship, 10 Full-Syllabus Mock Tests with Rank & Percentile Predictor, and Chapter-wise Mind Maps. Secure a rank under 50,000 and get a 100% fee refund.",
     url: `${SITE_URL}/neet-preparation`,
     siteName: "EdgeIIT",
     locale: "en_IN",
@@ -51,7 +51,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "NEET Preparation & Mock Test Series | EdgeIIT",
     description:
-      "Structured NEET UG preparation with 9 Fixed + 20 AITS Weekly NCERT mock tests (29 total), visual mind maps, and 100+ hours monthly mentorship.",
+      "Structured NEET UG preparation with 10 Full-Syllabus Mock Tests with Rank & Percentile Predictor, Chapter-wise Mind Maps, and Personal 1:1 IITian Mentorship.",
     images: [`${SITE_URL}/images/one-on-one-iitian-mentorship.png`],
   },
 };
@@ -165,7 +165,7 @@ export default async function NeetPreparationPage() {
           </h1>
 
           <p className="text-base sm:text-lg md:text-xl text-[#202124] max-w-3xl mx-auto leading-relaxed">
-            Conquer high-yield NCERT mechanisms, build rapid recall across Biology, and eliminate calculation errors with 100+ hours 1:1 mentorship, 9 Fixed + 20 AITS Weekly CBT mock tests (29 total), and a 100% money-back guarantee.
+            Conquer high-yield NCERT mechanisms, build rapid recall across Biology, and eliminate calculation errors with Personal 1:1 IITian Mentorship, 10 Full-Syllabus Mock Tests with Rank &amp; Percentile Predictor, and a 100% money-back guarantee.
           </p>
 
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
@@ -215,7 +215,7 @@ export default async function NeetPreparationPage() {
                 <Compass className="w-6 h-6" />
               </div>
               <h3 className="text-lg font-bold text-[#173F7A]">
-                100+ Hours 1:1 Mentorship
+                Personal 1:1 IITian Mentorship
               </h3>
               <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
                 Personalized study guidance to ensure 100% NCERT line-by-line mastery, backlog resolution, and test anxiety management every month.
@@ -227,7 +227,7 @@ export default async function NeetPreparationPage() {
                 <Target className="w-6 h-6" />
               </div>
               <h3 className="text-lg font-bold text-[#173F7A]">
-                9 Fixed + 20 AITS Weekly NCERT Mock Tests (29 Total)
+                10 Full-Syllabus Mock Tests with Rank &amp; Percentile Predictor
               </h3>
               <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
                 Practice with authentic NEET exam patterns across Botany, Zoology, Physics, and Chemistry. Standard +4 / -1 evaluation with instant scorecards.
@@ -290,7 +290,7 @@ export default async function NeetPreparationPage() {
               Available NEET UG Batches
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
-              Each batch includes 100+ hours monthly mentorship, 6 NCERT CBT mock tests, chapter-wise mind maps, and the 100% refund guarantee.
+              Each batch includes Personal 1:1 IITian Mentorship, 10 Full-Syllabus Mock Tests with Rank &amp; Percentile Predictor, Chapter-wise Mind Maps, and the 100% refund guarantee.
             </p>
           </div>
 

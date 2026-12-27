@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_COOKIE_NAME, getAdminSession } from "@/lib/adminAuth";
+import { getVerifiedAdminSession } from "@/lib/adminAuthGuard";
 
 export async function GET(request: NextRequest) {
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  const session = getAdminSession(token);
+  const session = await getVerifiedAdminSession(request, true);
 
   if (!session.valid) {
     return NextResponse.json(
@@ -18,5 +17,13 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  return NextResponse.json({ authenticated: true, role: session.role });
+  return NextResponse.json(
+    { authenticated: true, role: session.role },
+    {
+      headers: {
+        "Cache-Control": "no-store, no-cache, must-revalidate",
+        Pragma: "no-cache",
+      },
+    }
+  );
 }

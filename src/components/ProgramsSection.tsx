@@ -128,8 +128,8 @@ export default function ProgramsSection({
             Structured Practice &amp; Mentorship Batches
           </h2>
           <p className="text-sm sm:text-base md:text-lg text-[#202124] leading-relaxed font-normal">
-            Select your target exam and class. Every batch includes 100+ hours with an IITian every month,
-            6 official CBT mock tests, chapter-wise mind maps, and a 100% money-back guarantee.
+            Select your target exam and class. Every batch includes Personal 1:1 IITian Mentorship,
+            10 Full-Syllabus Mock Tests with Rank &amp; Percentile Predictor, Chapter-wise Mind Maps, and a 100% money-back guarantee.
           </p>
 
           {/* Exam Switcher Tabs */}
@@ -289,7 +289,7 @@ export default function ProgramsSection({
                           <Check className="w-3 h-3 stroke-[3]" />
                         </div>
                         <span className="text-xs text-[#202124] font-medium">
-                          <strong>100+ Hours</strong> 1:1 IITian Mentorship every month
+                          <strong>Personal 1:1 IITian Mentorship</strong>
                         </span>
                       </div>
                       <div className="flex items-start gap-2">
@@ -297,7 +297,7 @@ export default function ProgramsSection({
                           <Check className="w-3 h-3 stroke-[3]" />
                         </div>
                         <span className="text-xs text-[#202124] font-medium">
-                          <strong>9 Fixed + 20 AITS Mock Tests</strong> (29 Total NTA Tests)
+                          <strong>10 Full-Syllabus Mock Tests</strong> with Rank &amp; Percentile Predictor
                         </span>
                       </div>
                       <div className="flex items-start gap-2">
@@ -305,7 +305,7 @@ export default function ProgramsSection({
                           <Check className="w-3 h-3 stroke-[3]" />
                         </div>
                         <span className="text-xs text-[#202124] font-medium">
-                          <strong>Chapter-Wise Mind Maps</strong> with Google Drive sync
+                          <strong>Chapter-wise Mind Maps</strong>
                         </span>
                       </div>
                     </div>

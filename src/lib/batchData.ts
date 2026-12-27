@@ -91,7 +91,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       ],
     },
     mentorship: {
-      hours: '100+ Hours with an IITian Every Month',
+      hours: 'Personal 1:1 IITian Mentorship',
       frequency: 'Weekly 1:1 strategy calls & doubt resolution',
       mentorProfile: 'Personally guided by verified IITian mentors',
       features: [
@@ -102,7 +102,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       ],
     },
     mockTestsSummary: {
-      totalTests: 29,
+      totalTests: 10,
       platform: 'Official EdgeIIT Online Testing Service (Exact NTA CBT User Interface)',
       highlights: [
         'Strict NTA JEE Main pattern (+4 / -1 marking scheme, 75 questions, 300 marks)',
@@ -178,7 +178,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       chaptersCount: 'Full Class 11 Coverage (30+ High-Yield Maps)',
       highlights: [
         'Visual concept flowcharts showing formulas and derivations at a glance',
-        'Direct Google Drive high-resolution viewable from student dashboard',
+        'High-resolution visual revision maps viewable directly from student dashboard',
         'Subject-wise filters for instant revision before every mock test',
       ],
     },
@@ -227,7 +227,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       ],
     },
     mentorship: {
-      hours: '100+ Hours with an IITian Every Month',
+      hours: 'Personal 1:1 IITian Mentorship',
       frequency: 'Dedicated 1:1 strategy calls & doubt access',
       mentorProfile: 'Guided personally by verified IITian mentors',
       features: [
@@ -238,7 +238,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       ],
     },
     mockTestsSummary: {
-      totalTests: 29,
+      totalTests: 10,
       platform: 'Official EdgeIIT Online Testing Service (Exact NTA CBT User Interface)',
       highlights: [
         'Full syllabus Class 11 + 12 comprehensive testing',
@@ -315,13 +315,13 @@ export const ALL_BATCHES: BatchDetail[] = [
       highlights: [
         'Rapid 15-minute complete chapter formula summaries',
         'Includes high-yield organic reactions and calculus standard forms',
-        'Instant Google Drive access from student portal with subject filter',
+        'Instant access from student portal with subject filter',
       ],
     },
     aboutProgram: [
       'The JEE Class 12 Batch is designed for Class 12 students juggling board exams and JEE prep.',
       'Your IITian mentor helps you prioritize intelligently and test your readiness across the full syllabus.',
-      'The 9 Fixed + 20 AITS Weekly CBT Mock Tests (29 total) provide an authentic rehearsal of the official NTA environment, helping you build composure and avoid silly mistakes.',
+      'The 10 Full-Syllabus Mock Tests with Rank & Percentile Predictor provide an authentic rehearsal of the official NTA environment, helping you build composure and avoid silly mistakes.',
     ],
     learningOutcomes: [
       'Strong board performance alongside 97+ percentile in JEE Main',
@@ -363,7 +363,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       ],
     },
     mentorship: {
-      hours: '100+ Hours with an IITian Every Month',
+      hours: 'Personal 1:1 IITian Mentorship',
       frequency: 'Intensive weekly reviews & direct mentor accountability',
       mentorProfile: 'Guided personally by verified IITian mentors',
       features: [
@@ -374,7 +374,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       ],
     },
     mockTestsSummary: {
-      totalTests: 29,
+      totalTests: 10,
       platform: 'Official EdgeIIT Online Testing Service (Exact NTA CBT User Interface)',
       highlights: [
         'Designed specifically for repeaters seeking score jumps',
@@ -457,7 +457,7 @@ export const ALL_BATCHES: BatchDetail[] = [
     aboutProgram: [
       'The JEE Dropper Batch is made for droppers who need to eliminate backlogs and sharpen accuracy.',
       'Your IITian mentor helps you build a realistic, structured plan to make this attempt count.',
-      'The 9 Fixed + 20 AITS Weekly CBT Mock Tests (29 total) provide an authentic rehearsal of the official NTA environment, helping you build accuracy and time management.',
+      'The 10 Full-Syllabus Mock Tests with Rank & Percentile Predictor provide an authentic rehearsal of the official NTA environment, helping you build accuracy and time management.',
     ],
     learningOutcomes: [
       'Measurable score jump from previous attempt',
@@ -499,7 +499,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       ],
     },
     mentorship: {
-      hours: '100+ Hours with an IITian Every Month',
+      hours: 'Personal 1:1 IITian Mentorship',
       frequency: 'Weekly 1:1 mentorship sessions and NCERT review',
       mentorProfile: 'Guided personally by verified IITian mentors',
       features: [
@@ -510,7 +510,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       ],
     },
     mockTestsSummary: {
-      totalTests: 29,
+      totalTests: 10,
       platform: 'Official EdgeIIT Online Testing Service (Exact NTA NEET CBT Format)',
       highlights: [
         'Strict NTA 200 Questions / 180 to attempt / 720 Marks format',
@@ -587,13 +587,13 @@ export const ALL_BATCHES: BatchDetail[] = [
       highlights: [
         'Diagram-rich NCERT summary maps for rapid biological recall',
         'One-page formula sheets for Physics mechanics and Chemistry physical laws',
-        'Direct Google Drive integration on student portal with 1-click preview',
+        'Integrated on student portal with 1-click preview',
       ],
     },
     aboutProgram: [
       'The NEET Class 11 Batch is ideal for Class 11 medical aspirants building a strong NEET foundation.',
       'IITian mentors guide you on retention strategies and structured study habits from the very start.',
-      'The 9 Fixed + 20 AITS Weekly CBT Mock Tests (29 total) adhere strictly to the official NTA format across Physics, Chemistry, Botany, and Zoology.',
+      'The 10 Full-Syllabus Mock Tests with Rank & Percentile Predictor adhere strictly to the official NTA format across Physics, Chemistry, Botany, and Zoology.',
     ],
     learningOutcomes: [
       'High-confidence recall in Class 11 Biology',
@@ -635,7 +635,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       ],
     },
     mentorship: {
-      hours: '100+ Hours with an IITian Every Month',
+      hours: 'Personal 1:1 IITian Mentorship',
       frequency: 'Weekly 1:1 strategy calls & doubt management',
       mentorProfile: 'Guided personally by verified IITian mentors',
       features: [
@@ -646,7 +646,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       ],
     },
     mockTestsSummary: {
-      totalTests: 29,
+      totalTests: 10,
       platform: 'Official EdgeIIT Online Testing Service (Exact NTA NEET CBT Format)',
       highlights: [
         'Full syllabus Class 11 + Class 12 medical coverage',
@@ -723,13 +723,13 @@ export const ALL_BATCHES: BatchDetail[] = [
       highlights: [
         'Complete NCERT line summaries for rapid 1-hour subject revisions',
         'Includes genetic crosses, metabolic pathways, and reaction trees',
-        'Easy Google Drive folder structure accessible directly in student portal',
+        'Structured chapter-wise maps accessible directly in student portal',
       ],
     },
     aboutProgram: [
       'The NEET Class 12 Batch is designed for Class 12 students who need to ace both board exams and NEET.',
       'Your IITian mentor ensures you cover high-yield topics and build the accuracy the exam demands.',
-      'The 9 Fixed + 20 AITS Weekly CBT Mock Tests (29 total) give you the real NTA examination interface, eliminating surprise on exam day.',
+      'The 10 Full-Syllabus Mock Tests with Rank & Percentile Predictor give you the real NTA examination interface, eliminating surprise on exam day.',
     ],
     learningOutcomes: [
       'Strong board percentage alongside high NEET score',
@@ -771,7 +771,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       ],
     },
     mentorship: {
-      hours: '100+ Hours with an IITian Every Month',
+      hours: 'Personal 1:1 IITian Mentorship',
       frequency: 'Intensive weekly reviews & doubt clearance',
       mentorProfile: 'Guided personally by verified IITian mentors',
       features: [
@@ -782,7 +782,7 @@ export const ALL_BATCHES: BatchDetail[] = [
       ],
     },
     mockTestsSummary: {
-      totalTests: 29,
+      totalTests: 10,
       platform: 'Official EdgeIIT Online Testing Service (Exact NTA NEET CBT Format)',
       highlights: [
         'Strict 200 Questions / 720 Marks NTA configuration',
@@ -858,14 +858,14 @@ export const ALL_BATCHES: BatchDetail[] = [
       chaptersCount: 'Full Class 11 & 12 Complete Medical Syllabus (70+ Maps)',
       highlights: [
         'Complete formula compilation and NCERT summary diagrams',
-        'Direct Google Drive links for high-resolution visual revision',
+        'High-resolution visual revision maps accessible anytime in student portal',
         'Organized by subject tabs inside the student portal for 1-click access',
       ],
     },
     aboutProgram: [
       'The NEET Dropper Batch is for repeat medical aspirants who need to eliminate weak areas and practice NCERT-strict full-length tests.',
       'EdgeIIT gives repeaters a dedicated IITian mentor who inspects weekly progress and helps convert mistakes into consistent points.',
-      'Our 9 Fixed + 20 AITS Weekly CBT Mock Tests (29 total) train you to finish Biology in 40 minutes, Chemistry in 50 minutes, and leave ample time for Physics.',
+      'Our 10 Full-Syllabus Mock Tests with Rank & Percentile Predictor train you to finish Biology in 40 minutes, Chemistry in 50 minutes, and leave ample time for Physics.',
     ],
     learningOutcomes: [
       'Consistent score improvement toward target 650+ marks',

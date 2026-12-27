@@ -27,14 +27,14 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   title: "JEE Preparation — Crack JEE Main & Advanced with IITian Mentorship | EdgeIIT",
   description:
-    "Prepare for JEE Main & Advanced with EdgeIIT. 100+ hours 1:1 IITian mentorship every month, 9 Fixed + 20 AITS Weekly NTA CBT mock tests (29 total), chapter-wise mind maps, and 100% fee refund guarantee.",
+    "Prepare for JEE Main & Advanced with EdgeIIT. Personal 1:1 IITian Mentorship, 10 Full-Syllabus Mock Tests with Rank & Percentile Predictor, Chapter-wise Mind Maps, and 100% fee refund guarantee.",
   alternates: {
     canonical: `${SITE_URL}/jee-preparation`,
   },
   openGraph: {
     title: "JEE Preparation with IITian Mentors | EdgeIIT",
     description:
-      "Structured JEE Main and Advanced preparation with 100+ hours 1:1 IITian mentorship every month, 9 Fixed + 20 AITS Weekly CBT mock tests (29 total), and visual mind maps. Score above 97 percentile and get a 100% fee refund.",
+      "Structured JEE Main and Advanced preparation with Personal 1:1 IITian Mentorship, 10 Full-Syllabus Mock Tests with Rank & Percentile Predictor, and Chapter-wise Mind Maps. Score above 97 percentile and get a 100% fee refund.",
     url: `${SITE_URL}/jee-preparation`,
     siteName: "EdgeIIT",
     locale: "en_IN",
@@ -166,7 +166,7 @@ export default async function JeePreparationPage() {
           </h1>
 
           <p className="text-base sm:text-lg md:text-xl text-[#202124] max-w-3xl mx-auto leading-relaxed">
-            EdgeIIT pairs you with verified IIT graduates for 100+ hours every month, providing 9 Fixed + 20 AITS Weekly NTA CBT mock tests (29 total), chapter-wise visual mind maps, and an authoritative money-back guarantee.
+            EdgeIIT pairs you with verified IIT graduates for Personal 1:1 IITian Mentorship, 10 Full-Syllabus Mock Tests with Rank & Percentile Predictor, Chapter-wise Mind Maps, and an authoritative money-back guarantee.
           </p>
 
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
@@ -217,7 +217,7 @@ export default async function JeePreparationPage() {
                 <Compass className="w-6 h-6" />
               </div>
               <h3 className="text-lg font-bold text-[#173F7A]">
-                100+ Hours 1:1 IITian Mentorship
+                Personal 1:1 IITian Mentorship
               </h3>
               <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
                 Connect directly with verified IIT graduates. Your mentor audits study hours, resolves backlogs, optimizes test temperament, and guides subject prioritization every month.
@@ -230,7 +230,7 @@ export default async function JeePreparationPage() {
                 <Target className="w-6 h-6" />
               </div>
               <h3 className="text-lg font-bold text-[#173F7A]">
-                9 Fixed + 20 AITS Weekly CBT Mock Tests (29 Total)
+                10 Full-Syllabus Mock Tests with Rank &amp; Percentile Predictor
               </h3>
               <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
                 Practice in the authentic NTA-pattern interface with 75 questions, official marking (+4 / -1), subject tabs, question palette, and instantaneous percentile prediction.
@@ -305,7 +305,7 @@ export default async function JeePreparationPage() {
               Available JEE Main &amp; Advanced Batches
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
-              Each batch includes full 100+ hours monthly IITian mentorship, 9 Fixed + 20 AITS Weekly CBT mock tests (29 total), chapter-wise mind maps, and the 100% money-back guarantee.
+              Each batch includes Personal 1:1 IITian Mentorship, 10 Full-Syllabus Mock Tests with Rank &amp; Percentile Predictor, Chapter-wise Mind Maps, and the 100% money-back guarantee.
             </p>
           </div>
 

@@ -249,7 +249,7 @@ export default async function IitianMentorshipPage() {
                 <GraduationCap className="w-6 h-6" />
               </div>
               <h3 className="text-lg font-bold text-[#173F7A]">
-                100+ Hours with an IITian Every Month
+                Personal 1:1 IITian Mentorship
               </h3>
               <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
                 Consistent access to IIT graduates who achieved top percentiles. Learn firsthand how to master high-weightage chapters and manage exam-day pressure.
@@ -283,7 +283,7 @@ export default async function IitianMentorshipPage() {
               Available Batches with 1:1 IITian Mentorship Included
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
-              Select your examination and target class. Every batch includes 100+ hours with an IITian, 9 Fixed Mock Tests + 20 AITS Weekly Mock Tests (29 total), chapter-wise mind maps, and a 100% money-back guarantee.
+              Select your examination and target class. Every batch includes Personal 1:1 IITian Mentorship, 10 Full-Syllabus Mock Tests with Rank &amp; Percentile Predictor, Chapter-wise Mind Maps, and a 100% money-back guarantee.
             </p>
           </div>
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
+import { getVerifiedAdminSession } from "@/lib/adminAuthGuard";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import crypto from "crypto";
 
@@ -7,9 +7,9 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ALLOWED_MIME_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 
 export async function POST(request: NextRequest) {
-  // 1. Session verification
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  if (!verifyAdminSessionToken(token)) {
+  // 1. Session verification (including live session_version revocation)
+  const adminSession = await getVerifiedAdminSession(request);
+  if (!adminSession.valid) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
 

@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_COOKIE_NAME, verifyAdminSessionToken, isSuperAdmin } from "@/lib/adminAuth";
+import { getVerifiedAdminSession } from "@/lib/adminAuthGuard";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import * as XLSX from "xlsx";
 import { getAllMentors, getAllStudentMentorAssignments, resolveEffectiveMentor } from "@/lib/mentors";
@@ -15,11 +15,11 @@ import { getAllMentors, getAllStudentMentorAssignments, resolveEffectiveMentor }
  */
 export async function GET(request: NextRequest) {
   try {
-    const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-    if (!verifyAdminSessionToken(token)) {
+    const adminSession = await getVerifiedAdminSession(request);
+    if (!adminSession.valid) {
       return NextResponse.json({ success: false, error: "Unauthorized access." }, { status: 401 });
     }
-    if (!isSuperAdmin(token)) {
+    if (adminSession.role !== "super_admin") {
       return NextResponse.json(
         { success: false, error: "Access denied: Test Manager role does not have permission for Student Management." },
         { status: 403 }

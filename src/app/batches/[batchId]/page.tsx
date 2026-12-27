@@ -42,7 +42,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     ? rawPosterUrl
     : `https://edgeiit.in${rawPosterUrl.startsWith("/") ? "" : "/"}${rawPosterUrl}`;
 
-  const description = `${batch.tagline} Includes 100+ hours with an IITian every month, 9 Fixed Mock Tests + 20 AITS Weekly Mock Tests (29 total), chapter-wise mind maps, and a 100% money-back guarantee.`;
+  const description = `${batch.tagline} Includes Personal 1:1 IITian Mentorship, 10 Full-Syllabus Mock Tests with Rank & Percentile Predictor, Chapter-wise Mind Maps, and a 100% money-back guarantee.`;
 
   return {
     title: `${batch.name} | EdgeIIT Official Program`,

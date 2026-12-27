@@ -23,26 +23,130 @@ import {
   HelpCircle,
   Sparkles,
   Trash2,
+  KeyRound,
+  Copy,
+  Check,
+  Shield,
+  Calendar,
+  GraduationCap,
 } from "lucide-react";
 import { Mentor } from "@/lib/mentors";
 
+type AdminMentorRow = Mentor & {
+  assigned_students_count?: number;
+  bookings_count?: number;
+};
+
+interface MentorCredentialsState {
+  open: boolean;
+  title: string;
+  mentorName: string;
+  mentorCode: string;
+  temporaryPassword: string;
+  copyText: string;
+  copied: boolean;
+}
+
+interface MentorStudentOption {
+  id: string;
+  student_id: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  target_exam: string;
+  batch_name: string;
+  is_active: boolean;
+  assigned_mentor_id: string;
+  assigned_mentor_name: string;
+}
+
+interface MentorBookingRow {
+  id: string;
+  student_name: string;
+  student_code?: string;
+  batch_name?: string;
+  booking_date: string;
+  slot_time: string;
+  motto?: string;
+  status: string;
+  admin_notes?: string | null;
+}
+
+interface GateStatus {
+  enabled: boolean;
+  configured: boolean;
+  sessionVersion: number;
+  updatedAt: string | null;
+}
+
 export default function MentorManagement() {
-  const [mentors, setMentors] = useState<Mentor[]>([]);
+  const [mentors, setMentors] = useState<AdminMentorRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
+  // Optional Mentor Portal Gate configuration (disabled by default)
+  const [gateStatus, setGateStatus] = useState<GateStatus | null>(null);
+  const [gateExpanded, setGateExpanded] = useState(false);
+  const [gateEnabledInput, setGateEnabledInput] = useState(false);
+  const [gatePassword, setGatePassword] = useState("");
+  const [gateConfirmPassword, setGateConfirmPassword] = useState("");
+  const [gateSaving, setGateSaving] = useState(false);
+  const [gateError, setGateError] = useState<string | null>(null);
+
   // Modals state
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [substitutionModalOpen, setSubstitutionModalOpen] = useState(false);
-  const [selectedMentor, setSelectedMentor] = useState<Mentor | null>(null);
+  const [selectedMentor, setSelectedMentor] = useState<AdminMentorRow | null>(null);
+
+  // One-time Credentials Modal (Create & Reset Password)
+  const [credentialsModal, setCredentialsModal] = useState<MentorCredentialsState>({
+    open: false,
+    title: "",
+    mentorName: "",
+    mentorCode: "",
+    temporaryPassword: "",
+    copyText: "",
+    copied: false,
+  });
+
+  // Reset Password Confirmation Modal
+  const [resetModal, setResetModal] = useState<{
+    open: boolean;
+    mentor: AdminMentorRow | null;
+    submitting: boolean;
+    error: string | null;
+  }>({ open: false, mentor: null, submitting: false, error: null });
+
+  // Manage Assigned Students & Bookings Modal
+  const [detailsModal, setDetailsModal] = useState<{
+    open: boolean;
+    mentor: AdminMentorRow | null;
+    loading: boolean;
+    error: string | null;
+    assignedStudents: MentorStudentOption[];
+    allStudents: MentorStudentOption[];
+    bookings: MentorBookingRow[];
+    selectedStudentId: string;
+    savingAssign: boolean;
+  }>({
+    open: false,
+    mentor: null,
+    loading: false,
+    error: null,
+    assignedStudents: [],
+    allStudents: [],
+    bookings: [],
+    selectedStudentId: "",
+    savingAssign: false,
+  });
 
   // Status Change Confirmation Modal
   const [statusModal, setStatusModal] = useState<{
     open: boolean;
-    mentor: Mentor | null;
+    mentor: AdminMentorRow | null;
     targetStatus: boolean;
     submitting: boolean;
   }>({
@@ -55,7 +159,7 @@ export default function MentorManagement() {
   // Permanent Delete Modal (Two-Step with dependency check)
   const [deleteModal, setDeleteModal] = useState<{
     open: boolean;
-    mentor: Mentor | null;
+    mentor: AdminMentorRow | null;
     step: 1 | 2;
     confirmationName: string;
     assignedStudentsCount: number;
@@ -82,6 +186,7 @@ export default function MentorManagement() {
   // Form states
   const [formData, setFormData] = useState({
     name: "",
+    college: "",
     email: "",
     phone: "",
     notes: "",
@@ -99,10 +204,14 @@ export default function MentorManagement() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/admin/mentors");
+      const res = await fetch(`/api/admin/mentors?_t=${Date.now()}`, { cache: "no-store" });
       const data = await res.json();
       if (data.success) {
         setMentors(data.mentors || []);
+        if (data.mentorPortalGate) {
+          setGateStatus(data.mentorPortalGate);
+          setGateEnabledInput(Boolean(data.mentorPortalGate.enabled));
+        }
       } else {
         setError(data.error || "Failed to load mentors");
       }
@@ -134,15 +243,26 @@ export default function MentorManagement() {
       const data = await res.json();
 
       if (data.success) {
-        setSuccessMessage(data.message || "Mentor added successfully.");
+        setSuccessMessage(data.message || "Mentor created successfully.");
         setAddModalOpen(false);
-        setFormData({ name: "", email: "", phone: "", notes: "" });
+        setFormData({ name: "", college: "", email: "", phone: "", notes: "" });
+        if (data.credentials) {
+          setCredentialsModal({
+            open: true,
+            title: "Mentor Created — Save Login Credentials",
+            mentorName: data.mentor?.name || formData.name,
+            mentorCode: data.credentials.mentorCode,
+            temporaryPassword: data.credentials.temporaryPassword,
+            copyText: data.credentials.copyText,
+            copied: false,
+          });
+        }
         fetchMentors();
       } else {
-        setError(data.error || "Failed to add mentor.");
+        setError(data.error || "Failed to create mentor.");
       }
     } catch {
-      setError("Network error adding mentor.");
+      setError("Network error creating mentor.");
     } finally {
       setIsSubmitting(false);
     }
@@ -163,6 +283,7 @@ export default function MentorManagement() {
         body: JSON.stringify({
           mentorId: selectedMentor.id,
           name: formData.name,
+          college: formData.college,
           email: formData.email,
           phone: formData.phone,
           notes: formData.notes,
@@ -182,6 +303,230 @@ export default function MentorManagement() {
       setError("Network error updating mentor.");
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  // Reset Mentor Password
+  const handleConfirmResetPassword = async () => {
+    if (!resetModal.mentor) return;
+    setResetModal((prev) => ({ ...prev, submitting: true, error: null }));
+    try {
+      const res = await fetch("/api/admin/mentors", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "reset_password",
+          mentorId: resetModal.mentor.id,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setResetModal((prev) => ({
+          ...prev,
+          submitting: false,
+          error: data.error || "Failed to reset mentor password.",
+        }));
+        return;
+      }
+      const targetName = resetModal.mentor.name;
+      setResetModal({ open: false, mentor: null, submitting: false, error: null });
+      setSuccessMessage(data.message || `Password reset for ${targetName}.`);
+      if (data.credentials) {
+        setCredentialsModal({
+          open: true,
+          title: "Mentor Password Reset — Save New Credentials",
+          mentorName: targetName,
+          mentorCode: data.credentials.mentorCode,
+          temporaryPassword: data.credentials.temporaryPassword,
+          copyText: data.credentials.copyText,
+          copied: false,
+        });
+      }
+      fetchMentors();
+    } catch {
+      setResetModal((prev) => ({
+        ...prev,
+        submitting: false,
+        error: "Network error resetting mentor password.",
+      }));
+    }
+  };
+
+  const handleCopyCredentials = async () => {
+    try {
+      await navigator.clipboard.writeText(credentialsModal.copyText);
+      setCredentialsModal((prev) => ({ ...prev, copied: true }));
+      setTimeout(() => {
+        setCredentialsModal((prev) => ({ ...prev, copied: false }));
+      }, 2500);
+    } catch {
+      setError("Could not copy automatically. Please copy the details manually.");
+    }
+  };
+
+  const handleCloseCredentials = () => {
+    setCredentialsModal({
+      open: false,
+      title: "",
+      mentorName: "",
+      mentorCode: "",
+      temporaryPassword: "",
+      copyText: "",
+      copied: false,
+    });
+  };
+
+  // Load Mentor Details (Assigned Students & Bookings)
+  const loadMentorDetails = async (mentor: AdminMentorRow) => {
+    setDetailsModal({
+      open: true,
+      mentor,
+      loading: true,
+      error: null,
+      assignedStudents: [],
+      allStudents: [],
+      bookings: [],
+      selectedStudentId: "",
+      savingAssign: false,
+    });
+    try {
+      const res = await fetch(
+        `/api/admin/mentors?action=details&mentorId=${encodeURIComponent(mentor.id)}&_t=${Date.now()}`,
+        { cache: "no-store" }
+      );
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setDetailsModal((prev) => ({
+          ...prev,
+          loading: false,
+          error: data.error || "Failed to load mentor details.",
+        }));
+        return;
+      }
+      setDetailsModal((prev) => ({
+        ...prev,
+        loading: false,
+        assignedStudents: data.assignedStudents || [],
+        allStudents: data.allStudents || [],
+        bookings: data.bookings || [],
+      }));
+    } catch {
+      setDetailsModal((prev) => ({
+        ...prev,
+        loading: false,
+        error: "Network error loading mentor details.",
+      }));
+    }
+  };
+
+  const handleAssignStudent = async () => {
+    if (!detailsModal.mentor || !detailsModal.selectedStudentId) return;
+    setDetailsModal((prev) => ({ ...prev, savingAssign: true, error: null }));
+    try {
+      const res = await fetch("/api/admin/mentors", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "assign_student",
+          studentId: detailsModal.selectedStudentId,
+          mentorId: detailsModal.mentor.id,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setDetailsModal((prev) => ({
+          ...prev,
+          savingAssign: false,
+          error: data.error || "Failed assigning student.",
+        }));
+        return;
+      }
+      setSuccessMessage(data.message || "Student assigned successfully.");
+      await Promise.all([loadMentorDetails(detailsModal.mentor), fetchMentors()]);
+    } catch {
+      setDetailsModal((prev) => ({
+        ...prev,
+        savingAssign: false,
+        error: "Network error assigning student.",
+      }));
+    }
+  };
+
+  const handleUnassignStudent = async (studentId: string) => {
+    if (!detailsModal.mentor) return;
+    setDetailsModal((prev) => ({ ...prev, savingAssign: true, error: null }));
+    try {
+      const res = await fetch("/api/admin/mentors", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "unassign_student",
+          studentId,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setDetailsModal((prev) => ({
+          ...prev,
+          savingAssign: false,
+          error: data.error || "Failed unassigning student.",
+        }));
+        return;
+      }
+      setSuccessMessage(data.message || "Student unassigned safely.");
+      await Promise.all([loadMentorDetails(detailsModal.mentor), fetchMentors()]);
+    } catch {
+      setDetailsModal((prev) => ({
+        ...prev,
+        savingAssign: false,
+        error: "Network error unassigning student.",
+      }));
+    }
+  };
+
+  // Optional Mentor Portal Gate Save
+  const handleSaveMentorGate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setGateError(null);
+    if (gateEnabledInput && !gateStatus?.configured && !gatePassword.trim()) {
+      setGateError("Enter a passcode (min 8 characters) to enable the Mentor Portal access gate.");
+      return;
+    }
+    if (gatePassword.trim() && gatePassword.trim().length < 8) {
+      setGateError("Access passcode must be at least 8 characters.");
+      return;
+    }
+    if (gatePassword !== gateConfirmPassword) {
+      setGateError("Passcode and confirmation do not match.");
+      return;
+    }
+    setGateSaving(true);
+    try {
+      const res = await fetch("/api/admin/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          target: "mentor_portal_gate",
+          enabled: gateEnabledInput,
+          ...(gatePassword.trim()
+            ? { newPassword: gatePassword.trim(), confirmPassword: gateConfirmPassword.trim() }
+            : {}),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setGateError(data.error || "Failed updating Mentor Portal access gate.");
+        return;
+      }
+      setSuccessMessage(data.message || "Mentor Portal access gate updated.");
+      setGatePassword("");
+      setGateConfirmPassword("");
+      setGateExpanded(false);
+      await fetchMentors();
+    } catch {
+      setGateError("Network error updating Mentor Portal gate.");
+    } finally {
+      setGateSaving(false);
     }
   };
 
@@ -400,6 +745,8 @@ export default function MentorManagement() {
     return (
       !search ||
       m.name.toLowerCase().includes(q) ||
+      (m.mentor_code && m.mentor_code.toLowerCase().includes(q)) ||
+      (m.college && m.college.toLowerCase().includes(q)) ||
       (m.email && m.email.toLowerCase().includes(q)) ||
       (m.notes && m.notes.toLowerCase().includes(q))
     );
@@ -419,22 +766,120 @@ export default function MentorManagement() {
               IITian Mentor Management
             </h1>
             <p className="text-xs text-muted-foreground max-w-xl">
-              Configure active mentors, manage temporary substitutions, and assign mentors to enrolled students.
-              Mentor assignments and substitutions are completely hidden from student-facing interfaces.
+              Create mentors with unique Portal IDs, reset credentials, assign students, configure temporary substitutions,
+              and track mentorship bookings. Mentor assignments and substitutions remain hidden from students.
             </p>
           </div>
 
-          <button
-            onClick={() => {
-              setFormData({ name: "", email: "", phone: "", notes: "" });
-              setAddModalOpen(true);
-            }}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-xs shadow-md transition-all self-start sm:self-center"
-          >
-            <Plus className="w-4 h-4 text-[#E5CBA9]" />
-            <span>Add New Mentor</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+            <button
+              type="button"
+              onClick={() => {
+                setGateError(null);
+                setGateExpanded((prev) => !prev);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl border border-border bg-background hover:bg-muted text-foreground font-bold text-xs transition-all"
+            >
+              <Shield className="w-3.5 h-3.5 text-[#173F7A]" />
+              <span>
+                Portal Gate: {gateStatus?.enabled ? "Enabled" : "Off"}
+              </span>
+            </button>
+            <button
+              onClick={() => {
+                setFormData({ name: "", college: "", email: "", phone: "", notes: "" });
+                setAddModalOpen(true);
+              }}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-xs shadow-md transition-all"
+            >
+              <Plus className="w-4 h-4 text-[#E5CBA9]" />
+              <span>Create Mentor</span>
+            </button>
+          </div>
         </div>
+
+        {/* Optional Mentor Portal Access Gate Card */}
+        {gateExpanded && (
+          <form
+            onSubmit={handleSaveMentorGate}
+            className="mt-5 pt-5 border-t border-border/60 space-y-3 text-xs"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-foreground">
+                  Optional Mentor Portal Access Passcode
+                </h2>
+                <p className="text-[11px] text-muted-foreground">
+                  Disabled by default so mentors sign in with Mentor ID + password directly. Enabling requires an extra shared passcode at login.
+                  Updating or toggling immediately invalidates active mentor sessions.
+                </p>
+              </div>
+              <label className="inline-flex items-center gap-2 font-bold text-foreground cursor-pointer shrink-0">
+                <input
+                  type="checkbox"
+                  checked={gateEnabledInput}
+                  onChange={(e) => setGateEnabledInput(e.target.checked)}
+                  className="rounded border-border"
+                />
+                <span>{gateEnabledInput ? "Enabled" : "Disabled"}</span>
+              </label>
+            </div>
+
+            {gateEnabledInput && (
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-foreground mb-1">
+                    {gateStatus?.configured ? "New Passcode (leave blank to keep current)" : "Access Passcode *"}
+                  </label>
+                  <input
+                    type="password"
+                    value={gatePassword}
+                    onChange={(e) => setGatePassword(e.target.value)}
+                    placeholder="Minimum 8 characters"
+                    className="w-full p-2.5 rounded-xl bg-muted/30 border border-border text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-foreground mb-1">Confirm Passcode</label>
+                  <input
+                    type="password"
+                    value={gateConfirmPassword}
+                    onChange={(e) => setGateConfirmPassword(e.target.value)}
+                    placeholder="Re-enter passcode"
+                    className="w-full p-2.5 rounded-xl bg-muted/30 border border-border text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
+                  />
+                </div>
+              </div>
+            )}
+
+            {gateError && (
+              <p className="text-rose-600 font-semibold text-[11px]">{gateError}</p>
+            )}
+
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setGateExpanded(false);
+                  setGatePassword("");
+                  setGateConfirmPassword("");
+                  setGateError(null);
+                  if (gateStatus) setGateEnabledInput(gateStatus.enabled);
+                }}
+                className="px-4 py-2 rounded-xl border border-border text-muted-foreground hover:bg-muted font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={gateSaving}
+                className="px-4 py-2 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold disabled:opacity-50"
+              >
+                {gateSaving ? "Saving..." : "Save Gate Settings"}
+              </button>
+            </div>
+          </form>
+        )}
       </div>
 
       {/* Notifications */}
@@ -493,15 +938,16 @@ export default function MentorManagement() {
           <div className="p-12 text-center text-xs text-muted-foreground space-y-2">
             <Users className="w-8 h-8 mx-auto text-muted-foreground/60" />
             <p className="font-bold text-foreground">No mentors found</p>
-            <p>Click &quot;Add New Mentor&quot; above to register an IITian mentor.</p>
+            <p>Click &quot;Create Mentor&quot; above to register an IITian mentor.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-muted/50 border-b border-border/60 text-muted-foreground uppercase tracking-wider font-bold text-[10px]">
                 <tr>
-                  <th className="py-3.5 px-4">Mentor Name</th>
-                  <th className="py-3.5 px-4">Specialization / Notes</th>
+                  <th className="py-3.5 px-4">Mentor</th>
+                  <th className="py-3.5 px-4">Portal ID / College</th>
+                  <th className="py-3.5 px-4">Assigned</th>
                   <th className="py-3.5 px-4">Active Status</th>
                   <th className="py-3.5 px-4">Availability & Substitution</th>
                   <th className="py-3.5 px-4 text-right">Actions</th>
@@ -517,20 +963,52 @@ export default function MentorManagement() {
                     <tr key={mentor.id} className="hover:bg-muted/30 transition-colors">
                       <td className="py-3 px-4 font-bold text-foreground">
                         <div className="flex items-center gap-2">
-                          <div className="w-8 h-8 rounded-full bg-[#173F7A]/10 text-[#173F7A] dark:text-[#E5CBA9] font-bold flex items-center justify-center text-xs">
+                          <div className="w-8 h-8 rounded-full bg-[#173F7A]/10 text-[#173F7A] dark:text-[#E5CBA9] font-bold flex items-center justify-center text-xs shrink-0">
                             {mentor.name.slice(0, 1)}
                           </div>
-                          <div>
+                          <div className="min-w-0">
                             <span className="text-sm font-bold text-foreground block">{mentor.name}</span>
                             {mentor.email && (
-                              <span className="text-[10px] text-muted-foreground font-normal">{mentor.email}</span>
+                              <span className="text-[10px] text-muted-foreground font-normal block truncate max-w-[180px]">{mentor.email}</span>
+                            )}
+                            {mentor.phone && (
+                              <span className="text-[10px] text-muted-foreground font-normal block">{mentor.phone}</span>
                             )}
                           </div>
                         </div>
                       </td>
 
-                      <td className="py-3 px-4 text-muted-foreground">
-                        {mentor.notes || "IITian Mentor"}
+                      <td className="py-3 px-4">
+                        <div className="space-y-1">
+                          {mentor.mentor_code ? (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#173F7A]/10 text-[#173F7A] dark:text-[#E5CBA9] font-mono text-[10px] font-bold">
+                              {mentor.mentor_code}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 text-[10px] font-semibold">
+                              Reset password to issue ID
+                            </span>
+                          )}
+                          <div className="text-[11px] text-foreground font-medium">
+                            {mentor.college || mentor.notes || "IITian Mentor"}
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="py-3 px-4">
+                        <button
+                          type="button"
+                          onClick={() => loadMentorDetails(mentor)}
+                          className="text-left group"
+                          title="Manage assigned students and view bookings"
+                        >
+                          <div className="text-[11px] font-bold text-[#173F7A] group-hover:underline">
+                            {mentor.assigned_students_count ?? 0} students
+                          </div>
+                          <div className="text-[10px] text-muted-foreground">
+                            {mentor.bookings_count ?? 0} bookings
+                          </div>
+                        </button>
                       </td>
 
                       <td className="py-3 px-4">
@@ -573,7 +1051,28 @@ export default function MentorManagement() {
                       </td>
 
                       <td className="py-3 px-4 text-right">
-                        <div className="inline-flex items-center gap-1.5 justify-end">
+                        <div className="inline-flex items-center gap-1 justify-end">
+                          {/* Manage Assigned Students & Bookings */}
+                          <button
+                            onClick={() => loadMentorDetails(mentor)}
+                            className="px-2 py-1.5 rounded-lg border border-border text-[11px] font-semibold text-foreground hover:bg-muted transition-colors flex items-center gap-1"
+                            title="Manage Assigned Students & Bookings"
+                          >
+                            <Users className="w-3 h-3 text-[#173F7A]" />
+                            <span className="hidden xl:inline">Students</span>
+                          </button>
+
+                          {/* Reset Password */}
+                          <button
+                            onClick={() =>
+                              setResetModal({ open: true, mentor, submitting: false, error: null })
+                            }
+                            className="p-1.5 rounded-lg text-muted-foreground hover:text-[#173F7A] hover:bg-blue-500/10 transition-colors"
+                            title="Reset Mentor Password"
+                          >
+                            <KeyRound className="w-3.5 h-3.5" />
+                          </button>
+
                           {/* Configure / Manage Substitution */}
                           <button
                             onClick={() => {
@@ -589,7 +1088,7 @@ export default function MentorManagement() {
                             title="Manage Availability & Substitution"
                           >
                             <RotateCcw className="w-3 h-3 text-amber-600" />
-                            <span>{mentor.is_available ? "Set Substitute" : "Edit Sub"}</span>
+                            <span>{mentor.is_available ? "Set Sub" : "Edit Sub"}</span>
                           </button>
 
                           {!mentor.is_available && (
@@ -608,6 +1107,7 @@ export default function MentorManagement() {
                               setSelectedMentor(mentor);
                               setFormData({
                                 name: mentor.name,
+                                college: mentor.college || "",
                                 email: mentor.email || "",
                                 phone: mentor.phone || "",
                                 notes: mentor.notes || "",
@@ -652,12 +1152,12 @@ export default function MentorManagement() {
         )}
       </div>
 
-      {/* ADD MENTOR MODAL */}
+      {/* CREATE MENTOR MODAL */}
       {addModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
           <div className="w-full max-w-md bg-card rounded-3xl shadow-2xl border border-border p-6 space-y-4 text-foreground">
             <div className="flex items-center justify-between pb-3 border-b border-border/50">
-              <h2 className="text-base font-bold text-foreground">Add IITian Mentor</h2>
+              <h2 className="text-base font-bold text-foreground">Create IITian Mentor</h2>
               <button onClick={() => setAddModalOpen(false)} className="p-1 rounded-lg text-muted-foreground hover:text-foreground">
                 <X className="w-4 h-4" />
               </button>
@@ -665,32 +1165,34 @@ export default function MentorManagement() {
 
             <form onSubmit={handleAddSubmit} className="space-y-3 text-xs">
               <div>
-                <label className="block font-bold text-foreground mb-1">Mentor Name *</label>
+                <label className="block font-bold text-foreground mb-1">Full Name *</label>
                 <input
                   type="text"
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="e.g. Shankar"
+                  placeholder="e.g. Rohan Sharma"
                   className="w-full p-2.5 rounded-xl bg-muted/30 border border-border text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-foreground mb-1">Email Address</label>
+                <label className="block font-bold text-foreground mb-1">College *</label>
                 <input
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  placeholder="e.g. shankar@edgeiit.in"
+                  type="text"
+                  required
+                  value={formData.college}
+                  onChange={(e) => setFormData({ ...formData, college: e.target.value })}
+                  placeholder="e.g. IIT Bombay"
                   className="w-full p-2.5 rounded-xl bg-muted/30 border border-border text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-foreground mb-1">Phone Number (Optional)</label>
+                <label className="block font-bold text-foreground mb-1">Mobile Number *</label>
                 <input
                   type="tel"
+                  required
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                   placeholder="e.g. 9876543210"
@@ -699,12 +1201,24 @@ export default function MentorManagement() {
               </div>
 
               <div>
-                <label className="block font-bold text-foreground mb-1">Specialization / Expertise</label>
+                <label className="block font-bold text-foreground mb-1">Email Address *</label>
+                <input
+                  type="email"
+                  required
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  placeholder="e.g. mentor@edgeiit.in"
+                  className="w-full p-2.5 rounded-xl bg-muted/30 border border-border text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-foreground mb-1">Specialization / Notes (Optional)</label>
                 <input
                   type="text"
                   value={formData.notes}
                   onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                  placeholder="e.g. IIT Kanpur - Advanced Physics & Problem Solving"
+                  placeholder="e.g. Physics & Revision Strategy"
                   className="w-full p-2.5 rounded-xl bg-muted/30 border border-border text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
                 />
               </div>
@@ -719,10 +1233,16 @@ export default function MentorManagement() {
                 </button>
                 <button
                   type="submit"
-                  disabled={isSubmitting || !formData.name.trim()}
+                  disabled={
+                    isSubmitting ||
+                    !formData.name.trim() ||
+                    !formData.college.trim() ||
+                    !formData.phone.trim() ||
+                    !formData.email.trim()
+                  }
                   className="px-5 py-2 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold disabled:opacity-50 transition-colors shadow-xs"
                 >
-                  {isSubmitting ? "Adding..." : "Add Mentor"}
+                  {isSubmitting ? "Creating..." : "Create Mentor"}
                 </button>
               </div>
             </form>
@@ -743,12 +1263,23 @@ export default function MentorManagement() {
 
             <form onSubmit={handleEditSubmit} className="space-y-3 text-xs">
               <div>
-                <label className="block font-bold text-foreground mb-1">Mentor Name *</label>
+                <label className="block font-bold text-foreground mb-1">Full Name *</label>
                 <input
                   type="text"
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  className="w-full p-2.5 rounded-xl bg-muted/30 border border-border text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-foreground mb-1">College</label>
+                <input
+                  type="text"
+                  value={formData.college}
+                  onChange={(e) => setFormData({ ...formData, college: e.target.value })}
+                  placeholder="e.g. IIT Kanpur"
                   className="w-full p-2.5 rounded-xl bg-muted/30 border border-border text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
                 />
               </div>
@@ -764,7 +1295,7 @@ export default function MentorManagement() {
               </div>
 
               <div>
-                <label className="block font-bold text-foreground mb-1">Phone Number</label>
+                <label className="block font-bold text-foreground mb-1">Mobile Number</label>
                 <input
                   type="tel"
                   value={formData.phone}
@@ -800,6 +1331,290 @@ export default function MentorManagement() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ONE-TIME CREDENTIALS MODAL (CREATE & RESET PASSWORD) */}
+      {credentialsModal.open && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
+          <div className="w-full max-w-md bg-card rounded-3xl shadow-2xl border border-border p-6 space-y-4 text-foreground">
+            <div className="flex items-center gap-2 pb-3 border-b border-border/50">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+              <h2 className="text-base font-bold text-foreground">{credentialsModal.title}</h2>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-slate-900">
+              Copy and share these credentials securely now. The temporary password is stored only as a cryptographic hash and cannot be viewed again after you click <strong>Done</strong>.
+            </div>
+
+            <div className="p-4 rounded-2xl bg-muted/40 border border-border space-y-2.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground font-semibold">Mentor</span>
+                <span className="font-bold text-foreground">{credentialsModal.mentorName}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground font-semibold">Mentor ID</span>
+                <span className="font-mono font-bold text-[#173F7A]">{credentialsModal.mentorCode}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground font-semibold">Temporary Password</span>
+                <span className="font-mono font-bold text-foreground select-all">{credentialsModal.temporaryPassword}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground font-semibold">Portal Link</span>
+                <span className="font-mono text-[11px] text-foreground">edgeiit.in/AB/BC/CD/mentor</span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-border/50">
+              <button
+                type="button"
+                onClick={handleCopyCredentials}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-border bg-background hover:bg-muted font-bold text-xs text-foreground"
+              >
+                {credentialsModal.copied ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Copied!</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copy Full Details</span>
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={handleCloseCredentials}
+                className="px-5 py-2 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-xs shadow-xs"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* RESET PASSWORD CONFIRMATION MODAL */}
+      {resetModal.open && resetModal.mentor && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
+          <div className="w-full max-w-md bg-card rounded-3xl shadow-2xl border border-border p-6 space-y-4 text-foreground">
+            <div className="flex items-center justify-between pb-3 border-b border-border/50">
+              <div className="flex items-center gap-2">
+                <KeyRound className="w-5 h-5 text-[#173F7A]" />
+                <h2 className="text-base font-bold text-foreground">Reset Mentor Password</h2>
+              </div>
+              <button
+                onClick={() => setResetModal({ open: false, mentor: null, submitting: false, error: null })}
+                className="p-1 rounded-lg text-muted-foreground hover:text-foreground"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Generate a new temporary password for <strong className="text-foreground">{resetModal.mentor.name}</strong>?
+              {!resetModal.mentor.mentor_code && " A unique Mentor ID (MNT-YYYY-XXXX) will also be assigned automatically."} All existing Mentor Portal sessions for this mentor will be invalidated immediately.
+            </p>
+
+            {resetModal.error && (
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-semibold text-rose-700">
+                {resetModal.error}
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-border/50">
+              <button
+                type="button"
+                onClick={() => setResetModal({ open: false, mentor: null, submitting: false, error: null })}
+                className="px-4 py-2 rounded-xl border border-border text-muted-foreground hover:bg-muted font-semibold text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={resetModal.submitting}
+                onClick={handleConfirmResetPassword}
+                className="px-5 py-2 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold text-xs disabled:opacity-50"
+              >
+                {resetModal.submitting ? "Resetting..." : "Generate New Password"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MANAGE ASSIGNED STUDENTS & BOOKINGS MODAL */}
+      {detailsModal.open && detailsModal.mentor && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
+          <div className="w-full max-w-3xl max-h-[88vh] overflow-y-auto bg-card rounded-3xl shadow-2xl border border-border p-6 space-y-5 text-foreground">
+            <div className="flex items-center justify-between pb-3 border-b border-border/50">
+              <div>
+                <h2 className="text-base font-bold text-foreground">
+                  {detailsModal.mentor.name} — Assigned Students & Bookings
+                </h2>
+                <p className="text-[11px] text-muted-foreground">
+                  Assign, reassign, or unassign students safely. Unassigning preserves student accounts and mentorship booking history.
+                </p>
+              </div>
+              <button
+                onClick={() =>
+                  setDetailsModal((prev) => ({ ...prev, open: false, mentor: null }))
+                }
+                className="p-1 rounded-lg text-muted-foreground hover:text-foreground"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {detailsModal.error && (
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-semibold text-rose-700">
+                {detailsModal.error}
+              </div>
+            )}
+
+            {detailsModal.loading ? (
+              <div className="py-12 text-center text-xs text-muted-foreground flex items-center justify-center gap-2">
+                <RefreshCw className="w-4 h-4 animate-spin text-primary" />
+                <span>Loading mentor assignments and bookings...</span>
+              </div>
+            ) : (
+              <div className="space-y-6 text-xs">
+                {/* Assign / Reassign student control */}
+                <div className="p-4 rounded-2xl bg-muted/30 border border-border space-y-2.5">
+                  <div className="font-bold text-foreground flex items-center gap-1.5">
+                    <GraduationCap className="w-4 h-4 text-[#173F7A]" />
+                    <span>Assign or Reassign a Student</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <select
+                      value={detailsModal.selectedStudentId}
+                      onChange={(e) =>
+                        setDetailsModal((prev) => ({
+                          ...prev,
+                          selectedStudentId: e.target.value,
+                        }))
+                      }
+                      className="flex-1 p-2.5 rounded-xl bg-background border border-border text-foreground font-medium"
+                    >
+                      <option value="">-- Select student to assign to {detailsModal.mentor.name} --</option>
+                      {detailsModal.allStudents
+                        .filter((s) => s.assigned_mentor_id !== detailsModal.mentor?.id)
+                        .map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.full_name} ({s.student_id}) — {s.batch_name} [Current: {s.assigned_mentor_name}]
+                          </option>
+                        ))}
+                    </select>
+                    <button
+                      type="button"
+                      disabled={!detailsModal.selectedStudentId || detailsModal.savingAssign}
+                      onClick={handleAssignStudent}
+                      className="px-4 py-2.5 rounded-xl bg-[#173F7A] hover:bg-[#1E4D8F] text-white font-bold disabled:opacity-50 shrink-0"
+                    >
+                      {detailsModal.savingAssign ? "Saving..." : "Assign Student"}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Assigned Students Table */}
+                <div className="space-y-2">
+                  <h3 className="font-bold text-foreground">
+                    Assigned Students ({detailsModal.assignedStudents.length})
+                  </h3>
+                  {detailsModal.assignedStudents.length === 0 ? (
+                    <div className="p-6 rounded-2xl border border-dashed border-border text-center text-muted-foreground">
+                      No students are currently assigned to this mentor.
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto rounded-2xl border border-border">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-muted/50 text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
+                          <tr>
+                            <th className="py-2.5 px-3">Student</th>
+                            <th className="py-2.5 px-3">Batch</th>
+                            <th className="py-2.5 px-3">Contact</th>
+                            <th className="py-2.5 px-3 text-right">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border/50">
+                          {detailsModal.assignedStudents.map((s) => (
+                            <tr key={s.id}>
+                              <td className="py-2.5 px-3">
+                                <div className="font-bold text-foreground">{s.full_name}</div>
+                                <div className="font-mono text-[10px] text-muted-foreground">{s.student_id}</div>
+                              </td>
+                              <td className="py-2.5 px-3 text-muted-foreground">{s.batch_name}</td>
+                              <td className="py-2.5 px-3 text-muted-foreground">
+                                <div>{s.phone}</div>
+                                <div className="text-[10px] truncate max-w-[160px]">{s.email}</div>
+                              </td>
+                              <td className="py-2.5 px-3 text-right">
+                                <button
+                                  type="button"
+                                  disabled={detailsModal.savingAssign}
+                                  onClick={() => handleUnassignStudent(s.id)}
+                                  className="px-2.5 py-1 rounded-lg border border-border text-rose-600 hover:bg-rose-500/10 font-semibold text-[11px] disabled:opacity-50"
+                                >
+                                  Unassign
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+
+                {/* Read-Only Booking History */}
+                <div className="space-y-2">
+                  <h3 className="font-bold text-foreground flex items-center gap-1.5">
+                    <Calendar className="w-4 h-4 text-[#173F7A]" />
+                    <span>Mentorship Bookings ({detailsModal.bookings.length})</span>
+                  </h3>
+                  {detailsModal.bookings.length === 0 ? (
+                    <div className="p-6 rounded-2xl border border-dashed border-border text-center text-muted-foreground">
+                      No mentorship bookings found for this mentor&apos;s assigned students.
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto rounded-2xl border border-border">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-muted/50 text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
+                          <tr>
+                            <th className="py-2.5 px-3">Student</th>
+                            <th className="py-2.5 px-3">Slot</th>
+                            <th className="py-2.5 px-3">Status</th>
+                            <th className="py-2.5 px-3">Notes / Motive</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border/50">
+                          {detailsModal.bookings.map((b) => (
+                            <tr key={b.id}>
+                              <td className="py-2.5 px-3 font-semibold text-foreground">
+                                {b.student_name}
+                                {b.student_code && (
+                                  <span className="block font-mono text-[10px] text-muted-foreground">{b.student_code}</span>
+                                )}
+                              </td>
+                              <td className="py-2.5 px-3 text-muted-foreground">
+                                {b.booking_date} • {b.slot_time}
+                              </td>
+                              <td className="py-2.5 px-3 capitalize font-semibold">{b.status}</td>
+                              <td className="py-2.5 px-3 text-muted-foreground max-w-[240px]">
+                                {b.admin_notes || b.motto || "—"}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

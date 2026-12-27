@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
-import { ADMIN_COOKIE_NAME, verifyAdminSessionToken, isSuperAdmin } from "@/lib/adminAuth";
+import { getVerifiedAdminSession } from "@/lib/adminAuthGuard";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import { getAllCoursePricing, updateCoursePricing, normalizeCourseCode } from "@/lib/coursePricing";
 
 export async function GET(request: NextRequest) {
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  if (!verifyAdminSessionToken(token)) {
+  const adminSession = await getVerifiedAdminSession(request);
+  if (!adminSession.valid) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
-  if (!isSuperAdmin(token)) {
+  if (adminSession.role !== "super_admin") {
     return NextResponse.json(
       { success: false, error: "Access denied: Test Manager role does not have permission for Course & Pricing Management." },
       { status: 403 }
@@ -75,11 +75,11 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  if (!verifyAdminSessionToken(token)) {
+  const adminSession = await getVerifiedAdminSession(request);
+  if (!adminSession.valid) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
-  if (!isSuperAdmin(token)) {
+  if (adminSession.role !== "super_admin") {
     return NextResponse.json(
       { success: false, error: "Access denied: Test Manager role does not have permission for Course & Pricing Management." },
       { status: 403 }
@@ -133,11 +133,11 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  if (!verifyAdminSessionToken(token)) {
+  const adminSession = await getVerifiedAdminSession(request);
+  if (!adminSession.valid) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
-  if (!isSuperAdmin(token)) {
+  if (adminSession.role !== "super_admin") {
     return NextResponse.json(
       { success: false, error: "Access denied: Test Manager role does not have permission for Course & Pricing Management." },
       { status: 403 }

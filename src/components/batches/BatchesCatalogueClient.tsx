@@ -66,8 +66,8 @@ export default function BatchesCatalogueClient({ initialPosters, initialPricing 
           All Target JEE &amp; NEET Batches
         </h1>
         <p className="text-sm sm:text-base text-[#202124]/80 leading-relaxed">
-          Select your target milestone below. Every batch includes 100+ hours with an IITian every month,
-          9 Fixed Mock Tests + 20 AITS Weekly Mock Tests (29 total NTA-pattern CBT tests), high-yield chapter mind maps, and a 100% money-back guarantee.
+          Select your target milestone below. Every batch includes Personal 1:1 IITian Mentorship,
+          10 Full-Syllabus Mock Tests with Rank &amp; Percentile Predictor, Chapter-wise Mind Maps, and a 100% money-back guarantee.
         </p>
       </div>
 
@@ -252,7 +252,7 @@ export default function BatchesCatalogueClient({ initialPosters, initialPricing 
                           <Check className="w-3 h-3 stroke-[3]" />
                         </div>
                         <span className="text-xs text-[#202124] font-medium">
-                          <strong>100+ Hours</strong> 1:1 IITian Mentorship every month
+                          <strong>Personal 1:1 IITian Mentorship</strong>
                         </span>
                       </div>
                       <div className="flex items-start gap-2">
@@ -260,7 +260,7 @@ export default function BatchesCatalogueClient({ initialPosters, initialPricing 
                           <Check className="w-3 h-3 stroke-[3]" />
                         </div>
                         <span className="text-xs text-[#202124] font-medium">
-                          <strong>9 Fixed + 20 AITS Mock Tests</strong> (29 Total NTA Tests)
+                          <strong>10 Full-Syllabus Mock Tests</strong> with Rank &amp; Percentile Predictor
                         </span>
                       </div>
                       <div className="flex items-start gap-2">
@@ -268,7 +268,7 @@ export default function BatchesCatalogueClient({ initialPosters, initialPricing 
                           <Check className="w-3 h-3 stroke-[3]" />
                         </div>
                         <span className="text-xs text-[#202124] font-medium">
-                          <strong>Chapter-Wise Mind Maps</strong> with Google Drive sync
+                          <strong>Chapter-wise Mind Maps</strong>
                         </span>
                       </div>
                     </div>

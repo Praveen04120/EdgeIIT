@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_COOKIE_NAME, verifyAdminSessionToken, isSuperAdmin } from "@/lib/adminAuth";
+import { getVerifiedAdminSession } from "@/lib/adminAuthGuard";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 import { getAllCoursePricing, normalizeCourseCode } from "@/lib/coursePricing";
 
@@ -15,11 +15,11 @@ const STANDARD_BATCHES_CONFIG = [
 const STANDARD_ORDER = ["JEE 11", "JEE 12", "JEE Dropper", "NEET 11", "NEET 12", "NEET Dropper"];
 
 export async function GET(request: NextRequest) {
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  if (!verifyAdminSessionToken(token)) {
+  const adminSession = await getVerifiedAdminSession(request);
+  if (!adminSession.valid) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
-  if (!isSuperAdmin(token)) {
+  if (adminSession.role !== "super_admin") {
     return NextResponse.json(
       { success: false, error: "Access denied: Test Manager role does not have permission for Batch Management." },
       { status: 403 }
@@ -149,11 +149,11 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  if (!verifyAdminSessionToken(token)) {
+  const adminSession = await getVerifiedAdminSession(request);
+  if (!adminSession.valid) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
-  if (!isSuperAdmin(token)) {
+  if (adminSession.role !== "super_admin") {
     return NextResponse.json(
       { success: false, error: "Access denied: Test Manager role does not have permission for Batch Management." },
       { status: 403 }
@@ -224,11 +224,11 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  if (!verifyAdminSessionToken(token)) {
+  const adminSession = await getVerifiedAdminSession(request);
+  if (!adminSession.valid) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
-  if (!isSuperAdmin(token)) {
+  if (adminSession.role !== "super_admin") {
     return NextResponse.json(
       { success: false, error: "Access denied: Test Manager role does not have permission for Batch Management." },
       { status: 403 }

@@ -2,7 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-import { ArrowRight, Calendar, GraduationCap, Send } from "lucide-react";
+import { ArrowRight, Calendar, CheckCircle2, GraduationCap, Send } from "lucide-react";
 import { BOOKING_URL } from "@/data/config";
 
 interface HeroProps {
@@ -45,13 +45,24 @@ export default function Hero({ onExplorePrograms }: HeroProps) {
               </span>
             </h1>
 
-            {/* Supporting Text */}
-            <p className="text-sm sm:text-base md:text-lg text-[#202124] max-w-2xl leading-relaxed font-normal">
-              With EdgeIIT, get personalised guidance from IITian mentors who conquered the exam. Clear backlogs,
-              build steady daily study discipline, and sharpen exam accuracy with structured test series and chapter mind maps.
-            </p>
+            {/* Three Concise Benefit Points */}
+            <ul className="space-y-2.5 sm:space-y-3 max-w-xl pt-0.5">
+              {[
+                "Personal IITian Mentorship",
+                "Full-Syllabus Test Series",
+                "High-Quality Chapter-wise Mind Maps for Revision",
+              ].map((benefit) => (
+                <li
+                  key={benefit}
+                  className="flex items-start gap-2.5 text-sm sm:text-base md:text-lg text-[#202124] font-semibold leading-snug"
+                >
+                  <CheckCircle2 className="w-5 h-5 text-[#173F7A] shrink-0 mt-0.5" />
+                  <span>{benefit}</span>
+                </li>
+              ))}
+            </ul>
 
-            {/* CTAs - Free Counselling + Explore Programs */}
+            {/* CTAs - Free 1:1 Mentorship + Explore Programs */}
             <div className="pt-1 sm:pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-4">
               <a
                 href={BOOKING_URL}
@@ -60,7 +71,7 @@ export default function Hero({ onExplorePrograms }: HeroProps) {
                 className="px-6 py-3.5 sm:px-7 sm:py-3.5 rounded-full bg-[#173F7A] hover:bg-[#1E4D8F] text-[#FFFDF9] font-bold text-sm sm:text-base transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 group min-h-[46px] border border-[#315C96]"
               >
                 <Calendar className="w-4 h-4 text-[#E5CBA9]" />
-                <span>Book Free Counselling</span>
+                <span>Book Free 1:1 Mentorship</span>
                 <ArrowRight className="w-4 h-4 text-[#E5CBA9] group-hover:translate-x-1 transition-transform" />
               </a>
 
